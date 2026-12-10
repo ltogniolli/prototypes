@@ -1,0 +1,2514 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENGINE: Fábrica de Tônicos — Oficina Valdemar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-slate: #111418;
+    --bg-panel: #191e25;
+    --bg-card: #202630;
+    --bg-card-hi: #28303d;
+    --brass: #c98a4b;
+    --brass-hi: #e3b278;
+    --brass-lo: #6d4723;
+    --copper: #b85e32;
+    --amber: #f5b942;
+    --cyan: #4fd1c5;
+    --crimson: #e63956;
+    --violet: #b77cff;
+    --blue: #5ca9ff;
+    --green: #4ade80;
+    --text-main: #edf0f5;
+    --text-muted: #98a2b3;
+    --text-dim: #667085;
+    --font-display: 'Cinzel', serif;
+    --font-ui: 'Space Grotesk', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  body {
+    background-color: var(--bg-slate);
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(201, 138, 75, 0.08), transparent 42%),
+      radial-gradient(circle at 88% 90%, rgba(79, 209, 197, 0.05), transparent 42%),
+      repeating-linear-gradient(135deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 14px);
+    color: var(--text-main);
+    font-family: var(--font-ui);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (max-width: 1040px) {
+    body { height: auto; min-height: 100vh; overflow-y: auto; }
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: #101318; }
+  ::-webkit-scrollbar-thumb { background: var(--brass-lo); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--brass); }
+
+  /* ==================== TOPBAR ==================== */
+  .topbar {
+    height: 54px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #1b2029 0%, #12161d 100%);
+    border-bottom: 1px solid var(--brass-lo);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.5), inset 0 -1px 0 rgba(227,178,120,0.16);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 20;
+  }
+
+  .brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+
+  .brand-seal {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, var(--brass-hi), var(--brass-lo));
+    border: 1.5px solid var(--brass-hi);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 800; color: #140f0a; font-size: 15px;
+    box-shadow: 0 0 12px rgba(227,178,120,0.28);
+  }
+
+  .brand-name {
+    font-family: var(--font-display); font-size: 14px; font-weight: 800;
+    letter-spacing: 1.4px; color: var(--brass-hi); line-height: 1.1;
+  }
+
+  .brand-sub {
+    font-size: 9px; text-transform: uppercase; letter-spacing: 1.6px; color: var(--text-muted);
+  }
+
+  .hud-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+  .hud-chip {
+    background: rgba(11, 13, 18, 0.85);
+    border: 1px solid rgba(201,138,75,0.3);
+    border-radius: 7px; padding: 4px 10px;
+    display: flex; align-items: center; gap: 10px; height: 36px;
+  }
+
+  .hud-metric { display: flex; flex-direction: column; line-height: 1.1; }
+  .hud-metric .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-muted); }
+  .hud-metric .val { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--text-main); }
+  .val.gold { color: var(--amber); }
+  .val.timer { color: var(--brass-hi); min-width: 42px; }
+  .val.timer.urgent { color: var(--crimson); animation: pulse 0.75s infinite; }
+
+  .v-sep { width: 1px; height: 20px; background: rgba(201,138,75,0.25); }
+
+  .event-pill {
+    background: linear-gradient(90deg, rgba(201,138,75,0.16), rgba(201,138,75,0.04));
+    border: 1px solid var(--brass); border-radius: 7px;
+    padding: 4px 10px; height: 36px;
+    display: flex; align-items: center; gap: 6px;
+    cursor: help; font-size: 11.5px; font-weight: 600; color: var(--brass-hi);
+  }
+
+  .btn-top {
+    height: 34px; padding: 0 9px; border-radius: 7px;
+    border: 1px solid var(--brass-lo);
+    background: linear-gradient(180deg, #252b36, #181c24);
+    color: var(--brass-hi); font-family: var(--font-ui); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: all 0.15s ease;
+  }
+
+  .btn-top:hover { border-color: var(--brass-hi); transform: translateY(-1px); }
+  .btn-top.active { background: var(--brass-lo); color: #fff; border-color: var(--brass-hi); }
+
+  /* ==================== BANNER DE PRÁTICA LIVRE ==================== */
+  .practice-banner {
+    background: linear-gradient(90deg, rgba(79,209,197,0.15), rgba(201,138,75,0.15));
+    border-bottom: 1px solid var(--cyan);
+    padding: 5px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--text-main); flex-shrink: 0;
+  }
+  .practice-banner.hidden { display: none; }
+
+  /* ==================== WORKSPACE 3 COLUNAS ==================== */
+  .workspace {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: 300px 1fr 290px;
+    gap: 10px; padding: 10px;
+    max-width: 1640px; width: 100%; margin: 0 auto;
+    position: relative;
+  }
+
+  @media (max-width: 1200px) { .workspace { grid-template-columns: 270px 1fr 265px; } }
+  @media (max-width: 1040px) { .workspace { grid-template-columns: 1fr; overflow: visible; } }
+
+  .col-panel {
+    background: linear-gradient(180deg, rgba(25,30,37,0.97), rgba(17,20,24,0.99));
+    border: 1px solid rgba(201,138,75,0.3);
+    border-radius: 11px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45), inset 0 1px 0 rgba(227,178,120,0.12);
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    position: relative;
+  }
+
+  .col-head {
+    padding: 8px 12px;
+    background: linear-gradient(90deg, rgba(201,138,75,0.14), rgba(201,138,75,0.02));
+    border-bottom: 1px solid rgba(201,138,75,0.24);
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+
+  .col-title {
+    font-family: var(--font-display); font-size: 11.5px; font-weight: 700;
+    letter-spacing: 1.2px; color: var(--brass-hi); text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .col-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+
+  .col-body {
+    flex: 1; min-height: 0; overflow-y: auto;
+    padding: 8px; display: flex; flex-direction: column; gap: 8px;
+  }
+
+  /* ==================== COLUNA ESQUERDA: PEDIDOS ==================== */
+  .empty-tube {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 10px; padding: 24px 12px; color: var(--text-muted); font-size: 12px;
+  }
+
+  .tube-pulse {
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 2px solid var(--brass-lo); border-top-color: var(--brass-hi);
+    animation: spin 1.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .order-card {
+    background: linear-gradient(135deg, #212733, #181d26);
+    border: 1px solid rgba(201,138,75,0.3);
+    border-left: 3.5px solid var(--brass);
+    border-radius: 9px; padding: 9px;
+    transition: all 0.2s ease;
+    animation: slideInOrder 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+  }
+
+  @keyframes slideInOrder {
+    from { opacity: 0; transform: translateY(-12px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .order-card.clandestine { border-left-color: var(--crimson); }
+  .order-card.matchable {
+    border-color: var(--green); border-left-color: var(--green);
+    background: linear-gradient(135deg, #182b24, #14211c);
+    box-shadow: 0 0 16px rgba(74, 222, 128, 0.22);
+    cursor: pointer;
+  }
+  .order-card.matchable:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+  .order-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .order-client { font-weight: 700; font-size: 12.5px; color: var(--text-main); display: flex; align-items: center; gap: 5px; }
+  .order-price { font-family: var(--font-mono); font-weight: 700; font-size: 13.5px; color: var(--amber); }
+
+  .order-reqs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+
+  .req-pill {
+    font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 5px;
+    background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14);
+    color: var(--text-main); transition: all 0.15s ease;
+  }
+  .req-pill.cold { color: var(--cyan); border-color: rgba(79,209,197,0.45); }
+  .req-pill.hot { color: #ff944d; border-color: rgba(255,148,77,0.45); }
+  .req-pill.press { color: var(--blue); border-color: rgba(92,169,255,0.45); }
+  .req-pill.conc { color: var(--violet); border-color: rgba(183,124,255,0.45); }
+  .req-pill.safe { color: #93c5fd; border-color: rgba(147,197,253,0.45); }
+  .req-pill.tag { color: var(--amber); border-color: rgba(245,185,66,0.5); background: rgba(245,185,66,0.09); }
+  .req-pill.met {
+    background: rgba(74,222,128,0.22) !important;
+    border-color: var(--green) !important;
+    color: #bbf7d0 !important;
+  }
+
+  .bar-track { height: 5px; background: rgba(0,0,0,0.55); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; transition: width 0.18s linear; }
+  .bar-fill.urg { background: linear-gradient(90deg, var(--brass), var(--amber)); }
+  .bar-fill.riv { background: linear-gradient(90deg, #ff6b4a, var(--crimson)); }
+  .bar-fill.ferm { background: linear-gradient(90deg, #c98a4b, #f5b942); }
+  .bar-fill.rare { background: linear-gradient(90deg, #b77cff, #f5b942); }
+  .bar-fill.spoil { background: linear-gradient(90deg, #f59e0b, #e63956); }
+
+  .rival-row { margin-top: 5px; display: flex; flex-direction: column; gap: 3px; }
+  .rival-meta { display: flex; justify-content: space-between; font-size: 10px; color: #ff8a9b; font-weight: 600; }
+
+  .btn-deliver {
+    margin-top: 7px; width: 100%; padding: 6px 10px; border-radius: 6px;
+    border: 1px solid #86efac; background: linear-gradient(180deg, #279450, #1b6b39);
+    color: #fff; font-family: var(--font-ui); font-size: 11.5px; font-weight: 700;
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  }
+  .btn-deliver:disabled { opacity: 0.35; cursor: not-allowed; filter: grayscale(0.7); }
+
+  /* ==================== CENTRO: BANCADA ==================== */
+  .bench-body {
+    flex: 1; min-height: 0; overflow-y: auto;
+    padding: 8px; display: flex; flex-direction: column; gap: 8px;
+  }
+
+  /* 4 Manômetros SVG */
+  .gauges-deck {
+    background: linear-gradient(180deg, #11141a, #0c0e13);
+    border: 1px solid rgba(201,138,75,0.32);
+    border-radius: 9px; padding: 7px 9px;
+    box-shadow: inset 0 3px 14px rgba(0,0,0,0.6);
+  }
+
+  .gauges-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 6px; }
+  .gauges-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  @media (max-width: 640px) { .gauges-row { grid-template-columns: repeat(2, 1fr); } }
+
+  .gauge-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(201,138,75,0.18);
+    border-radius: 7px; padding: 4px 4px 5px;
+    display: flex; flex-direction: column; align-items: center;
+    transition: border-color 0.2s ease;
+  }
+  .gauge-card.rupture {
+    border-color: var(--crimson); background: rgba(230,57,86,0.08);
+    box-shadow: 0 0 12px rgba(230,57,86,0.18);
+  }
+  .gauge-needle { transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .gauge-val { font-family: var(--font-mono); font-size: 12px; font-weight: 700; margin-top: -3px; }
+  .gauge-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); }
+  .gauge-zone { font-size: 9.5px; font-weight: 700; margin-top: 1px; }
+
+  .mut-badge {
+    font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 14px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .mut-badge.safe { background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.1); }
+  .mut-badge.unknown { background: rgba(245,185,66,0.16); color: var(--amber); border: 1px solid var(--amber); animation: pulse 1.1s infinite; }
+  .mut-badge.known { background: rgba(183,124,255,0.16); color: #dec0ff; border: 1px solid var(--violet); }
+
+  /* 2 Linhas Independentes */
+  .lines-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 680px) { .lines-grid { grid-template-columns: 1fr; } }
+
+  .line-box {
+    background: linear-gradient(180deg, #1d222c, #151921);
+    border: 1.5px solid rgba(201,138,75,0.25);
+    border-radius: 9px; padding: 8px;
+    cursor: pointer; transition: all 0.18s ease;
+    position: relative;
+  }
+  .line-box.selected { border-color: var(--brass-hi); box-shadow: 0 0 14px rgba(227,178,120,0.18); }
+  .line-box.running { border-color: var(--cyan); box-shadow: 0 0 14px rgba(79,209,197,0.2); }
+  .line-box.ready { border-color: var(--amber); box-shadow: 0 0 14px rgba(245,185,66,0.22); }
+  .line-box.draining { border-color: var(--text-dim); opacity: 0.78; }
+
+  .line-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .line-title {
+    font-family: var(--font-display); font-size: 11.5px; font-weight: 700;
+    color: var(--brass-hi); display: flex; align-items: center; gap: 6px;
+  }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .dot.run { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: pulse 0.9s infinite; }
+  .dot.ready { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .dot.drain { background: var(--text-dim); }
+
+  .base-chip {
+    font-size: 10px; padding: 3px 7px; border-radius: 5px;
+    background: rgba(183,124,255,0.14); border: 1px solid var(--violet); color: #e6ccff;
+    margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .slots-row { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+  .pipe-slot {
+    flex: 1; height: 42px;
+    background: rgba(10,12,16,0.65); border: 1px dashed rgba(201,138,75,0.28);
+    border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 9px; color: var(--text-dim); padding: 2px; text-align: center;
+  }
+  .pipe-slot.filled {
+    border-style: solid; border-color: var(--brass);
+    background: linear-gradient(180deg, #2b2520, #1c1916); color: var(--text-main);
+  }
+  .pipe-slot.filled:hover { border-color: var(--crimson); }
+
+  .pipe-prog { height: 6px; background: rgba(0,0,0,0.6); border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+  .pipe-prog-fill {
+    height: 100%;
+    background: repeating-linear-gradient(45deg, var(--cyan), var(--cyan) 7px, #2b8f86 7px, #2b8f86 14px);
+    background-size: 200% 100%; animation: flow 1s linear infinite; transition: width 0.1s linear;
+  }
+  .pipe-prog-fill.drain { background: var(--text-dim); animation: none; }
+  @keyframes flow { from { background-position: 0 0; } to { background-position: 28px 0; } }
+
+  .ready-summary {
+    background: rgba(245,185,66,0.08); border: 1px solid rgba(245,185,66,0.35);
+    border-radius: 6px; padding: 6px 8px; margin-bottom: 6px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .ready-name { font-size: 11.5px; font-weight: 700; color: var(--amber); display: flex; justify-content: space-between; }
+  .ready-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+
+  .line-btns { display: flex; gap: 5px; }
+  .btn-bottle {
+    flex: 1; padding: 6px 8px; border-radius: 6px;
+    border: 1px solid var(--brass-hi);
+    background: linear-gradient(180deg, #c97d36, #8c4d18);
+    color: #fff; font-family: var(--font-display); font-size: 11px; font-weight: 700;
+    letter-spacing: 0.6px; cursor: pointer; transition: all 0.14s ease;
+  }
+  .btn-bottle:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
+  .btn-bottle:disabled { opacity: 0.35; cursor: not-allowed; filter: grayscale(0.6); }
+
+  .btn-line-act {
+    flex: 1; padding: 6px 6px; border-radius: 6px;
+    border: 1px solid rgba(201,138,75,0.45); background: rgba(255,255,255,0.06);
+    color: var(--text-main); font-size: 10.5px; font-weight: 700; cursor: pointer;
+  }
+  .btn-line-act.store { border-color: var(--brass-hi); background: rgba(201,138,75,0.2); color: var(--brass-hi); }
+  .btn-line-act.deliver { border-color: var(--green); background: rgba(74,222,128,0.2); color: #bbf7d0; }
+  .btn-line-act.trash { flex: 0 0 30px; border-color: rgba(230,57,86,0.4); color: #ff8a9b; }
+  .btn-line-act:disabled { opacity: 0.3; cursor: not-allowed; filter: grayscale(0.7); }
+
+  .btn-clr {
+    padding: 6px 9px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(0,0,0,0.35); color: var(--text-muted); font-size: 11px; cursor: pointer;
+  }
+  .btn-clr:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* Estante de Módulos (Todos com o MESMO estilo ardósia + latão) */
+  .mods-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  @media (max-width: 680px) { .mods-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .mod-card {
+    background: linear-gradient(180deg, #222834, #181c25);
+    border: 1px solid rgba(201,138,75,0.32);
+    border-radius: 8px; padding: 7px 8px;
+    cursor: pointer; transition: all 0.14s ease;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .mod-card:hover:not(.locked):not(.tut-disabled) {
+    border-color: var(--brass-hi); transform: translateY(-1px);
+    background: linear-gradient(180deg, #2a3140, #1e2430);
+  }
+  .mod-card.locked, .mod-card.tut-disabled { opacity: 0.38; cursor: not-allowed; }
+  .mod-card.frozen { border-color: var(--cyan); }
+  .mod-card.adv { border-color: var(--amber); }
+
+  .mod-cd-sweep {
+    position: absolute; bottom: 0; left: 0; height: 3px;
+    background: var(--brass-hi); transition: width 0.1s linear;
+  }
+
+  .mod-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .mod-name { font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 4px; color: var(--text-main); }
+  .mod-time { font-family: var(--font-mono); font-size: 9.5px; color: var(--brass-hi); background: rgba(0,0,0,0.45); padding: 1px 5px; border-radius: 4px; }
+  .mod-desc { font-size: 10px; color: #d5dce6; line-height: 1.25; }
+  .mod-res {
+    font-size: 9px; color: var(--text-muted);
+    border-top: 1px solid rgba(255,255,255,0.06); padding-top: 3px; margin-top: auto;
+  }
+  .mod-res.live { color: var(--amber); font-weight: 700; }
+
+  .mod-badge {
+    position: absolute; top: 4px; right: 4px;
+    background: rgba(10,12,16,0.92); border: 1px solid var(--cyan); color: var(--cyan);
+    font-size: 8.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+  }
+  .mod-badge.cd { border-color: var(--brass-hi); color: var(--brass-hi); }
+
+  /* ==================== COLUNA DIREITA: PRATELEIRA VIVA ==================== */
+  .shelf-list { display: flex; flex-direction: column; gap: 7px; }
+
+  .shelf-slot {
+    background: linear-gradient(180deg, #1e232d, #151921);
+    border: 1px solid rgba(201,138,75,0.26);
+    border-radius: 8px; padding: 7px; min-height: 94px;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.15s ease; cursor: pointer;
+  }
+  .shelf-slot.empty { border-style: dashed; justify-content: center; color: var(--text-dim); font-size: 11px; cursor: default; }
+  .shelf-slot.selected-bottle { border-color: var(--green); box-shadow: 0 0 12px rgba(74,222,128,0.24); }
+  .shelf-slot.spoiled {
+    border-color: #6b4c3b; background: linear-gradient(180deg, #1a1816, #12100f);
+    opacity: 0.78;
+  }
+
+  .b-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .b-name { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .b-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+
+  .tag-b {
+    font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+    background: rgba(245,185,66,0.16); border: 1px solid var(--amber); color: var(--amber);
+  }
+  .tag-b.vol { background: rgba(230,57,86,0.16); border-color: var(--crimson); color: #ff8a9b; }
+  .tag-b.raw { background: rgba(183,124,255,0.18); border-color: var(--violet); color: #e2c2ff; }
+  .tag-b.spoiled { background: rgba(120,85,60,0.28); border-color: #a16207; color: #d6b89c; }
+  .tag-b.prop { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.18); color: #cbd5e1; }
+
+  .ferm-lbl { font-size: 9px; color: var(--text-muted); display: flex; justify-content: space-between; }
+  .ferm-lbl.danger { color: #ff8a9b; font-weight: 700; }
+
+  .b-btns { display: flex; gap: 4px; margin-top: 2px; }
+  .btn-s {
+    flex: 1; padding: 3px 5px; border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06);
+    color: var(--text-main); font-size: 9.5px; font-weight: 600; cursor: pointer;
+  }
+  .btn-s.sell { background: rgba(74,222,128,0.18); border-color: var(--green); color: #a7f3d0; }
+  .btn-s.pour { background: rgba(183,124,255,0.18); border-color: var(--violet); color: #e9d5ff; }
+  .btn-s.del { flex: 0 0 24px; color: #ff8a9b; border-color: rgba(230,57,86,0.35); }
+  .btn-s:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .rivals-feed {
+    margin-top: auto; border-top: 1px solid rgba(201,138,75,0.2);
+    padding-top: 7px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .feed-title { font-size: 9.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; }
+  .feed-item {
+    font-size: 10px; color: var(--text-muted); background: rgba(0,0,0,0.3);
+    padding: 4px 7px; border-radius: 5px; border-left: 2px solid var(--crimson);
+  }
+
+  /* ==================== SPOTLIGHT INTELIGENTE & TUTORIAL ==================== */
+  .tut-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(8, 10, 14, 0.72);
+    z-index: 60;
+    pointer-events: auto;
+  }
+  .tut-backdrop.hidden { display: none; }
+
+  .tut-spot-view {
+    position: relative;
+    z-index: 70 !important;
+    pointer-events: none !important;
+    box-shadow: 0 0 0 2px var(--amber), 0 0 28px rgba(245,185,66,0.45) !important;
+  }
+
+  .tut-spot-act {
+    position: relative;
+    z-index: 70 !important;
+    pointer-events: auto !important;
+    box-shadow: 0 0 0 2px var(--amber), 0 0 28px rgba(245,185,66,0.45) !important;
+  }
+
+  .tut-card {
+    position: fixed;
+    width: 410px; max-width: calc(100vw - 24px);
+    background: linear-gradient(180deg, #241e18, #15120f);
+    border: 2px solid var(--brass-hi);
+    border-radius: 13px; padding: 16px 18px;
+    box-shadow: 0 22px 56px rgba(0,0,0,0.88), 0 0 32px rgba(201,138,75,0.25);
+    z-index: 100;
+    transition: all 0.25s ease;
+  }
+  .tut-card.hidden { display: none; }
+  .tut-card.pos-center { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .tut-card.pos-right { top: 50%; right: 24px; transform: translateY(-50%); }
+  .tut-card.pos-left { top: 50%; left: 24px; transform: translateY(-50%); }
+  .tut-card.pos-bottom { bottom: 18px; left: 50%; transform: translateX(-50%); width: 470px; }
+  .tut-card.pos-top-right { top: 68px; right: 20px; width: 350px; }
+
+  .tut-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .tut-author { font-family: var(--font-display); font-size: 12.5px; font-weight: 800; color: var(--brass-hi); letter-spacing: 1px; }
+  .tut-skip { background: none; border: none; color: var(--text-muted); font-size: 11px; cursor: pointer; text-decoration: underline; }
+  .tut-skip:hover { color: var(--text-main); }
+
+  .tut-text { font-size: 12.5px; line-height: 1.5; color: var(--text-main); margin-bottom: 12px; }
+  .tut-text b { color: var(--amber); }
+
+  .tut-checklist {
+    background: rgba(0,0,0,0.35); border: 1px solid rgba(201,138,75,0.3);
+    border-radius: 7px; padding: 8px 10px; margin-bottom: 12px;
+    display: flex; flex-direction: column; gap: 5px; font-size: 11.5px;
+  }
+  .tut-check-item { display: flex; align-items: center; gap: 7px; color: var(--text-main); }
+  .tut-check-item.done { color: var(--green); text-decoration: line-through; opacity: 0.85; }
+
+  .tut-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tut-step-ind { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+
+  .btn-tut {
+    padding: 7px 15px; border-radius: 7px;
+    border: 1px solid var(--brass-hi);
+    background: linear-gradient(180deg, #c97d36, #8c4d18);
+    color: #fff; font-family: var(--font-ui); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn-tut:hover:not(:disabled) { filter: brightness(1.12); }
+  .btn-tut:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ==================== MODAIS ==================== */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(9, 11, 15, 0.86); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 120; padding: 16px;
+  }
+  .overlay.hidden { display: none; }
+
+  .modal {
+    background: linear-gradient(180deg, #1d222c, #13161d);
+    border: 2px solid var(--brass); border-radius: 14px;
+    max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto;
+    padding: 26px; box-shadow: 0 24px 64px rgba(0,0,0,0.85);
+  }
+  .modal-title {
+    font-family: var(--font-display); font-size: 23px; font-weight: 800;
+    color: var(--brass-hi); text-align: center; letter-spacing: 2px; margin-bottom: 6px;
+  }
+  .modal-sub { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 18px; }
+
+  .lore-box {
+    background: rgba(12,14,19,0.72); border: 1px solid rgba(201,138,75,0.32);
+    border-left: 3px solid var(--brass-hi); border-radius: 9px;
+    padding: 14px 16px; font-size: 13px; line-height: 1.55; color: var(--text-main); margin-bottom: 18px;
+  }
+
+  .rivals-intro { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
+  @media (max-width: 600px) { .rivals-intro { grid-template-columns: 1fr; } }
+
+  .rival-intro-card {
+    background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 10px; font-size: 11.5px;
+  }
+  .rival-intro-card b { display: block; color: var(--brass-hi); margin-bottom: 3px; font-size: 12px; }
+  .rival-intro-card span { color: var(--text-muted); line-height: 1.35; }
+
+  .start-btns { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .btn-lg {
+    padding: 12px 24px; border-radius: 8px;
+    font-family: var(--font-display); font-size: 13.5px; font-weight: 800;
+    letter-spacing: 1.2px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .btn-lg.primary {
+    border: 1.5px solid var(--brass-hi);
+    background: linear-gradient(180deg, #cf833a, #8c4d18); color: #fff;
+    box-shadow: 0 6px 22px rgba(207,131,58,0.36);
+  }
+  .btn-lg.secondary {
+    border: 1px solid rgba(201,138,75,0.45); background: rgba(255,255,255,0.04); color: var(--brass-hi);
+  }
+  .btn-lg:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+  .draft-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-top: 14px; }
+  @media (max-width: 640px) { .draft-grid { grid-template-columns: 1fr; } }
+  .draft-card {
+    background: linear-gradient(180deg, #252b37, #181c24);
+    border: 1.5px solid var(--brass-lo); border-radius: 10px; padding: 13px;
+    cursor: pointer; transition: all 0.18s ease; display: flex; flex-direction: column; gap: 6px;
+  }
+  .draft-card:hover { border-color: var(--amber); transform: translateY(-3px); box-shadow: 0 10px 24px rgba(245,185,66,0.18); }
+
+  .manual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  @media (max-width: 600px) { .manual-grid { grid-template-columns: 1fr; } }
+  .manual-card {
+    background: rgba(0,0,0,0.32); border: 1px solid rgba(201,138,75,0.28);
+    border-radius: 8px; padding: 10px; font-size: 11.5px;
+  }
+  .manual-card.locked { opacity: 0.5; border-style: dashed; }
+
+  /* TOASTS & FLOATING COINS */
+  .toast-stack {
+    position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; gap: 6px; z-index: 160; pointer-events: none;
+  }
+  .toast {
+    background: rgba(18,22,29,0.96); border: 1px solid var(--brass-hi);
+    color: var(--text-main); padding: 7px 14px; border-radius: 7px;
+    font-size: 12px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+  }
+  .toast.good { border-color: var(--green); color: #bbf7d0; }
+  .toast.warn { border-color: var(--crimson); color: #fecdd3; }
+  .toast.disc { border-color: var(--amber); color: var(--amber); }
+
+  .float-cash {
+    position: fixed; font-family: var(--font-mono); font-weight: 800; font-size: 19px;
+    color: var(--amber); text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+    pointer-events: none; z-index: 200; animation: floatUp 1s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(0.9); }
+    100% { opacity: 0; transform: translateY(-48px) scale(1.12); }
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-seal">E</div>
+    <div>
+      <div class="brand-name">ENGINE</div>
+      <div class="brand-sub">Oficina Valdemar • Porto Vapor</div>
+    </div>
+  </div>
+
+  <div class="hud-group">
+    <div class="hud-chip">
+      <div class="hud-metric">
+        <span class="lbl">Turno</span>
+        <span class="val" id="hud-day">Turno 1</span>
+      </div>
+      <div class="v-sep"></div>
+      <div class="hud-metric">
+        <span class="lbl">Relógio</span>
+        <span class="val timer" id="hud-timer">01:30</span>
+      </div>
+    </div>
+
+    <div class="event-pill" id="hud-event" title="Evento de Mercado ativo">⚖️ Dia Comum</div>
+
+    <div class="hud-chip">
+      <div class="hud-metric">
+        <span class="lbl">Caixa</span>
+        <span class="val gold" id="hud-cash">₡ 0</span>
+      </div>
+      <div class="v-sep"></div>
+      <div class="hud-metric">
+        <span class="lbl">Meta</span>
+        <span class="val" id="hud-goal">₡ 240</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-group">
+    <button class="btn-top" onclick="openManual()" title="Caderno de Reações">📖 Reações <span id="hud-manual-cnt">0/5</span></button>
+    <button class="btn-top" onclick="openRelicsModal()" title="Relíquias Ativas">✨ Relíquias <span id="hud-relics-cnt">0</span></button>
+    <button class="btn-top active" id="btn-audio" onclick="toggleAudio()" title="Som">🔊</button>
+    <button class="btn-top" onclick="restartToMenu()" title="Reiniciar">↺</button>
+  </div>
+</header>
+
+<!-- BANNER DE PRÁTICA LIVRE (PASSO 12) -->
+<div class="practice-banner hidden" id="practice-banner">
+  <div><b>Prática Livre:</b> entregue 3 pedidos por conta própria — <b style="color:var(--amber)" id="practice-counter">Prática: 0/3 pedidos entregues</b></div>
+  <button class="btn-top" style="height:26px;font-size:11px;" onclick="skipTutorialToRealGame()">Pular para o Mercado →</button>
+</div>
+
+<!-- WORKSPACE 3 COLUNAS -->
+<main class="workspace">
+
+  <!-- COLUNA ESQUERDA: QUADRO PNEUMÁTICO -->
+  <section class="col-panel" id="panel-orders">
+    <div class="col-head">
+      <div class="col-title">📋 Quadro Pneumático</div>
+      <div class="col-sub" id="orders-count">0 pedidos</div>
+    </div>
+    <div class="col-body" id="orders-body"></div>
+  </section>
+
+  <!-- CENTRO: BANCADA DE ENGENHARIA -->
+  <section class="col-panel" id="panel-bench">
+    <div class="col-head">
+      <div class="col-title">⚙️ Bancada de Engenharia</div>
+      <div class="col-sub" id="bench-sub">Linha A selecionada</div>
+    </div>
+    <div class="bench-body">
+      <div class="gauges-deck" id="gauges-deck">
+        <div class="gauges-header">
+          <span style="font-size:10.5px;font-weight:700;color:var(--brass-hi);letter-spacing:0.8px;">
+            MANÔMETROS — <span id="gauge-line-name">LINHA A</span>
+          </span>
+          <div id="preview-mut-box"><span class="mut-badge safe">Lote Padrão</span></div>
+        </div>
+        <div class="gauges-row" id="gauges-row"></div>
+      </div>
+
+      <div class="lines-grid" id="lines-grid"></div>
+      <div class="mods-grid" id="mods-grid"></div>
+    </div>
+  </section>
+
+  <!-- COLUNA DIREITA: PRATELEIRA VIVA -->
+  <section class="col-panel" id="panel-shelf">
+    <div class="col-head">
+      <div class="col-title">🍾 Prateleira Viva</div>
+      <div class="col-sub" id="shelf-sub">0 / 4</div>
+    </div>
+    <div class="col-body">
+      <div class="shelf-list" id="shelf-list"></div>
+      <div class="rivals-feed">
+        <div class="feed-title">Telégrafo de Porto Vapor</div>
+        <div id="rivals-feed-list">
+          <div class="feed-item" style="border-left-color:var(--brass-lo)">Aguardando movimentação dos rivais...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- BACKDROP DO SPOTLIGHT DO TUTORIAL -->
+<div class="tut-backdrop hidden" id="tut-backdrop"></div>
+
+<!-- CARTA ÚNICA DO TUTORIAL: NOTAS DO MESTRE VALDEMAR -->
+<div class="tut-card hidden" id="tut-card">
+  <div class="tut-head">
+    <div class="tut-author" id="tut-title">📜 NOTAS DO MESTRE VALDEMAR</div>
+    <button class="tut-skip" onclick="skipTutorialToRealGame()">Pular Tutorial</button>
+  </div>
+  <div class="tut-text" id="tut-text"></div>
+  <div class="tut-checklist hidden" id="tut-checklist"></div>
+  <div class="tut-footer">
+    <div class="tut-step-ind" id="tut-step-ind">Passo 1/13</div>
+    <button class="btn-tut" id="tut-next-btn" onclick="onTutNextClick()">Começar</button>
+  </div>
+</div>
+
+<!-- MODAL: TELA INICIAL -->
+<div class="overlay" id="modal-start">
+  <div class="modal">
+    <div class="modal-title">ENGINE: FÁBRICA DE TÔNICOS</div>
+    <div class="modal-sub">Oficina Valdemar • Porto Vapor, 1928</div>
+    <div class="lore-box">
+      Você herdou o laboratório de tônicos sob pressão do <b>Mestre Valdemar</b> — um conjunto de caldeiras de cobre, válvulas e tubos pneumáticos no coração industrial de Porto Vapor. Agora os contratos da cidade estão em disputa aberta contra três concorrentes implacáveis.
+    </div>
+    <div class="rivals-intro">
+      <div class="rival-intro-card">
+        <b>⚙️ Ferro & Vapor</b>
+        <span>Industrialistas pesados que disputam contratos das docas e ferrovias.</span>
+      </div>
+      <div class="rival-intro-card">
+        <b>❄️ Gelo Seco Co.</b>
+        <span>Especialistas em tônicos gelados, gaseificados e entregas velozes.</span>
+      </div>
+      <div class="rival-intro-card">
+        <b>🕯️ Madame Vesper</b>
+        <span>Rainha do mercado clandestino, apaixonada por lotes fermentados e voláteis.</span>
+      </div>
+    </div>
+    <div class="start-btns">
+      <button class="btn-lg primary" onclick="startTutorial()">Abrir a Oficina (Tutorial)</button>
+      <button class="btn-lg secondary" onclick="skipTutorialToRealGame()">Pular para o Mercado</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: INTERVALO DE OFICINA (DRAFT ROGUELIKE) -->
+<div class="overlay hidden" id="modal-draft">
+  <div class="modal">
+    <div class="modal-title" id="draft-title">INTERVALO DE OFICINA</div>
+    <div class="modal-sub" id="draft-sub">Meta atingida!</div>
+    <div id="draft-next-event" style="background:rgba(201,138,75,0.12);border:1px solid var(--brass);border-radius:8px;padding:9px 12px;text-align:center;font-size:12px;margin-bottom:14px;"></div>
+    <div style="text-align:center;font-size:11px;font-weight:700;color:var(--brass-hi);letter-spacing:1px;text-transform:uppercase;">
+      Escolha 1 melhoria para o próximo turno:
+    </div>
+    <div class="draft-grid" id="draft-grid"></div>
+  </div>
+</div>
+
+<!-- MODAL: FIM DE EXPEDIENTE (GAME OVER) -->
+<div class="overlay hidden" id="modal-gameover">
+  <div class="modal" style="max-width:500px;text-align:center;">
+    <div class="modal-title">FIM DE EXPEDIENTE</div>
+    <div class="modal-sub" id="go-sub">A meta do turno não foi atingida.</div>
+    <div class="lore-box" id="go-summary" style="text-align:left;"></div>
+    <div class="start-btns">
+      <button class="btn-lg primary" onclick="skipTutorialToRealGame()">Nova Partida</button>
+      <button class="btn-lg secondary" onclick="restartToMenu()">Menu Inicial</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CADERNO DE REAÇÕES -->
+<div class="overlay hidden" id="modal-manual">
+  <div class="modal">
+    <div class="modal-title">📖 CADERNO DE REAÇÕES</div>
+    <div class="modal-sub">Mutações determinísticas descobertas nesta partida</div>
+    <div class="manual-grid" id="manual-grid"></div>
+    <div style="text-align:center;margin-top:18px;">
+      <button class="btn-lg secondary" style="padding:8px 22px;font-size:12px;" onclick="closeModals()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: RELÍQUIAS ATIVAS -->
+<div class="overlay hidden" id="modal-relics">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-title">✨ RELÍQUIAS DA OFICINA</div>
+    <div class="modal-sub">Melhorias permanentes ativas nesta run</div>
+    <div id="relics-modal-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <div style="text-align:center;margin-top:18px;">
+      <button class="btn-lg secondary" style="padding:8px 22px;font-size:12px;" onclick="closeModals()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack"></div>
+
+<script>
+/* ============================================================================
+   WEB AUDIO API (Sons sintéticos sutis)
+   ============================================================================ */
+const SFX = {
+  ctx: null,
+  enabled: true,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  play(kind) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.connect(g); g.connect(this.ctx.destination);
+
+    if (kind === 'click') {
+      o.type = 'triangle'; o.frequency.setValueAtTime(340, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.05);
+      g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      o.start(t); o.stop(t + 0.06);
+    } else if (kind === 'tube') {
+      o.type = 'sine'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.14);
+      g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      o.start(t); o.stop(t + 0.17);
+    } else if (kind === 'fire') {
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.16);
+      g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      o.start(t); o.stop(t + 0.19);
+    } else if (kind === 'done') {
+      o.type = 'sine'; o.frequency.setValueAtTime(520, t); o.frequency.setValueAtTime(720, t + 0.07);
+      g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      o.start(t); o.stop(t + 0.21);
+    } else if (kind === 'cash') {
+      o.type = 'sine'; o.frequency.setValueAtTime(840, t); o.frequency.setValueAtTime(1260, t + 0.06);
+      g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      o.start(t); o.stop(t + 0.29);
+    } else if (kind === 'rival') {
+      o.type = 'square'; o.frequency.setValueAtTime(210, t); o.frequency.setValueAtTime(155, t + 0.09);
+      g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+      o.start(t); o.stop(t + 0.2);
+    } else if (kind === 'burst') {
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.3);
+      g.gain.setValueAtTime(0.13, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      o.start(t); o.stop(t + 0.33);
+    } else if (kind === 'disc') {
+      o.type = 'triangle'; o.frequency.setValueAtTime(440, t); o.frequency.setValueAtTime(660, t + 0.09); o.frequency.setValueAtTime(990, t + 0.18);
+      g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+      o.start(t); o.stop(t + 0.39);
+    }
+  }
+};
+
+/* ============================================================================
+   DADOS DO JOGO (LINGUAGEM 100% NATURAL NOS CARDS)
+   ============================================================================ */
+const BASE_MODULES = [
+  { id: 'caldeira', name: 'Caldeira de Cobre', icon: '🔥', time: 4, cd: 3, eff: { temp: 2, press: 1 }, desc: 'Esquenta muito • Leve pressão', resTip: 'Retém calor após o uso' },
+  { id: 'serpentina', name: 'Serpentina de Gelo', icon: '❄️', time: 4, cd: 3, eff: { temp: -2, instab: -1 }, desc: 'Gela muito • Reduz instabilidade', resTip: '2 usos seguidos congelam a serpentina' },
+  { id: 'injetor', name: 'Injetor de Gás', icon: '💨', time: 3, cd: 3, eff: { press: 3, instab: 1 }, desc: 'Gaseifica forte • Leve instabilidade', resTip: 'Reação térmica se o lote estiver quente' },
+  { id: 'redutor', name: 'Redutor a Vapor', icon: '🍯', time: 5, cd: 3, eff: { conc: 2, temp: 1 }, desc: 'Concentra muito • Esquenta pouco', resTip: 'Deixa borra doce para o próximo lote' },
+  { id: 'centrifuga', name: 'Centrífuga Fina', icon: '🌀', time: 4, cd: 3, eff: { instab: -2, press: 1 }, desc: 'Estabiliza muito • Leve pressão', resTip: '2º uso seguido aquece um pouco' },
+  { id: 'infusor', name: 'Infusor Botânico', icon: '🌿', time: 3, cd: 3, eff: { conc: 2, instab: 1 }, desc: 'Concentra muito • Leve instabilidade', resTip: 'Guarda aroma especial do lote anterior' },
+  { id: 'eter', name: 'Éter Acelerador', icon: '⚗️', time: 0, cd: 4, halveTime: true, eff: { instab: 3 }, desc: 'Corta tempo pela metade • Muita instabilidade', resTip: 'Recuperação um pouco mais longa' }
+];
+
+const ADV_MODULES = [
+  { id: 'criogenica', name: 'Câmara Criogênica', icon: '🧊', time: 4, cd: 3, adv: true, eff: { temp: -4, instab: -1 }, desc: 'Resfriamento extremo • Reduz instabilidade', resTip: 'Ideal para cristalização imediata' },
+  { id: 'autoclave', name: 'Autoclave Industrial', icon: '⚙️', time: 4, cd: 3, adv: true, eff: { temp: 3, press: 3, instab: 2 }, desc: 'Calor intenso • Pressão extrema', resTip: 'Força mutações de alta pressão' },
+  { id: 'alambique', name: 'Alambique Dourado', icon: '🧪', time: 3, cd: 3, adv: true, eff: { conc: 3, instab: -2 }, desc: 'Concentração máxima • Estabiliza muito', resTip: 'Extrato puro sem elevar risco' }
+];
+
+const RELICS = [
+  { id: 'choque', name: 'Choque Térmico', icon: '⚡', desc: 'Combinar aquecimento e resfriamento na mesma linha gera pressão extra sem instabilidade.' },
+  { id: 'contrabando', name: 'Selo de Contrabando', icon: '🕶️', desc: 'Clientes comuns aceitam lotes perigosos sem multa e pagam bônus pelo risco.' },
+  { id: 'recirc', name: 'Válvula de Recirculação', icon: '🔄', desc: 'Quando um lote estoura, transfere calor e pressão para acelerar a outra linha ativa.' },
+  { id: 'barril', name: 'Barril Acelerado', icon: '🛢️', desc: 'Acelera a maturação de Fermentado e Safra Rara na Prateleira Viva.' },
+  { id: 'luxo', name: 'Condensador de Luxo', icon: '🏆', desc: 'Todas as mutações especiais pagam valor comercial elevado.' }
+];
+
+const MUTATIONS = {
+  Cristalizado: { icon: '❄️', name: 'Cristalizado', cond: 'Temperatura congelante', desc: 'Congela no tempo (não perde gás, não fermenta e não azeda). Vale muito em expedições.' },
+  Caramelizado: { icon: '🍯', name: 'Caramelizado', cond: 'Calor extremo com alta concentração', desc: 'Alto valor comercial, mas o gás escapa e zera a pressão.' },
+  EspumaDensa: { icon: '🫧', name: 'Espuma Densa', cond: 'Pressão extrema em lote gelado', desc: 'Muito valorizado em bares e festas, mas perde gás aos poucos na prateleira.' },
+  ElixirVolatil: { icon: '☢️', name: 'Elixir Volátil', cond: 'Instabilidade perigosa com alta concentração', desc: 'Sofre multa em clientes comuns, mas paga fortuna em pedidos clandestinos.' },
+  EstouroDeLote: { icon: '💥', name: 'Estouro de Lote', cond: 'Pressão extrema com instabilidade perigosa', desc: 'Explode em Essência Bruta: injete numa linha para concentração altíssima instantânea.' }
+};
+
+const EVENTS = [
+  { id: 'comum', name: 'Dia Comum', icon: '⚖️', desc: 'Condições comerciais padrão em Porto Vapor.' },
+  { id: 'calor', name: 'Onda de Calor', icon: '☀️', desc: 'Pedidos gelados pagam muito mais, mas todo lote começa mais quente.' },
+  { id: 'blitz', name: 'Blitze da Fiscalização', icon: '🚓', desc: 'Multa extra para instabilidade alta; lotes seguros recebem bônus.' },
+  { id: 'festival', name: 'Festival Noturno', icon: '🎆', desc: 'Fermentado e Safra Rara pagam valor especial!' },
+  { id: 'gas', name: 'Racionamento de Gás', icon: '⛽', desc: 'O Injetor de Gás tem tempo de recuperação dobrado.' }
+];
+
+const RIVALS = [
+  { id: 'ferro', name: 'Ferro & Vapor', icon: '⚙️', prefs: ['doca', 'ferrovia'] },
+  { id: 'gelo', name: 'Gelo Seco Co.', icon: '❄️', prefs: ['clube', 'bar', 'expedicao'] },
+  { id: 'vesper', name: 'Madame Vesper', icon: '🕯️', prefs: ['clandestino', 'confeitaria'] }
+];
+
+const CLIENTS = [
+  { arch: 'clube', name: 'Clube do Cais', icon: '🍸', price: 85, reqs: { maxTemp: -2, minPress: 3 }, pills: [{ id: 'cold', t: 'Gelado', c: 'cold' }, { id: 'press', t: 'Gaseificado', c: 'press' }] },
+  { arch: 'bar', name: 'Bar do Vapor', icon: '🥂', price: 85, reqs: { maxTemp: -2, minPress: 3 }, pills: [{ id: 'cold', t: 'Gelado', c: 'cold' }, { id: 'press', t: 'Gaseificado', c: 'press' }] },
+  { arch: 'doca', name: 'Turno da Doca', icon: '⚓', price: 95, reqs: { minTemp: 2, minConc: 2 }, pills: [{ id: 'hot', t: 'Quente', c: 'hot' }, { id: 'conc', t: 'Forte', c: 'conc' }] },
+  { arch: 'ferrovia', name: 'Estação Ferroviária', icon: '🚂', price: 95, reqs: { minConc: 3, maxInstab: 2 }, pills: [{ id: 'conc', t: 'Forte', c: 'conc' }, { id: 'safe', t: 'Seguro', c: 'safe' }] },
+  { arch: 'clandestino', name: 'Salão Clandestino', icon: '🕯️', price: 130, clandestine: true, reqs: { minConc: 2, anyTag: ['Fermentado', 'Safra Rara', 'Elixir Volátil'] }, pills: [{ id: 'conc', t: 'Forte', c: 'conc' }, { id: 'tag', t: 'Fermentado', c: 'tag' }] },
+  { arch: 'expedicao', name: 'Expedição Polar', icon: '🧭', price: 115, reqs: { anyTag: ['Cristalizado'] }, pills: [{ id: 'tag', t: 'Cristalizado', c: 'tag' }] },
+  { arch: 'confeitaria', name: 'Confeitaria Central', icon: '🍮', price: 120, reqs: { minTemp: 2, minConc: 4 }, pills: [{ id: 'hot', t: 'Quente', c: 'hot' }, { id: 'conc', t: 'Forte', c: 'conc' }] }
+];
+
+/* ============================================================================
+   ESTADO GLOBAL
+   ============================================================================ */
+let state = {
+  mode: 'menu', // 'menu' | 'tutorial' | 'practice' | 'real'
+  paused: true,
+  tutStep: 0,
+  tutTaskBDelivered: false,
+  tutTaskAStored: false,
+  tutStealDone: false,
+  tutReadyToAdvance: false,
+  practiceDone: 0,
+  practiceClandestineSpawned: false,
+  day: 1,
+  timeLeft: 90,
+  elapsedTurn: 0,
+  spawnSchedule: [2.5, 6.0, 10.0],
+  nextAutoSpawn: 15,
+  cash: 0,
+  turnCash: 0,
+  goal: 240,
+  event: EVENTS[0],
+  nextEvent: EVENTS[1],
+  relics: [],
+  modules: [],
+  discovered: {},
+  orders: [],
+  activeLine: 0,
+  lines: [
+    { id: 0, name: 'LINHA A', base: null, queue: [], status: 'idle', prog: 0, dur: 0, drainLeft: 0, locked: [], plan: null, readyBatch: null },
+    { id: 1, name: 'LINHA B', base: null, queue: [], status: 'idle', prog: 0, dur: 0, drainLeft: 0, locked: [], plan: null, readyBatch: null }
+  ],
+  shelf: [null, null, null, null],
+  selectedShelfIdx: null,
+  feed: [],
+  uid: 1
+};
+
+function resetModules() {
+  state.modules = BASE_MODULES.map(m => ({
+    ...m, lockedBy: null, cdLeft: 0, cdMax: m.cd, hotUntil: 0, consec: 0, frozenUntil: 0, hasResidue: false, storedTag: null
+  }));
+}
+
+function hasRelic(id) { return state.relics.some(r => r.id === id); }
+
+/* ============================================================================
+   SIMULAÇÃO DETERMINÍSTICA DE LINHA
+   ============================================================================ */
+function simLine(line, now = Date.now()) {
+  let temp = (state.mode === 'real' && state.event.id === 'calor') ? 1 : 0;
+  let press = 0, conc = 0, instab = 0;
+  let tags = [];
+  let dur = 0;
+  let hasEter = false;
+  let usedHot = false, usedCold = false;
+
+  if (line.base) {
+    if (line.base.isRaw) {
+      conc += 4;
+    } else {
+      temp = line.base.temp; press = line.base.press; conc = line.base.conc; instab = line.base.instab;
+      tags = [...line.base.tags];
+    }
+  }
+
+  for (const mId of line.queue) {
+    const m = state.modules.find(x => x.id === mId);
+    if (!m) continue;
+    if (m.halveTime) hasEter = true;
+    let t = m.time;
+    if (state.mode === 'tutorial') t = Math.min(t, 2.0);
+    dur += t;
+
+    let dT = m.eff.temp || 0, dP = m.eff.press || 0, dC = m.eff.conc || 0, dI = m.eff.instab || 0;
+    if (dT > 0) usedHot = true;
+    if (dT < 0) usedCold = true;
+
+    if (m.id === 'caldeira' && m.hotUntil > now) dT = 3;
+    if (m.id === 'injetor' && temp >= 2) dI += 2;
+    if (m.id === 'redutor' && m.hasResidue) dC += 1;
+    if (m.id === 'centrifuga' && m.consec >= 1) dT += 1;
+    if (m.id === 'infusor' && m.storedTag && !tags.includes(m.storedTag)) tags.push(m.storedTag);
+
+    temp += dT; press += dP; conc += dC; instab += dI;
+  }
+
+  if (hasRelic('choque') && usedHot && usedCold) press += 3;
+  if (hasEter) dur = dur * 0.5;
+
+  press = Math.max(0, press); conc = Math.max(0, conc); instab = Math.max(0, instab);
+
+  let muts = [];
+  let isRaw = false;
+  if (press >= 6 && instab >= 6) {
+    muts.push('EstouroDeLote');
+    isRaw = true;
+  } else {
+    if (temp <= -4) muts.push('Cristalizado');
+    if (temp >= 4 && conc >= 4) { muts.push('Caramelizado'); press = 0; }
+    if (press >= 6 && temp <= -1) muts.push('EspumaDensa');
+    if (instab >= 6 && conc >= 4) muts.push('ElixirVolatil');
+  }
+
+  const finalTags = [...tags];
+  muts.forEach(k => {
+    const nm = MUTATIONS[k].name;
+    if (!finalTags.includes(nm)) finalTags.push(nm);
+  });
+
+  return { temp, press, conc, instab, tags: finalTags, muts, isRaw, dur: Math.max(1.5, Number(dur.toFixed(1))) };
+}
+
+/* ============================================================================
+   TUTORIAL UNIFICADO DE 13 PASSOS BLINDADOS ("NOTAS DO MESTRE VALDEMAR")
+   ============================================================================ */
+function startTutorial() {
+  document.getElementById('modal-start').classList.add('hidden');
+  SFX.init();
+  resetModules();
+  state.mode = 'tutorial';
+  state.paused = true;
+  state.tutStep = 1;
+  state.tutTaskBDelivered = false;
+  state.tutTaskAStored = false;
+  state.tutStealDone = false;
+  state.tutReadyToAdvance = false;
+  state.orders = [];
+  state.shelf = [null, null, null, null];
+  state.selectedShelfIdx = null;
+  state.cash = 0;
+  state.activeLine = 0;
+  state.lines.forEach(l => {
+    l.base = null; l.queue = []; l.status = 'idle'; l.prog = 0; l.dur = 0; l.drainLeft = 0; l.locked = []; l.plan = null; l.readyBatch = null;
+  });
+
+  enterTutStep(1);
+}
+
+function enterTutStep(step) {
+  state.tutStep = step;
+  state.tutReadyToAdvance = false;
+  clearSpotlights();
+
+  const backdrop = document.getElementById('tut-backdrop');
+  const card = document.getElementById('tut-card');
+  const checklist = document.getElementById('tut-checklist');
+  checklist.classList.add('hidden');
+
+  if (step === 1) {
+    state.paused = true;
+    backdrop.classList.remove('hidden');
+    showTutCard(
+      '📜 NOTAS DO MESTRE VALDEMAR',
+      'Bem-vindo à <b>Oficina Valdemar</b>, aprendiz. Deixo a você minhas caldeiras, serpentinas e os tubos pneumáticos de Porto Vapor. Três rivais — <b>Ferro & Vapor</b>, <b>Gelo Seco Co.</b> e <b>Madame Vesper</b> — já disputam nossos contratos. Vou te guiar nos primeiros lotes.',
+      'Passo 1/13', 'Começar', 'pos-center', true
+    );
+  } else if (step === 2) {
+    state.paused = true;
+    state.orders = [{ id: state.uid++, ...CLIENTS.find(c => c.arch === 'clube'), timeLeft: 999, maxTime: 999, rival: null, rivProg: 0, rivMax: 999 }];
+    SFX.play('tube');
+    backdrop.classList.remove('hidden');
+    spotEl('panel-orders', 'view');
+    showTutCard(
+      '📋 O PRIMEIRO PEDIDO',
+      'O primeiro pedido chegou no <b>Quadro Pneumático</b>! O <b>Clube do Cais</b> quer um tônico <b>Gelado</b> e <b>Gaseificado</b>. Para atender, basta combinar quaisquer módulos que produzam essa combinação.',
+      'Passo 2/13', 'Continuar', 'pos-right', true
+    );
+  } else if (step === 3) {
+    state.paused = true;
+    state.activeLine = 0;
+    backdrop.classList.remove('hidden');
+    spotEl('panel-bench', 'act');
+    showTutCard(
+      '⚙️ MONTAR A LINHA A',
+      'Na <b>Linha A</b>, acople a <b>Serpentina de Gelo</b> e o <b>Injetor de Gás</b>. Observe os manômetros reagindo ao vivo e clique em <b>Iniciar Produção</b> na Linha A.',
+      'Passo 3/13', null, 'pos-left', false
+    );
+  } else if (step === 4) {
+    state.paused = false;
+    backdrop.classList.remove('hidden');
+    spotEl('panel-bench', 'view');
+    showTutCard(
+      '🔥 PRODUZINDO NA LINHA A',
+      'A <b>Linha A</b> está trabalhando! Enquanto o lote é preparado, os módulos usados ficam travados e passam por uma breve recuperação logo depois. Aguarde o término do preparo.',
+      'Passo 4/13', 'Aguarde...', 'pos-left', false
+    );
+  } else if (step === 5) {
+    state.paused = true;
+    backdrop.classList.remove('hidden');
+    spotEl('panel-orders', 'act');
+    spotEl('panel-bench', 'act');
+    showTutCard(
+      '🍾 ENTREGAR O PRIMEIRO LOTE',
+      'O tônico da <b>Linha A</b> está pronto! Veja as etiquetas do <b>Clube do Cais</b> acesas em verde. Clique em <b>Entregar</b> para fechar a venda.',
+      'Passo 5/13', null, 'pos-right', false
+    );
+  } else if (step === 6) {
+    state.paused = true;
+    state.orders = [
+      { id: state.uid++, ...CLIENTS.find(c => c.arch === 'doca'), timeLeft: 999, maxTime: 999, rival: RIVALS[0], rivProg: 18, rivMax: 100, tutSteal: true },
+      { id: state.uid++, ...CLIENTS.find(c => c.arch === 'bar'), timeLeft: 999, maxTime: 999, rival: null, rivProg: 0, rivMax: 999 }
+    ];
+    SFX.play('tube');
+    backdrop.classList.remove('hidden');
+    spotEl('panel-orders', 'view');
+    showTutCard(
+      '⚙️ DUAS LINHAS SIMULTÂNEAS',
+      'Dois pedidos chegaram juntos: <b>Turno da Doca</b> (Quente + Forte, com a rival <b>Ferro & Vapor</b> já de olho!) e <b>Bar do Vapor</b> (Gelado + Gaseificado). Podemos operar as duas linhas ao mesmo tempo, mas cada módulo físico só pode estar em uma linha por vez.',
+      'Passo 6/13', 'Continuar', 'pos-right', true
+    );
+  } else if (step === 7) {
+    state.paused = true;
+    state.activeLine = 0;
+    // Libera qualquer cooldown residual para o tutorial fluir limpo
+    state.modules.forEach(m => { m.cdLeft = 0; m.frozenUntil = 0; });
+    state.lines.forEach(l => { l.drainLeft = 0; if (l.status === 'draining') l.status = 'idle'; });
+    backdrop.classList.remove('hidden');
+    spotEl('panel-bench', 'act');
+    showTutCard(
+      '🔥 PREPARAR A LINHA A',
+      'Com a <b>Linha A</b> selecionada, acople a <b>Caldeira de Cobre</b> e o <b>Redutor a Vapor</b> para o Turno da Doca. Depois clique em <b>Iniciar Produção</b> na Linha A.',
+      'Passo 7/13', null, 'pos-left', false
+    );
+  } else if (step === 8) {
+    state.paused = true;
+    state.activeLine = 1;
+    backdrop.classList.remove('hidden');
+    spotEl('panel-bench', 'act');
+    showTutCard(
+      '❄️ PREPARAR A LINHA B',
+      'Repare que a Caldeira e o Redutor estão travados na Linha A. Agora, na <b>Linha B</b>, acople a <b>Serpentina de Gelo</b> e o <b>Injetor de Gás</b> para o Bar do Vapor e clique em <b>Iniciar Produção</b> na Linha B.',
+      'Passo 8/13', null, 'pos-left', false
+    );
+  } else if (step === 9) {
+    state.paused = false;
+    state.tutStealDone = false;
+    // Ambas as linhas rodam juntas agora
+    state.lines[0].status = 'running';
+    state.lines[1].status = 'running';
+    backdrop.classList.remove('hidden');
+    spotEl('panel-orders', 'view');
+    spotEl('panel-bench', 'view');
+    showTutCard(
+      '⚔️ CORRIDA DE MERCADO',
+      'As duas linhas estão trabalhando ao mesmo tempo! Fique de olho no <b>Quadro Pneumático</b> enquanto os lotes ficam prontos.',
+      'Passo 9/13', 'Aguarde...', 'pos-top-right', false
+    );
+  } else if (step === 10) {
+    state.paused = true;
+    state.tutTaskBDelivered = false;
+    state.tutTaskAStored = false;
+    backdrop.classList.remove('hidden');
+    spotEl('panel-orders', 'act');
+    spotEl('panel-bench', 'act');
+    spotEl('panel-shelf', 'act');
+    showTutCard(
+      '🍾 PIVÔ COMERCIAL',
+      '<b>Ferro & Vapor</b> roubou o pedido da Doca, mas seu lote da Linha A não está perdido! Complete as duas tarefas abaixo:',
+      'Passo 10/13', null, 'pos-bottom', false
+    );
+    updateTutChecklist();
+  } else if (step === 11) {
+    state.paused = false;
+    backdrop.classList.remove('hidden');
+    spotEl('panel-shelf', 'view');
+    showTutCard(
+      '🍾 A PRATELEIRA VIVA',
+      'Lotes guardados continuam reagindo! Bebidas concentradas fermentam lentamente na prateleira — evoluem para <b>Fermentado</b>, depois para a valiosa <b>Safra Rara</b>... mas se esquecer tempo demais, o produto <b>azeda e estraga</b>! Veja seu lote maturando agora.',
+      'Passo 11/13', 'Maturando...', 'pos-left', false
+    );
+  } else if (step === 12) {
+    // Prática Livre (3 pedidos sem segurar a mão)
+    backdrop.classList.add('hidden');
+    card.classList.add('hidden');
+    document.getElementById('practice-banner').classList.remove('hidden');
+    state.mode = 'practice';
+    state.paused = false;
+    state.practiceDone = 0;
+    state.practiceClandestineSpawned = true;
+    document.getElementById('practice-counter').textContent = 'Prática: 0/3 pedidos entregues';
+    state.orders = [];
+    spawnOrder(true, 'clandestino');
+    spawnOrder(true, 'clube');
+    spawnOrder(true, 'ferrovia');
+    toast('🕯️ Salão Clandestino procura [Fermentado]! Use a garrafa da Prateleira Viva.', 'disc');
+  } else if (step === 13) {
+    state.mode = 'tutorial';
+    state.paused = true;
+    document.getElementById('practice-banner').classList.add('hidden');
+    backdrop.classList.remove('hidden');
+    showTutCard(
+      '🏆 OFICINA PRONTA!',
+      'Excelente trabalho, aprendiz! Você dominou os manômetros, as duas linhas, o <b>Éter Acelerador</b> e a <b>Prateleira Viva</b>. Agora os tubos pneumáticos de Porto Vapor vão operar em tempo real. Atinja a meta do turno para desbloquear melhorias.',
+      'Passo 13/13', 'Abrir para o Turno 1', 'pos-center', true
+    );
+  }
+
+  renderAll();
+}
+
+function onTutNextClick() {
+  if (state.tutStep === 1) enterTutStep(2);
+  else if (state.tutStep === 2) enterTutStep(3);
+  else if (state.tutStep === 4 && state.tutReadyToAdvance) enterTutStep(5);
+  else if (state.tutStep === 6) enterTutStep(7);
+  else if (state.tutStep === 9 && state.tutReadyToAdvance) enterTutStep(10);
+  else if (state.tutStep === 11 && state.tutReadyToAdvance) enterTutStep(12);
+  else if (state.tutStep === 13) beginRealGame();
+}
+
+function updateTutChecklist() {
+  const box = document.getElementById('tut-checklist');
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="tut-check-item ${state.tutTaskBDelivered ? 'done' : ''}">
+      <span>${state.tutTaskBDelivered ? '✅' : '⬜'}</span>
+      <span>Entregar lote da Linha B ao "Bar do Vapor"</span>
+    </div>
+    <div class="tut-check-item ${state.tutTaskAStored ? 'done' : ''}">
+      <span>${state.tutTaskAStored ? '✅' : '⬜'}</span>
+      <span>Guardar lote órfão da Linha A na Prateleira Viva</span>
+    </div>
+  `;
+  if (state.tutTaskBDelivered && state.tutTaskAStored) {
+    setTimeout(() => {
+      if (state.mode === 'tutorial' && state.tutStep === 10) enterTutStep(11);
+    }, 320);
+  }
+}
+
+function showTutCard(title, html, stepTxt, btnTxt, posClass, btnEnabled) {
+  const card = document.getElementById('tut-card');
+  card.className = `tut-card ${posClass}`;
+  document.getElementById('tut-title').textContent = title;
+  document.getElementById('tut-text').innerHTML = html;
+  document.getElementById('tut-step-ind').textContent = stepTxt;
+  const btn = document.getElementById('tut-next-btn');
+  if (btnTxt) {
+    btn.style.display = 'inline-block';
+    btn.textContent = btnTxt;
+    btn.disabled = !btnEnabled;
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+function spotEl(id, mode) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add(mode === 'act' ? 'tut-spot-act' : 'tut-spot-view');
+}
+
+function clearSpotlights() {
+  document.querySelectorAll('.tut-spot-view, .tut-spot-act').forEach(el => {
+    el.classList.remove('tut-spot-view', 'tut-spot-act');
+  });
+}
+
+function skipTutorialToRealGame() {
+  clearSpotlights();
+  document.getElementById('modal-start').classList.add('hidden');
+  document.getElementById('modal-gameover').classList.add('hidden');
+  document.getElementById('tut-backdrop').classList.add('hidden');
+  document.getElementById('tut-card').classList.add('hidden');
+  document.getElementById('practice-banner').classList.add('hidden');
+  beginRealGame();
+}
+
+function restartToMenu() {
+  clearSpotlights();
+  closeModals();
+  document.getElementById('tut-backdrop').classList.add('hidden');
+  document.getElementById('tut-card').classList.add('hidden');
+  document.getElementById('practice-banner').classList.add('hidden');
+  document.getElementById('modal-gameover').classList.add('hidden');
+  document.getElementById('modal-draft').classList.add('hidden');
+  state.mode = 'menu';
+  state.paused = true;
+  document.getElementById('modal-start').classList.remove('hidden');
+}
+
+function beginRealGame() {
+  clearSpotlights();
+  document.getElementById('tut-backdrop').classList.add('hidden');
+  document.getElementById('tut-card').classList.add('hidden');
+  document.getElementById('practice-banner').classList.add('hidden');
+  document.getElementById('modal-gameover').classList.add('hidden');
+  SFX.init();
+  resetModules();
+  state.mode = 'real';
+  state.paused = false;
+  state.day = 1;
+  state.timeLeft = 90;
+  state.elapsedTurn = 0;
+  state.spawnSchedule = [2.5, 6.0, 10.0];
+  state.nextAutoSpawn = 15;
+  state.cash = 0;
+  state.turnCash = 0;
+  state.goal = 240;
+  state.event = EVENTS[0];
+  state.nextEvent = EVENTS[1];
+  state.relics = [];
+  state.discovered = {};
+  state.orders = [];
+  state.shelf = [null, null, null, null];
+  state.selectedShelfIdx = null;
+  state.feed = [];
+  state.activeLine = 0;
+  state.lines.forEach(l => {
+    l.base = null; l.queue = []; l.status = 'idle'; l.prog = 0; l.dur = 0; l.drainLeft = 0; l.locked = []; l.plan = null; l.readyBatch = null;
+  });
+  renderAll();
+}
+
+/* ============================================================================
+   WHITELIST DE BLINDAGEM DO TUTORIAL
+   ============================================================================ */
+function isModuleAllowedInTut(mId) {
+  if (state.mode !== 'tutorial') return true;
+  if (state.tutStep === 3) return (mId === 'serpentina' || mId === 'injetor');
+  if (state.tutStep === 7) return (mId === 'caldeira' || mId === 'redutor');
+  if (state.tutStep === 8) return (mId === 'serpentina' || mId === 'injetor');
+  return false;
+}
+
+function canFireLineInTut(lIdx) {
+  if (state.mode !== 'tutorial') return true;
+  const q = state.lines[lIdx].queue;
+  if (state.tutStep === 3) return lIdx === 0 && q.includes('serpentina') && q.includes('injetor') && q.length === 2;
+  if (state.tutStep === 7) return lIdx === 0 && q.includes('caldeira') && q.includes('redutor') && q.length === 2;
+  if (state.tutStep === 8) return lIdx === 1 && q.includes('serpentina') && q.includes('injetor') && q.length === 2;
+  return false;
+}
+
+function canStoreLineInTut(lIdx) {
+  if (state.mode !== 'tutorial') return true;
+  if (state.tutStep === 10 && lIdx === 0 && !state.tutTaskAStored) return true;
+  return false;
+}
+
+function canDeliverLineInTut(lIdx) {
+  if (state.mode !== 'tutorial') return true;
+  if (state.tutStep === 5 && lIdx === 0) return true;
+  if (state.tutStep === 10 && lIdx === 1 && !state.tutTaskBDelivered) return true;
+  return false;
+}
+
+function canTrashLineInTut() {
+  return state.mode !== 'tutorial';
+}
+
+/* ============================================================================
+   PEDIDOS, COMPATIBILIDADE E PREÇOS
+   ============================================================================ */
+function spawnOrder(friendly = false, forcedArch = null) {
+  const tpl = forcedArch ? CLIENTS.find(c => c.arch === forcedArch) : CLIENTS[Math.floor(Math.random() * CLIENTS.length)];
+  const maxTime = friendly ? 95 : (38 + Math.floor(Math.random() * 18));
+  let rival = null, rivMax = 999;
+
+  if (!friendly && Math.random() < 0.65) {
+    const pref = RIVALS.find(r => r.prefs.includes(tpl.arch));
+    rival = (pref && Math.random() < 0.7) ? pref : RIVALS[Math.floor(Math.random() * RIVALS.length)];
+    rivMax = 18 + Math.floor(Math.random() * 14);
+  }
+
+  state.orders.push({ id: state.uid++, ...tpl, timeLeft: maxTime, maxTime, rival, rivProg: 0, rivMax });
+  SFX.play('tube');
+}
+
+function checkReqPill(batch, order, pillId) {
+  if (!batch || batch.isRaw || batch.spoiled) return false;
+  const r = order.reqs;
+  if (pillId === 'cold') return batch.temp <= (r.maxTemp ?? -2);
+  if (pillId === 'hot') return batch.temp >= (r.minTemp ?? 2);
+  if (pillId === 'press') return batch.press >= (r.minPress ?? 3);
+  if (pillId === 'conc') return batch.conc >= (r.minConc ?? 2);
+  if (pillId === 'safe') {
+    if (hasRelic('contrabando') && !order.clandestine && batch.instab >= 6) return true;
+    return batch.instab <= (r.maxInstab ?? 2);
+  }
+  if (pillId === 'tag') return r.anyTag ? r.anyTag.some(t => batch.tags.includes(t)) : false;
+  return false;
+}
+
+function matchesOrder(batch, order) {
+  if (!batch || batch.isRaw || batch.spoiled) return false;
+  return order.pills.every(p => checkReqPill(batch, order, p.id));
+}
+
+function calcPrice(batch, order) {
+  const urg = order.maxTime > 200 ? 1 : (0.75 + 0.25 * (order.timeLeft / order.maxTime));
+  let v = order.price * urg;
+
+  if (batch.tags.includes('Cristalizado')) v *= 1.5;
+  if (batch.tags.includes('Caramelizado')) v *= 1.8;
+  if (batch.tags.includes('Espuma Densa')) v *= 1.6;
+  if (batch.tags.includes('Safra Rara')) v *= 2.0;
+  if (batch.tags.includes('Elixir Volátil')) {
+    if (order.clandestine) v *= 2.4;
+    else if (!hasRelic('contrabando')) v *= 0.6;
+  }
+
+  if (hasRelic('contrabando') && !order.clandestine && batch.instab > 5) v *= (1 + 0.25 * (batch.instab - 5));
+  const hasMut = ['Cristalizado', 'Caramelizado', 'Espuma Densa', 'Elixir Volátil'].some(t => batch.tags.includes(t));
+  if (hasRelic('luxo') && hasMut) v *= 1.3;
+
+  if (state.mode === 'real') {
+    if (state.event.id === 'calor' && order.reqs.maxTemp !== undefined && order.reqs.maxTemp <= -2) v *= 1.5;
+    if (state.event.id === 'blitz') {
+      if (batch.instab >= 4 && !hasRelic('contrabando')) v *= 0.6;
+      else if (batch.instab <= 2) v *= 1.3;
+    }
+    if (state.event.id === 'festival' && ['Fermentado', 'Safra Rara'].some(t => batch.tags.includes(t))) v *= 1.8;
+  }
+  return Math.round(v);
+}
+
+/* ============================================================================
+   AÇÕES DO JOGADOR
+   ============================================================================ */
+function selectLine(idx) {
+  if (state.mode === 'tutorial' && (state.tutStep === 3 || state.tutStep === 7) && idx !== 0) return;
+  if (state.mode === 'tutorial' && state.tutStep === 8 && idx !== 1) return;
+  state.activeLine = idx;
+  state.selectedShelfIdx = null;
+  SFX.play('click');
+  renderAll();
+}
+
+function addModule(mId) {
+  if (state.mode === 'menu') return;
+  if (state.mode === 'tutorial' && !isModuleAllowedInTut(mId)) return;
+  const line = state.lines[state.activeLine];
+  if (line.status !== 'idle') return;
+  const m = state.modules.find(x => x.id === mId);
+  if (!m || m.lockedBy !== null || m.cdLeft > 0 || m.frozenUntil > Date.now()) return;
+  if (line.queue.length >= 4 || line.queue.includes(mId)) return;
+
+  line.queue.push(mId);
+  m.lockedBy = state.activeLine;
+  SFX.play('click');
+  renderAll();
+}
+
+function removeMod(lIdx, sIdx, ev) {
+  ev.stopPropagation();
+  const l = state.lines[lIdx];
+  if (l.status !== 'idle') return;
+  const [mId] = l.queue.splice(sIdx, 1);
+  const m = state.modules.find(x => x.id === mId);
+  if (m && m.lockedBy === lIdx) m.lockedBy = null;
+  SFX.play('click');
+  renderAll();
+}
+
+function clearLine(lIdx, ev) {
+  ev.stopPropagation();
+  const l = state.lines[lIdx];
+  if (l.status !== 'idle') return;
+  l.queue.forEach(mId => {
+    const m = state.modules.find(x => x.id === mId);
+    if (m && m.lockedBy === lIdx) m.lockedBy = null;
+  });
+  if (l.base) {
+    const emp = state.shelf.findIndex(s => s === null);
+    if (emp !== -1) state.shelf[emp] = l.base;
+    l.base = null;
+  }
+  l.queue = [];
+  SFX.play('click');
+  renderAll();
+}
+
+function fireLine(lIdx, ev) {
+  ev.stopPropagation();
+  const l = state.lines[lIdx];
+  if (l.status !== 'idle') return;
+  if (state.mode === 'tutorial' && !canFireLineInTut(lIdx)) return;
+
+  const minM = l.base ? 1 : 2;
+  if (l.queue.length < minM) { toast(`Acople ao menos ${minM} módulos.`, 'warn'); return; }
+
+  const plan = simLine(l);
+  l.prog = 0;
+  l.dur = plan.dur;
+  l.plan = plan;
+  l.locked = [...l.queue];
+  l.locked.forEach(id => { const m = state.modules.find(x => x.id === id); if (m) m.lockedBy = lIdx; });
+
+  SFX.play('fire');
+
+  if (state.mode === 'tutorial' && state.tutStep === 3) {
+    l.status = 'running';
+    enterTutStep(4);
+    return;
+  }
+  if (state.mode === 'tutorial' && state.tutStep === 7) {
+    // Linha A fica engatilhada aguardando a Linha B (não inicia Linha B junto)
+    l.status = 'armed';
+    enterTutStep(8);
+    return;
+  }
+  if (state.mode === 'tutorial' && state.tutStep === 8) {
+    l.status = 'running';
+    enterTutStep(9);
+    return;
+  }
+
+  l.status = 'running';
+  renderAll();
+}
+
+function finishLine(l) {
+  const now = Date.now();
+  const r = l.plan;
+
+  state.modules.forEach(m => {
+    if (l.locked.includes(m.id)) {
+      m.lockedBy = null;
+      let cd = m.cd;
+      if (m.id === 'injetor' && state.mode === 'real' && state.event.id === 'gas') cd *= 2;
+      m.cdLeft = cd;
+      m.cdMax = cd;
+      if (m.id === 'caldeira') m.hotUntil = now + 8000;
+      if (m.id === 'serpentina') {
+        m.consec++;
+        if (m.consec >= 2) { m.frozenUntil = now + 6000; m.consec = 0; toast('❄️ Serpentina congelou por 6s!', 'warn'); }
+      }
+      if (m.id === 'redutor') m.hasResidue = !m.hasResidue;
+      if (m.id === 'centrifuga') m.consec++;
+      if (m.id === 'infusor' && r.tags.length > 0) m.storedTag = r.tags[0];
+    } else {
+      if (m.id === 'serpentina' || m.id === 'centrifuga') m.consec = 0;
+    }
+  });
+
+  r.muts.forEach(k => {
+    if (!state.discovered[k]) {
+      state.discovered[k] = true;
+      SFX.play('disc');
+      toast(`⚡ Nova Mutação: ${MUTATIONS[k].name}!`, 'disc');
+    }
+  });
+
+  let batch;
+  if (r.isRaw) {
+    SFX.play('burst');
+    toast('💥 Estouro de Lote! Gerou Essência Bruta.', 'warn');
+    batch = { id: state.uid++, name: 'Essência Bruta', temp: 0, press: 0, conc: 4, instab: 0, tags: ['Essência Bruta'], isRaw: true, spoiled: false, fermStage: 0, fermProg: 0, gasProg: 0 };
+    if (hasRelic('recirc')) {
+      const other = state.lines[l.id === 0 ? 1 : 0];
+      if (other.status === 'running' && other.plan) {
+        other.prog = Math.min(other.dur, other.prog + 1.5);
+        other.plan.press += 2; other.plan.temp += 1;
+        toast('🔄 Válvula de Recirculação acelerou a outra linha!', 'good');
+      }
+    }
+  } else {
+    SFX.play('done');
+    const nm = r.tags[0] || (r.temp <= -2 ? 'Tônico Gélido' : r.conc >= 3 ? 'Extrato Denso' : 'Tônico Artesanal');
+    batch = { id: state.uid++, name: nm, temp: r.temp, press: r.press, conc: r.conc, instab: r.instab, tags: r.tags, isRaw: false, spoiled: false, fermStage: 0, fermProg: 0, gasProg: 0 };
+  }
+
+  l.status = 'ready';
+  l.readyBatch = batch;
+  l.prog = l.dur;
+  l.base = null;
+  l.queue = [];
+  l.locked = [];
+  l.plan = null;
+
+  // Transições de observação do tutorial
+  if (state.mode === 'tutorial' && state.tutStep === 4 && l.id === 0) {
+    state.tutReadyToAdvance = true;
+    const btn = document.getElementById('tut-next-btn');
+    btn.textContent = 'Continuar';
+    btn.disabled = false;
+  } else if (state.mode === 'tutorial' && state.tutStep === 9) {
+    if (state.lines[0].status === 'ready' && state.lines[1].status === 'ready') {
+      state.tutReadyToAdvance = true;
+      document.getElementById('tut-text').innerHTML = '<b>Ferro & Vapor</b> entregou primeiro e roubou o pedido do <b>Turno da Doca</b>! Mas não se preocupe: a Linha B ainda pode atender o Bar do Vapor, e o lote da Linha A pode ir para a <b>Prateleira Viva</b>.';
+      const btn = document.getElementById('tut-next-btn');
+      btn.textContent = 'Continuar';
+      btn.disabled = false;
+    }
+  }
+
+  renderAll();
+}
+
+function releaseLineWithDrain(l) {
+  l.readyBatch = null;
+  l.status = 'draining';
+  l.drainLeft = 2.2;
+}
+
+function storeLineBatch(lIdx, ev) {
+  ev.stopPropagation();
+  const l = state.lines[lIdx];
+  if (l.status !== 'ready' || !l.readyBatch) return;
+  if (state.mode === 'tutorial' && !canStoreLineInTut(lIdx)) return;
+
+  const slot = state.shelf.findIndex(s => s === null);
+  if (slot === -1) { toast('Prateleira cheia! Descarte ou entregue uma garrafa.', 'warn'); return; }
+
+  const batch = l.readyBatch;
+  if (state.mode === 'tutorial' && state.tutStep === 10 && lIdx === 0) {
+    batch.tutDemoFerm = true;
+  }
+  state.shelf[slot] = batch;
+  releaseLineWithDrain(l);
+  SFX.play('click');
+
+  if (state.mode === 'tutorial' && state.tutStep === 10 && lIdx === 0) {
+    state.tutTaskAStored = true;
+    updateTutChecklist();
+  }
+  renderAll();
+}
+
+function trashLineBatch(lIdx, ev) {
+  ev.stopPropagation();
+  if (!canTrashLineInTut()) return;
+  const l = state.lines[lIdx];
+  if (l.status !== 'ready') return;
+  releaseLineWithDrain(l);
+  SFX.play('click');
+  renderAll();
+}
+
+function deliverLineToOrder(lIdx, oId, ev) {
+  if (ev) ev.stopPropagation();
+  const l = state.lines[lIdx];
+  if (l.status !== 'ready' || !l.readyBatch) return;
+  if (state.mode === 'tutorial' && !canDeliverLineInTut(lIdx)) return;
+  const oIdx = state.orders.findIndex(o => o.id === oId);
+  if (oIdx === -1) return;
+  const o = state.orders[oIdx];
+  if (!matchesOrder(l.readyBatch, o)) return;
+
+  const val = calcPrice(l.readyBatch, o);
+  state.cash += val;
+  state.turnCash += val;
+  state.orders.splice(oIdx, 1);
+  releaseLineWithDrain(l);
+
+  SFX.play('cash');
+  floatCash(`+₡ ${val}`, ev);
+
+  if (state.mode === 'tutorial' && state.tutStep === 5) {
+    enterTutStep(6);
+    return;
+  }
+  if (state.mode === 'tutorial' && state.tutStep === 10 && lIdx === 1) {
+    state.tutTaskBDelivered = true;
+    updateTutChecklist();
+    renderAll();
+    return;
+  }
+
+  onAfterDeliver();
+}
+
+function deliverShelfToOrder(bIdx, oId, ev) {
+  if (ev) ev.stopPropagation();
+  if (state.mode === 'tutorial') return;
+  const b = state.shelf[bIdx];
+  const oIdx = state.orders.findIndex(o => o.id === oId);
+  if (!b || oIdx === -1 || !matchesOrder(b, state.orders[oIdx])) return;
+
+  const val = calcPrice(b, state.orders[oIdx]);
+  state.cash += val;
+  state.turnCash += val;
+  state.shelf[bIdx] = null;
+  if (state.selectedShelfIdx === bIdx) state.selectedShelfIdx = null;
+  state.orders.splice(oIdx, 1);
+
+  SFX.play('cash');
+  floatCash(`+₡ ${val}`, ev);
+  onAfterDeliver();
+}
+
+function onAfterDeliver() {
+  if (state.mode === 'practice') {
+    state.practiceDone++;
+    document.getElementById('practice-counter').textContent = `Prática: ${state.practiceDone}/3 pedidos entregues`;
+    if (state.practiceDone >= 3) {
+      enterTutStep(13);
+      return;
+    }
+    spawnOrder(true);
+  } else if (state.mode === 'real') {
+    if (state.orders.length < 3) spawnOrder(false);
+  }
+  renderAll();
+}
+
+function quickDeliverLine(lIdx, ev) {
+  ev.stopPropagation();
+  const l = state.lines[lIdx];
+  if (l.status !== 'ready' || !l.readyBatch) return;
+  let best = null, bestV = -1;
+  state.orders.forEach(o => {
+    if (matchesOrder(l.readyBatch, o)) {
+      const v = calcPrice(l.readyBatch, o);
+      if (v > bestV) { bestV = v; best = o; }
+    }
+  });
+  if (best) deliverLineToOrder(lIdx, best.id, ev);
+  else toast('Nenhum pedido atual aceita este lote.', 'warn');
+}
+
+function quickDeliverShelf(bIdx, ev) {
+  ev.stopPropagation();
+  const b = state.shelf[bIdx];
+  if (!b || b.spoiled || b.isRaw) return;
+  let best = null, bestV = -1;
+  state.orders.forEach(o => {
+    if (matchesOrder(b, o)) {
+      const v = calcPrice(b, o);
+      if (v > bestV) { bestV = v; best = o; }
+    }
+  });
+  if (best) deliverShelfToOrder(bIdx, best.id, ev);
+  else toast('Nenhum pedido atual aceita esta garrafa.', 'warn');
+}
+
+function selectShelfBottle(bIdx) {
+  if (state.mode === 'tutorial' || !state.shelf[bIdx]) return;
+  state.selectedShelfIdx = (state.selectedShelfIdx === bIdx) ? null : bIdx;
+  SFX.play('click');
+  renderAll();
+}
+
+function pourBottle(bIdx, ev) {
+  ev.stopPropagation();
+  if (state.mode === 'tutorial') return;
+  const b = state.shelf[bIdx];
+  if (!b || b.spoiled) return;
+  const l = state.lines[state.activeLine];
+  if (l.status !== 'idle' || l.base) { toast('Selecione uma linha livre para injetar.', 'warn'); return; }
+  l.base = b;
+  state.shelf[bIdx] = null;
+  if (state.selectedShelfIdx === bIdx) state.selectedShelfIdx = null;
+  SFX.play('click');
+  renderAll();
+}
+
+function trashBottle(bIdx, ev) {
+  ev.stopPropagation();
+  if (state.mode === 'tutorial') return;
+  state.shelf[bIdx] = null;
+  if (state.selectedShelfIdx === bIdx) state.selectedShelfIdx = null;
+  SFX.play('click');
+  renderAll();
+}
+
+function addFeed(msg) {
+  state.feed.unshift(msg);
+  if (state.feed.length > 3) state.feed.pop();
+}
+
+/* ============================================================================
+   LOOP EM TEMPO REAL (10Hz)
+   ============================================================================ */
+let lastTs = Date.now();
+setInterval(() => {
+  const now = Date.now();
+  const dt = Math.min(0.25, (now - lastTs) / 1000);
+  lastTs = now;
+  if (state.mode === 'menu' || state.paused) return;
+
+  let full = false;
+
+  // Cooldowns de módulos e drenagem de linhas
+  state.modules.forEach(m => {
+    if (m.cdLeft > 0) {
+      m.cdLeft = Math.max(0, m.cdLeft - dt);
+      if (m.cdLeft === 0) full = true;
+    }
+  });
+
+  state.lines.forEach(l => {
+    if (l.status === 'draining') {
+      l.drainLeft = Math.max(0, l.drainLeft - dt);
+      if (l.drainLeft === 0) { l.status = 'idle'; full = true; }
+    } else if (l.status === 'running') {
+      l.prog += dt;
+      if (l.prog >= l.dur) { finishLine(l); full = true; }
+    }
+  });
+
+  // Tutorial Passo 9: roubo roteirizado da Ferro & Vapor
+  if (state.mode === 'tutorial' && state.tutStep === 9 && !state.tutStealDone) {
+    const o = state.orders.find(x => x.tutSteal);
+    if (o) {
+      o.rivProg += dt * 45;
+      if (o.rivProg >= o.rivMax) {
+        state.tutStealDone = true;
+        state.orders = state.orders.filter(x => !x.tutSteal);
+        SFX.play('rival');
+        addFeed('⚙️ Ferro & Vapor fechou Turno da Doca!');
+        toast('⚠️ Ferro & Vapor roubou o pedido Turno da Doca!', 'warn');
+        full = true;
+      }
+    }
+  }
+
+  // Tutorial Passo 11: fermentação acelerada (~3.5s) apenas da garrafa demonstrativa
+  if (state.mode === 'tutorial' && state.tutStep === 11 && !state.tutReadyToAdvance) {
+    const b = state.shelf.find(x => x && x.tutDemoFerm);
+    if (b) {
+      b.fermProg += dt;
+      if (b.fermProg >= 3.5) {
+        b.fermStage = 1;
+        b.fermProg = 0;
+        b.tutDemoFerm = false;
+        if (!b.tags.includes('Fermentado')) b.tags.push('Fermentado');
+        b.name = 'Tônico Fermentado';
+        SFX.play('disc');
+        state.tutReadyToAdvance = true;
+        const btn = document.getElementById('tut-next-btn');
+        btn.textContent = 'Continuar';
+        btn.disabled = false;
+        full = true;
+      }
+    }
+  }
+
+  // Prateleira Viva em Prática Livre e Jogo Real (tempos reais: 25s / 35s / 45s)
+  if (state.mode === 'real' || state.mode === 'practice') {
+    const fermSpeed = hasRelic('barril') ? 1.45 : 1.0;
+    state.shelf.forEach(b => {
+      if (!b || b.isRaw || b.spoiled || b.tags.includes('Cristalizado')) return;
+
+      // Perda lenta de gás (15s)
+      if (b.press > 0) {
+        b.gasProg += dt;
+        if (b.gasProg >= 15) {
+          b.gasProg = 0;
+          b.press = Math.max(0, b.press - 1);
+          full = true;
+        }
+      }
+
+      // Fermentação em 3 estágios lentos para Conc >= 3 e Temp >= 0 (ou já em fermentação)
+      if ((b.conc >= 3 && b.temp >= 0) || b.fermStage > 0) {
+        b.fermProg += dt * fermSpeed;
+        if (b.fermStage === 0 && b.fermProg >= 25) {
+          b.fermStage = 1; b.fermProg = 0;
+          if (!b.tags.includes('Fermentado')) b.tags.push('Fermentado');
+          b.name = 'Tônico Fermentado';
+          toast('🍾 Um lote atingiu [Fermentado] na Prateleira!', 'good');
+          full = true;
+        } else if (b.fermStage === 1 && b.fermProg >= 35) {
+          b.fermStage = 2; b.fermProg = 0;
+          b.tags = b.tags.filter(t => t !== 'Fermentado');
+          if (!b.tags.includes('Safra Rara')) b.tags.push('Safra Rara');
+          b.name = 'Safra Rara';
+          SFX.play('disc');
+          toast('✨ Um lote maturou para [Safra Rara]!', 'disc');
+          full = true;
+        } else if (b.fermStage === 2 && b.fermProg >= 45) {
+          b.fermStage = 3; b.fermProg = 0;
+          b.spoiled = true;
+          b.tags = ['Azedo'];
+          b.name = 'Lote Azedo';
+          SFX.play('rival');
+          toast('🤢 Um lote na Prateleira azedou e estragou!', 'warn');
+          full = true;
+        }
+      }
+    });
+  }
+
+  // Turno Real: Relógio, Chegada Escalonada e Rivais
+  if (state.mode === 'real') {
+    state.timeLeft -= dt;
+    state.elapsedTurn += dt;
+
+    if (state.spawnSchedule.length > 0 && state.elapsedTurn >= state.spawnSchedule[0]) {
+      state.spawnSchedule.shift();
+      spawnOrder(false);
+      full = true;
+    } else if (state.spawnSchedule.length === 0 && state.elapsedTurn >= state.nextAutoSpawn) {
+      state.nextAutoSpawn = state.elapsedTurn + 8.5;
+      if (state.orders.length < 4) { spawnOrder(false); full = true; }
+    }
+
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      endTurn();
+      return;
+    }
+  }
+
+  // Pedidos e Rivais (Real / Prática)
+  if (state.mode === 'real' || state.mode === 'practice') {
+    for (let i = state.orders.length - 1; i >= 0; i--) {
+      const o = state.orders[i];
+      o.timeLeft -= dt;
+      if (o.rival) {
+        o.rivProg += dt;
+        if (o.rivProg >= o.rivMax) {
+          SFX.play('rival');
+          addFeed(`${o.rival.icon} ${o.rival.name} fechou ${o.name}`);
+          toast(`⚠️ ${o.rival.name} levou ${o.name}!`, 'warn');
+          state.orders.splice(i, 1);
+          if (state.mode === 'practice') spawnOrder(true);
+          full = true;
+          continue;
+        }
+      }
+      if (o.timeLeft <= 0) {
+        state.orders.splice(i, 1);
+        if (state.mode === 'practice') spawnOrder(true);
+        full = true;
+      }
+    }
+  }
+
+  if (full) renderAll();
+  else renderFast();
+}, 100);
+
+/* ============================================================================
+   FIM DE TURNO & DRAFT ROGUELIKE
+   ============================================================================ */
+function endTurn() {
+  state.paused = true;
+  if (state.turnCash < state.goal) {
+    SFX.play('rival');
+    document.getElementById('go-sub').textContent = `Turno ${state.day} encerrado abaixo da meta.`;
+    document.getElementById('go-summary').innerHTML = `
+      <b>Lucro do Turno:</b> ₡ ${state.turnCash} / Meta ₡ ${state.goal}<br>
+      <b>Caixa Acumulado:</b> ₡ ${state.cash}<br>
+      <b>Mutações Descobertas:</b> ${Object.keys(state.discovered).length} / 5<br>
+      <b>Relíquias Ativas:</b> ${state.relics.length}
+    `;
+    document.getElementById('modal-gameover').classList.remove('hidden');
+    return;
+  }
+
+  SFX.play('disc');
+  document.getElementById('draft-title').textContent = `INTERVALO DE OFICINA — TURNO ${state.day}`;
+  document.getElementById('draft-sub').innerHTML = `Meta atingida! Lucro do Turno: <b style="color:var(--amber)">₡ ${state.turnCash}</b> / ₡ ${state.goal}`;
+  document.getElementById('draft-next-event').innerHTML = `<b>Próximo Turno (${state.day + 1}):</b> ${state.nextEvent.icon} <b>${state.nextEvent.name}</b> — ${state.nextEvent.desc}`;
+
+  const poolR = RELICS.filter(r => !hasRelic(r.id)).map(r => ({ kind: 'relic', d: r }));
+  const poolM = ADV_MODULES.filter(m => !state.modules.some(x => x.id === m.id)).map(m => ({ kind: 'mod', d: m }));
+  const opts = [...poolR, ...poolM].sort(() => Math.random() - 0.5).slice(0, 3);
+  if (opts.length === 0) opts.push({ kind: 'cash', d: { name: 'Fundo Portuário', icon: '💰', desc: 'Bônus imediato de ₡ 180 no caixa.' } });
+
+  const grid = document.getElementById('draft-grid');
+  grid.innerHTML = '';
+  opts.forEach(opt => {
+    const el = document.createElement('div');
+    el.className = 'draft-card';
+    el.innerHTML = `
+      <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--amber);letter-spacing:1px;">${opt.kind === 'relic' ? '✨ RELÍQUIA' : opt.kind === 'mod' ? '⚙️ MÓDULO AVANÇADO' : '💰 BÔNUS'}</div>
+      <div style="font-family:var(--font-display);font-size:14px;font-weight:700;">${opt.d.icon} ${opt.d.name}</div>
+      <div style="font-size:11.5px;color:var(--text-muted);line-height:1.4;">${opt.kind === 'mod' ? `${opt.d.desc} (${opt.d.time}s)` : opt.d.desc}</div>
+    `;
+    el.onclick = () => pickDraft(opt);
+    grid.appendChild(el);
+  });
+
+  document.getElementById('modal-draft').classList.remove('hidden');
+}
+
+function pickDraft(opt) {
+  if (opt.kind === 'relic') state.relics.push(opt.d);
+  else if (opt.kind === 'mod') state.modules.push({ ...opt.d, lockedBy: null, cdLeft: 0, cdMax: opt.d.cd, hotUntil: 0, consec: 0, frozenUntil: 0, hasResidue: false, storedTag: null });
+  else state.cash += 180;
+
+  state.day++;
+  state.timeLeft = 90;
+  state.elapsedTurn = 0;
+  state.spawnSchedule = [2.5, 6.0, 10.0];
+  state.nextAutoSpawn = 15;
+  state.turnCash = 0;
+  state.goal = Math.round(state.goal * 1.25);
+  state.orders = [];
+  state.event = state.nextEvent;
+  const others = EVENTS.filter(e => e.id !== state.event.id && e.id !== 'comum');
+  state.nextEvent = others[Math.floor(Math.random() * others.length)];
+
+  document.getElementById('modal-draft').classList.add('hidden');
+  state.paused = false;
+  SFX.play('fire');
+  renderAll();
+}
+
+/* ============================================================================
+   RENDERIZAÇÃO
+   ============================================================================ */
+function renderAll() {
+  renderHUD();
+  renderOrders();
+  renderLines();
+  renderGauges();
+  renderModules();
+  renderShelf();
+}
+
+function renderFast() {
+  const m = Math.floor(state.timeLeft / 60), s = Math.floor(state.timeLeft % 60);
+  const tEl = document.getElementById('hud-timer');
+  tEl.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  tEl.classList.toggle('urgent', state.mode === 'real' && state.timeLeft <= 15);
+
+  state.lines.forEach(l => {
+    const p = document.getElementById(`lp-${l.id}`), tm = document.getElementById(`lt-${l.id}`);
+    if (l.status === 'running') {
+      if (p) p.style.width = `${Math.min(100, (l.prog / l.dur) * 100)}%`;
+      if (tm) tm.textContent = `${Math.max(0, l.dur - l.prog).toFixed(1)}s`;
+    } else if (l.status === 'draining') {
+      if (p) p.style.width = `${Math.max(0, (l.drainLeft / 2.2) * 100)}%`;
+      if (tm) tm.textContent = `Drenando ${l.drainLeft.toFixed(1)}s`;
+    }
+  });
+
+  state.modules.forEach(mod => {
+    const sw = document.getElementById(`mcd-${mod.id}`);
+    if (sw && mod.cdLeft > 0) sw.style.width = `${(mod.cdLeft / mod.cdMax) * 100}%`;
+  });
+
+  state.orders.forEach(o => {
+    const u = document.getElementById(`ou-${o.id}`), r = document.getElementById(`or-${o.id}`);
+    if (u) u.style.width = `${Math.max(0, (o.timeLeft / o.maxTime) * 100)}%`;
+    if (r && o.rival) r.style.width = `${Math.min(100, (o.rivProg / o.rivMax) * 100)}%`;
+  });
+
+  state.shelf.forEach((b, i) => {
+    const bar = document.getElementById(`sf-${i}`);
+    if (bar && b && !b.isRaw && !b.spoiled && !b.tags.includes('Cristalizado')) {
+      const target = b.tutDemoFerm ? 3.5 : (b.fermStage === 0 ? 25 : b.fermStage === 1 ? 35 : 45);
+      bar.style.width = `${Math.min(100, (b.fermProg / target) * 100)}%`;
+    }
+  });
+}
+
+function renderHUD() {
+  document.getElementById('hud-day').textContent = state.mode === 'real' ? `Turno ${state.day}` : (state.mode === 'practice' ? 'Prática' : 'Tutorial');
+  document.getElementById('hud-cash').textContent = `₡ ${state.cash}`;
+  document.getElementById('hud-goal').textContent = state.mode === 'real' ? `₡ ${state.goal}` : '—';
+  const evEl = document.getElementById('hud-event');
+  evEl.textContent = `${state.event.icon} ${state.event.name}`;
+  evEl.title = `${state.event.desc}`;
+  document.getElementById('hud-manual-cnt').textContent = `${Object.keys(state.discovered).length}/5`;
+  document.getElementById('hud-relics-cnt').textContent = `${state.relics.length}`;
+}
+
+function getPreviewBatchForOrders() {
+  if (state.selectedShelfIdx !== null && state.shelf[state.selectedShelfIdx]) {
+    return state.shelf[state.selectedShelfIdx];
+  }
+  const al = state.lines[state.activeLine];
+  if (al.status === 'ready' && al.readyBatch) return al.readyBatch;
+  const other = state.lines[state.activeLine === 0 ? 1 : 0];
+  if (other.status === 'ready' && other.readyBatch) return other.readyBatch;
+  return null;
+}
+
+function renderOrders() {
+  document.getElementById('orders-count').textContent = `${state.orders.length} pedidos`;
+  const body = document.getElementById('orders-body');
+
+  if (state.orders.length === 0) {
+    body.innerHTML = `
+      <div class="empty-tube">
+        <div class="tube-pulse"></div>
+        <div><b>Tubos pneumáticos aquecendo...</b><br>aguardando pedidos de Porto Vapor</div>
+      </div>`;
+    return;
+  }
+
+  const refBatch = getPreviewBatchForOrders();
+
+  body.innerHTML = state.orders.map(o => {
+    // Encontra fonte entregável (prateleira selecionada, ou linha pronta, ou garrafa na prateleira)
+    let src = null, bestV = 0;
+    if (state.selectedShelfIdx !== null && state.shelf[state.selectedShelfIdx] && matchesOrder(state.shelf[state.selectedShelfIdx], o)) {
+      src = { kind: 'shelf', idx: state.selectedShelfIdx };
+      bestV = calcPrice(state.shelf[state.selectedShelfIdx], o);
+    } else {
+      state.lines.forEach((l, li) => {
+        if (l.status === 'ready' && l.readyBatch && matchesOrder(l.readyBatch, o) && canDeliverLineInTut(li)) {
+          const v = calcPrice(l.readyBatch, o);
+          if (v > bestV) { bestV = v; src = { kind: 'line', idx: li }; }
+        }
+      });
+      if (!src && state.mode !== 'tutorial') {
+        state.shelf.forEach((b, bi) => {
+          if (b && matchesOrder(b, o)) {
+            const v = calcPrice(b, o);
+            if (v > bestV) { bestV = v; src = { kind: 'shelf', idx: bi }; }
+          }
+        });
+      }
+    }
+
+    const pills = o.pills.map(p => {
+      const met = refBatch ? checkReqPill(refBatch, o, p.id) : (src !== null);
+      return `<span class="req-pill ${p.c} ${met ? 'met' : ''}">${met ? '✓ ' : ''}${p.t}</span>`;
+    }).join('');
+
+    const rivHtml = o.rival ? `
+      <div class="rival-row">
+        <div class="rival-meta"><span>${o.rival.icon} ${o.rival.name}</span><span>${o.rivMax > 200 ? 'Em disputa' : Math.max(0, Math.ceil(o.rivMax - o.rivProg)) + 's'}</span></div>
+        <div class="bar-track"><div class="bar-fill riv" id="or-${o.id}" style="width:${(o.rivProg / o.rivMax) * 100}%"></div></div>
+      </div>` : '';
+
+    const clickAttr = src
+      ? (src.kind === 'line' ? `deliverLineToOrder(${src.idx}, ${o.id}, event)` : `deliverShelfToOrder(${src.idx}, ${o.id}, event)`)
+      : '';
+
+    const delBtn = src ? `
+      <button class="btn-deliver" onclick="${clickAttr}">
+        <span>🍾 Entregar (${src.kind === 'line' ? state.lines[src.idx].name : 'Prateleira #' + (src.idx + 1)})</span>
+        <span>+₡ ${bestV}</span>
+      </button>` : '';
+
+    return `
+      <div class="order-card ${src ? 'matchable' : ''} ${o.clandestine ? 'clandestine' : ''}" ${src ? `onclick="${clickAttr}"` : ''}>
+        <div class="order-top">
+          <div class="order-client">${o.icon} ${o.name}</div>
+          <div class="order-price">₡ ${o.price}</div>
+        </div>
+        <div class="order-reqs">${pills}</div>
+        <div class="bar-track"><div class="bar-fill urg" id="ou-${o.id}" style="width:${(o.timeLeft / o.maxTime) * 100}%"></div></div>
+        ${rivHtml}
+        ${delBtn}
+      </div>`;
+  }).join('');
+}
+
+function zoneName(kind, v) {
+  if (kind === 'temp') return v <= -4 ? 'Congelante' : v <= -2 ? 'Gelado' : v < 0 ? 'Fresco' : v === 0 ? 'Neutro' : v === 1 ? 'Morno' : v <= 3 ? 'Quente' : 'Escaldante';
+  if (kind === 'press') return v === 0 ? 'Liso' : v <= 2 ? 'Suave' : v <= 4 ? 'Gaseificado' : v === 5 ? 'Espumante' : 'Extremo';
+  if (kind === 'conc') return v === 0 ? 'Leve' : v === 1 ? 'Equilibrado' : v <= 3 ? 'Forte' : v <= 5 ? 'Extrato' : 'Saturado';
+  return v <= 1 ? 'Seguro' : v <= 3 ? 'Agitado' : v <= 5 ? 'Arriscado' : 'Perigoso';
+}
+
+function buildGauge(kind, lbl, val, min, max, sMin, sMax, col) {
+  const c = Math.max(min, Math.min(max, val));
+  const ratio = (c - min) / (max - min);
+  const ang = -108 + ratio * 216;
+  const rup = val < sMin || val > sMax;
+  const txt = (kind === 'temp' && val > 0) ? `+${val}` : `${val}`;
+  const z = zoneName(kind, val);
+  return `
+    <div class="gauge-card ${rup ? 'rupture' : ''}">
+      <svg width="70" height="46" viewBox="0 0 100 66">
+        <path d="M 16 56 A 36 36 0 1 1 84 56" fill="none" stroke="#242a36" stroke-width="8" stroke-linecap="round"/>
+        <path d="M 16 56 A 36 36 0 1 1 84 56" fill="none" stroke="${rup ? '#e63956' : col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${ratio * 172} 200"/>
+        <g class="gauge-needle" style="transform-origin:50px 52px;transform:rotate(${ang}deg)">
+          <line x1="50" y1="52" x2="50" y2="20" stroke="#edf0f5" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <circle cx="50" cy="52" r="4.5" fill="#e3b278"/>
+      </svg>
+      <div class="gauge-val" style="color:${rup ? 'var(--crimson)' : col}">${txt}</div>
+      <div class="gauge-lbl">${lbl}</div>
+      <div class="gauge-zone" style="color:${rup ? 'var(--crimson)' : col}">${z}</div>
+    </div>`;
+}
+
+function renderGauges() {
+  const l = state.lines[state.activeLine];
+  const s = (l.status === 'ready' && l.readyBatch)
+    ? { ...l.readyBatch, muts: [], dur: 0 }
+    : ((l.status === 'running' || l.status === 'armed') && l.plan ? l.plan : simLine(l));
+
+  document.getElementById('bench-sub').textContent = `${l.name} selecionada`;
+  document.getElementById('gauge-line-name').textContent = l.name;
+
+  document.getElementById('gauges-row').innerHTML =
+    buildGauge('temp', 'Temperatura', s.temp, -6, 6, -3, 3, s.temp < 0 ? '#4fd1c5' : '#ff944d') +
+    buildGauge('press', 'Pressão', s.press, 0, 8, 0, 5, '#5ca9ff') +
+    buildGauge('conc', 'Concentração', s.conc, 0, 8, 0, 5, '#b77cff') +
+    buildGauge('instab', 'Instabilidade', s.instab, 0, 8, 0, 5, '#e63956');
+
+  const mBox = document.getElementById('preview-mut-box');
+  if (!s.muts || s.muts.length === 0) {
+    mBox.innerHTML = `<span class="mut-badge safe">${l.status === 'ready' ? 'Lote Pronto' : `Lote Padrão (${s.dur}s)`}</span>`;
+  } else {
+    mBox.innerHTML = s.muts.map(k => state.discovered[k]
+      ? `<span class="mut-badge known">${MUTATIONS[k].icon} ${MUTATIONS[k].name}</span>`
+      : `<span class="mut-badge unknown">⚡ Reação Inédita</span>`
+    ).join(' ');
+  }
+}
+
+function renderLines() {
+  document.getElementById('lines-grid').innerHTML = state.lines.map((l, idx) => {
+    const sel = state.activeLine === idx;
+    let bodyHtml = '';
+
+    if (l.status === 'ready' && l.readyBatch) {
+      const b = l.readyBatch;
+      const canDel = !b.isRaw && state.orders.some(o => matchesOrder(b, o)) && canDeliverLineInTut(idx);
+      const canStore = canStoreLineInTut(idx);
+      const canTrash = canTrashLineInTut();
+      const props = [];
+      if (b.temp <= -2) props.push('Gelado');
+      else if (b.temp >= 2) props.push('Quente');
+      if (b.press >= 3) props.push('Gaseificado');
+      if (b.conc >= 2) props.push('Forte');
+
+      bodyHtml = `
+        <div class="ready-summary">
+          <div class="ready-name"><span>🍾 ${b.name}</span></div>
+          <div class="ready-tags">
+            ${props.map(p => `<span class="tag-b prop">${p}</span>`).join('')}
+            ${b.tags.map(t => `<span class="tag-b ${t==='Essência Bruta'?'raw':''}">${t}</span>`).join('')}
+          </div>
+        </div>
+        <div class="line-btns">
+          <button class="btn-line-act deliver" ${canDel ? '' : 'disabled'} onclick="quickDeliverLine(${idx}, event)">Entregar</button>
+          <button class="btn-line-act store" ${canStore ? '' : 'disabled'} onclick="storeLineBatch(${idx}, event)">Guardar na Prateleira</button>
+          <button class="btn-line-act trash" ${canTrash ? '' : 'disabled'} onclick="trashLineBatch(${idx}, event)" title="Descartar">✕</button>
+        </div>
+      `;
+    } else {
+      const slots = [0,1,2,3].map(si => {
+        const mId = l.queue[si];
+        const m = mId ? state.modules.find(x => x.id === mId) : null;
+        return `<div class="pipe-slot ${m ? 'filled' : ''}" onclick="${m && l.status === 'idle' ? `removeMod(${idx},${si},event)` : ''}">
+          ${m ? `<div style="font-size:13px">${m.icon}</div><div style="font-size:8.5px">${m.name.split(' ')[0]}</div>` : `#${si+1}`}
+        </div>`;
+      }).join('');
+
+      const baseHtml = l.base ? `<div class="base-chip"><span>🧪 ${l.base.name}</span><span>Injetado</span></div>` : '';
+      const minM = l.base ? 1 : 2;
+      const canFire = l.status === 'idle' && l.queue.length >= minM && canFireLineInTut(idx);
+      const btnLbl = l.status === 'running' ? 'PRODUZINDO...'
+        : l.status === 'armed' ? 'AGUARDANDO...'
+        : l.status === 'draining' ? 'DRENANDO DUTOS...'
+        : 'INICIAR PRODUÇÃO';
+
+      const pct = l.status === 'running' ? (l.prog / l.dur) * 100
+        : l.status === 'draining' ? (l.drainLeft / 2.2) * 100 : 0;
+
+      bodyHtml = `
+        ${baseHtml}
+        <div class="slots-row">${slots}</div>
+        <div class="pipe-prog"><div class="pipe-prog-fill ${l.status === 'draining' ? 'drain' : ''}" id="lp-${idx}" style="width:${pct}%"></div></div>
+        <div class="line-btns">
+          <button class="btn-bottle" ${canFire ? '' : 'disabled'} onclick="fireLine(${idx}, event)">${btnLbl}</button>
+          <button class="btn-clr" ${l.status === 'idle' && l.queue.length > 0 ? '' : 'disabled'} onclick="clearLine(${idx}, event)">✕</button>
+        </div>
+      `;
+    }
+
+    const dotCls = l.status === 'running' ? 'run' : l.status === 'ready' ? 'ready' : l.status === 'draining' ? 'drain' : '';
+    const timeTxt = l.status === 'running' ? `${Math.max(0, l.dur - l.prog).toFixed(1)}s`
+      : l.status === 'draining' ? `Drenando ${l.drainLeft.toFixed(1)}s`
+      : l.status === 'ready' ? 'Pronto'
+      : l.status === 'armed' ? 'Engatilhada'
+      : `${simLine(l).dur}s`;
+
+    return `
+      <div class="line-box ${sel ? 'selected' : ''} ${l.status}" onclick="selectLine(${idx})">
+        <div class="line-top">
+          <div class="line-title"><span class="dot ${dotCls}"></span>${l.name}</div>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);" id="lt-${idx}">${timeTxt}</span>
+        </div>
+        ${bodyHtml}
+      </div>`;
+  }).join('');
+}
+
+function renderModules() {
+  const now = Date.now();
+  document.getElementById('mods-grid').innerHTML = state.modules.map(m => {
+    const locked = m.lockedBy !== null;
+    const onCd = m.cdLeft > 0;
+    const frozen = m.frozenUntil > now;
+    const hot = m.id === 'caldeira' && m.hotUntil > now;
+    const tutBlocked = state.mode === 'tutorial' && !isModuleAllowedInTut(m.id);
+
+    let resTxt = m.resTip, live = false;
+    if (hot) { resTxt = '🔥 Caldeira aquecida!'; live = true; }
+    else if (frozen) { resTxt = '🧊 Serpentina congelada'; live = true; }
+    else if (m.id === 'redutor' && m.hasResidue) { resTxt = '🍯 Borra doce ativa'; live = true; }
+    else if (m.id === 'infusor' && m.storedTag) { resTxt = `🌿 Aroma: ${m.storedTag}`; live = true; }
+    else if (m.id === 'centrifuga' && m.consec >= 1) { resTxt = '🌀 Aquecida por atrito'; live = true; }
+
+    const badge = locked ? `<span class="mod-badge">Em uso: Linha ${m.lockedBy === 0 ? 'A' : 'B'}</span>`
+      : onCd ? `<span class="mod-badge cd">Rec. ${m.cdLeft.toFixed(1)}s</span>` : '';
+
+    return `
+      <div class="mod-card ${(locked || onCd || frozen) ? 'locked' : ''} ${tutBlocked ? 'tut-disabled' : ''} ${frozen ? 'frozen' : ''} ${m.adv ? 'adv' : ''}" id="mod-${m.id}" onclick="addModule('${m.id}')">
+        ${badge}
+        <div class="mod-top">
+          <div class="mod-name">${m.icon} ${m.name}</div>
+          <div class="mod-time">${m.halveTime ? '½ tempo' : m.time + 's'}</div>
+        </div>
+        <div class="mod-desc">${m.desc}</div>
+        <div class="mod-res ${live ? 'live' : ''}">${resTxt}</div>
+        ${onCd ? `<div class="mod-cd-sweep" id="mcd-${m.id}" style="width:${(m.cdLeft / m.cdMax) * 100}%"></div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function bottleSVG(b) {
+  let c = '#d49a5a';
+  if (b.spoiled) c = '#5c4b37';
+  else if (b.isRaw) c = '#b77cff';
+  else if (b.tags.includes('Cristalizado')) c = '#4fd1c5';
+  else if (b.tags.includes('Elixir Volátil')) c = '#e63956';
+  else if (b.tags.includes('Caramelizado')) c = '#e67e22';
+  else if (b.tags.includes('Safra Rara')) c = '#f5b942';
+  else if (b.temp <= -2) c = '#5fd4e3';
+
+  return `<svg width="40" height="58" viewBox="0 0 54 76">
+    <rect x="20" y="4" width="14" height="7" rx="2" fill="#a67c52"/>
+    <path d="M21 11 L33 11 L33 24 L44 36 C46 39 46 66 42 70 L12 70 C8 66 8 39 10 36 L21 24 Z" fill="rgba(255,255,255,0.07)" stroke="${b.spoiled ? '#78553c' : '#c98a4b'}" stroke-width="2"/>
+    <path d="M12 40 L42 40 C44 46 44 64 40 68 L14 68 C10 64 10 46 12 40 Z" fill="${c}" opacity="${b.spoiled ? '0.65' : '0.88'}"/>
+  </svg>`;
+}
+
+function renderShelf() {
+  const cnt = state.shelf.filter(Boolean).length;
+  document.getElementById('shelf-sub').textContent = `${cnt} / 4`;
+
+  document.getElementById('shelf-list').innerHTML = state.shelf.map((b, i) => {
+    if (!b) return `<div class="shelf-slot empty">Slot #${i + 1}</div>`;
+
+    const sel = state.selectedShelfIdx === i;
+    const tags = b.tags.map(t => `<span class="tag-b ${t==='Elixir Volátil'?'vol':t==='Essência Bruta'?'raw':t==='Azedo'?'spoiled':''}">${t}</span>`).join('');
+
+    let fermHtml = '';
+    if (!b.isRaw && !b.spoiled && !b.tags.includes('Cristalizado') && ((b.conc >= 3 && b.temp >= 0) || b.fermStage > 0 || b.tutDemoFerm)) {
+      const target = b.tutDemoFerm ? 3.5 : (b.fermStage === 0 ? 25 : b.fermStage === 1 ? 35 : 45);
+      const pct = Math.min(100, (b.fermProg / target) * 100);
+      const isDanger = b.fermStage === 2 && pct >= 66;
+      const lbl = b.fermStage === 0 ? 'Fermentando...' : b.fermStage === 1 ? 'Maturando Safra Rara...' : 'Risco de azedar...';
+      const fillCls = b.fermStage === 0 ? 'ferm' : b.fermStage === 1 ? 'rare' : 'spoil';
+      fermHtml = `
+        <div class="ferm-lbl ${isDanger ? 'danger' : ''}"><span>${lbl}</span></div>
+        <div class="bar-track" style="height:4px"><div class="bar-fill ${fillCls}" id="sf-${i}" style="width:${pct}%"></div></div>
+      `;
+    }
+
+    return `
+      <div class="shelf-slot ${sel ? 'selected-bottle' : ''} ${b.spoiled ? 'spoiled' : ''}" onclick="selectShelfBottle(${i})">
+        ${bottleSVG(b)}
+        <div class="b-info">
+          <div class="b-name">#${i + 1} ${b.name}</div>
+          <div class="b-tags">${tags}</div>
+          ${fermHtml}
+          <div class="b-btns">
+            ${(!b.isRaw && !b.spoiled) ? `<button class="btn-s sell" onclick="quickDeliverShelf(${i}, event)">Entregar</button>` : ''}
+            ${!b.spoiled ? `<button class="btn-s pour" onclick="pourBottle(${i}, event)">${b.isRaw ? 'Injetar' : 'Reproc.'}</button>` : ''}
+            <button class="btn-s del" onclick="trashBottle(${i}, event)" title="Descartar">✕</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const fList = document.getElementById('rivals-feed-list');
+  if (state.feed.length > 0) {
+    fList.innerHTML = state.feed.map(f => `<div class="feed-item">${f}</div>`).join('');
+  }
+}
+
+/* ============================================================================
+   MODAIS AUXILIARES & UTILITÁRIOS
+   ============================================================================ */
+function toggleAudio() {
+  SFX.enabled = !SFX.enabled;
+  const b = document.getElementById('btn-audio');
+  b.textContent = SFX.enabled ? '🔊' : '🔇';
+  b.classList.toggle('active', SFX.enabled);
+}
+
+function openManual() {
+  if (state.mode === 'real' || state.mode === 'practice') state.paused = true;
+  document.getElementById('manual-grid').innerHTML = Object.entries(MUTATIONS).map(([k, d]) => {
+    const ok = !!state.discovered[k];
+    return `<div class="manual-card ${ok ? '' : 'locked'}">
+      <div style="font-weight:700;color:${ok ? 'var(--amber)' : 'var(--text-muted)'};margin-bottom:3px;">${ok ? `${d.icon} ${d.name}` : '❓ Reação Desconhecida'}</div>
+      <div style="font-size:10.5px;color:var(--brass-hi);margin-bottom:3px;">${ok ? d.cond : 'Cruze os limiares dos manômetros'}</div>
+      <div style="color:var(--text-muted);">${ok ? d.desc : 'Combine módulos extremos na bancada para registrar.'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('modal-manual').classList.remove('hidden');
+}
+
+function openRelicsModal() {
+  if (state.mode === 'real' || state.mode === 'practice') state.paused = true;
+  const list = document.getElementById('relics-modal-list');
+  if (state.relics.length === 0) {
+    list.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:12px;padding:18px;">Nenhuma relíquia ativa ainda. Vença um turno para escolher no Intervalo de Oficina.</div>`;
+  } else {
+    list.innerHTML = state.relics.map(r => `
+      <div class="manual-card">
+        <div style="font-weight:700;color:var(--amber);margin-bottom:3px;">${r.icon} ${r.name}</div>
+        <div style="color:var(--text-muted);">${r.desc}</div>
+      </div>
+    `).join('');
+  }
+  document.getElementById('modal-relics').classList.remove('hidden');
+}
+
+function closeModals() {
+  document.getElementById('modal-manual').classList.add('hidden');
+  document.getElementById('modal-relics').classList.add('hidden');
+  if (state.mode === 'real' || state.mode === 'practice') state.paused = false;
+}
+
+function toast(msg, cls = '') {
+  const s = document.getElementById('toast-stack');
+  const el = document.createElement('div');
+  el.className = `toast ${cls}`;
+  el.textContent = msg;
+  s.appendChild(el);
+  setTimeout(() => el.remove(), 2900);
+}
+
+function floatCash(txt, ev) {
+  const el = document.createElement('div');
+  el.className = 'float-cash';
+  el.textContent = txt;
+  el.style.left = `${(ev && ev.clientX) ? ev.clientX : window.innerWidth / 2}px`;
+  el.style.top = `${(ev && ev.clientY) ? ev.clientY - 12 : window.innerHeight / 2}px`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+// Inicialização silenciosa
+resetModules();
+renderAll();
+</script>
+</body>
+</html>
