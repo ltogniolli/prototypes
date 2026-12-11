@@ -1,0 +1,28 @@
+{
+  "name": "prototypes",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "preview": "vite preview",
+    "release": "npm run build && node tools/release.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ltogniolli/prototypes.git"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": true
+}

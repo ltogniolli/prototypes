@@ -1,0 +1,2 @@
+# Keep generated bundles identical across platforms, including embedded shader strings.
+published/*.js text eol=lf linguist-generated=true -whitespace
