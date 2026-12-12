@@ -27,6 +27,8 @@ const item: UiItem = {
 
 ## Engine 0.4
 
+O [plano da próxima onda](docs/proxima-onda.md) propõe a evolução das cenas 3D e da interface compartilhada nas versões 0.5 a 0.7.
+
 Os controladores, as regras e a apresentação dos dois jogos estão em TypeScript. O build verifica também os testes. As URLs da raiz executam o código gerado pelo último `npm run release`. Durante o desenvolvimento, o Vite aponta as mesmas páginas diretamente para os arquivos `game.ts`.
 
 ### Interface e renderização
