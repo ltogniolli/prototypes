@@ -1,6 +1,9 @@
-import { expeditionRandom } from '../../engine/clock.ts';
+import { nextSeed } from '../../engine/random.ts';
 const effects = {
   beep(_kind: string) {},
+  notice(_entry: { id: number; msg: string; type: string }) {},
+  reward(_entry: { id: number; node: number; text: string; type: string }) {},
+  clearFeedback() {},
   render() {},
   centerMap() {},
   showEnd() {},
@@ -32,12 +35,6 @@ const fmt = (t: number) => {
 const sec = (t: number) => Math.max(0, Math.ceil(t)) + 's';
 const pct = (v: number) => Math.round(v * 100) + '%';
 const num = (v: number) => Number(v.toFixed(1)).toLocaleString('pt-BR');
-const esc = (s: unknown) =>
-  String(s).replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
-
 // Todos os números de ajuste fino ficam aqui, para facilitar o playtest.
 const BAL = {
   reach: [2.6, 2.8, 2.8],
@@ -688,7 +685,7 @@ let modalType: string | null = null,
   tut: Tutorial | null = null;
 
 function rand(): number {
-  G.seed = expeditionRandom(G.seed);
+  G.seed = nextSeed(G.seed);
   return G.seed / 4294967296;
 }
 const pick = <Item>(a: Item[]) => a[Math.floor(rand() * a.length)];
@@ -812,8 +809,7 @@ function initialState(cfg: Configuration, scripted: boolean) {
     pool: [] as Unit[],
     missions: [] as Mission[],
     jobs: [] as Job[],
-    logs: [] as { id: number; t: number; msg: string; type: string; node: number | null; real: number }[],
-    floats: [] as { id: number; node: number; text: string; type: string; real: number }[],
+    logs: [] as { id: number; t: number; msg: string; type: string; node: number | null }[],
     claims: [] as Claim[],
     factions: [
       { n: 'Você', full: 'Liga do Horizonte', camp: 20, points: [0, 0, 0, 0], wins: 0 },
@@ -871,6 +867,7 @@ function initialState(cfg: Configuration, scripted: boolean) {
 }
 
 function init(cfg: Configuration, scripted = false) {
+  effects.clearFeedback();
   tut = null;
   seq = 0;
   paused = false;
@@ -915,12 +912,14 @@ const available = () =>
   visibleM().filter((m) => node(m.node).known && inReach(m) && !m.jobs.some((j) => j.f === 0));
 
 function log(msg: string, type = '', nodeId: number | null = null) {
-  G.logs.unshift({ id: uid(), t: G.t, msg, type, node: nodeId, real: performance.now() });
+  const entry = { id: uid(), t: G.t, msg, type, node: nodeId };
+  G.logs.unshift(entry);
+  effects.notice(entry);
   if (G.logs.length > 150) G.logs.pop();
   G.metrics.history.push({ t: Math.round(G.t * 10) / 10, op: G.op, event: msg, type });
 }
 function float(nodeId: number, text: string, type: string) {
-  G.floats.push({ id: uid(), node: nodeId, text, type, real: performance.now() });
+  effects.reward({ id: uid(), node: nodeId, text, type });
 }
 
 /* Geração: os sinais nascem onde a região é rica, não onde o acampamento está.
@@ -1711,7 +1710,6 @@ export {
   clamp,
   continueOp,
   draft,
-  esc,
   evaluate,
   float,
   fmt,

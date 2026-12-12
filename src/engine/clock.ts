@@ -6,6 +6,3 @@ export function advanceExpedition(milliseconds: number, speed: number, advance: 
     advance(Math.min(0.2, remaining));
   }
 }
-export function expeditionRandom(seed: number) {
-  return (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-}

@@ -6,7 +6,11 @@ for (const release of ['.', 'dist']) {
     const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 800 } });
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.route('https://fonts.**', (r) => r.abort());
+    const external: string[] = [];
+    await page.route(/^https?:/, (r) => {
+      external.push(r.request().url());
+      return r.abort();
+    });
     await page.route('https://games.test/prototypes/**', async (route) => {
       const name = new URL(route.request().url()).pathname.slice('/prototypes/'.length);
       if (!/^(published\/)?[\w.-]+\.(js|html)$/.test(name)) return route.abort();
@@ -22,11 +26,11 @@ for (const release of ['.', 'dist']) {
       await expect(page.locator('canvas#game-canvas')).toBeVisible();
       if (link === 'expedition') {
         await page.locator('[data-act=startTut]').tap();
-        await expect(page.locator('#atlas')).toHaveAttribute('data-view', 'iso');
+        await expect(page.locator('#map')).toHaveAttribute('data-view', 'iso');
         await page.locator('.mapnode.tut-target').tap();
         await page.locator('#camera-toggle').tap();
-        await expect(page.locator('#atlas')).toHaveAttribute('data-view', 'front');
-        await expect(page.locator('#coach h2')).toContainText('Um sinal');
+        await expect(page.locator('#map')).toHaveAttribute('data-view', 'front');
+        await expect(page.locator('#lesson')).toHaveAccessibleName(/Um sinal/);
       } else {
         await page.getByRole('button', { name: 'Pular para o Mercado', exact: true }).tap();
         await page.locator('#btn-pause').tap();
@@ -36,6 +40,7 @@ for (const release of ['.', 'dist']) {
       await page.goBack();
     }
     expect(errors).toEqual([]);
+    expect(external).toEqual([]);
     await page.close();
   });
 }

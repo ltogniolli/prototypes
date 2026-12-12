@@ -102,3 +102,35 @@ for (const won of [false, true]) {
     expect(w.state.totalRevenue).toBe(w.state.turnCash);
   });
 }
+
+test('a mesma campanha produz um estado idêntico sem relógio de apresentação', () => {
+  function run() {
+    expedition.init({ seed: 1729, ops: 4, duration: 120, pace: 'normal', ai: 'normal' });
+    expedition.G.phase = 'play';
+    const m = expedition.available()[0];
+    expedition.selectNode(m.node);
+    expedition.toggleUnit(expedition.G.pool[0].uid);
+    expedition.send();
+    for (let i = 0; i < 250; i++) expedition.step(0.2);
+    return JSON.stringify(expedition.G);
+  }
+  const before = run();
+  expect(expedition.G.logs.length).toBeGreaterThan(0);
+  expect(JSON.parse(before).logs[0]).not.toHaveProperty('real');
+  expect(run()).toBe(before);
+});
+
+test('uma semente da oficina reproduz pedidos, rivais e preços após reiniciar', () => {
+  const first = createWorkshop({ seed: 1729 });
+  const run = (w: ReturnType<typeof createWorkshop>) => {
+    w.beginRealGame();
+    for (let tick = 0; tick < 230; tick++) w.stepGame(0.1);
+    return JSON.parse(JSON.stringify({ orders: w.state.orders, randomState: w.state.randomState }));
+  };
+  const a = run(first);
+  expect(a.orders.length).toBeGreaterThan(0);
+  expect(a.randomState).not.toBe(1729);
+  expect(run(first)).toEqual(a);
+  expect(run(createWorkshop({ seed: 1729 }))).toEqual(a);
+  expect(run(createWorkshop({ seed: 123 })).orders).not.toEqual(a.orders);
+});

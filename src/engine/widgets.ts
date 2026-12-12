@@ -37,6 +37,7 @@ export type Widget =
     }
   | {
       kind: 'actionCard';
+      trailingWidth?: number;
       title: string;
       subtitle: string;
       icon?: CanvasImageSource;
@@ -65,6 +66,9 @@ export type Widget =
   | { kind: 'deadline'; value: string; color: string; font: string; plate?: string }
   | {
       kind: 'button';
+      // Stroke coordinates use a 24 by 24 view box. The label remains the accessible name.
+      icon?: Path2D;
+      iconColor?: string;
       id: string;
       label: string;
       action: () => void;
@@ -95,13 +99,21 @@ export function pickObject(
   const y = (pointer.clientY - viewport.y) / viewport.height;
   if (x < 0 || x > 1 || y < 0 || y > 1) return;
   const ray = new Raycaster();
+  ray.layers.mask = camera.layers.mask;
   ray.setFromCamera(new Vector2(2 * x - 1, 1 - 2 * y), camera);
-  return ray.intersectObjects(objects, true)[0];
+  return ray.intersectObjects(objects, true).find(({ object, point }) => {
+    for (let node: Object3D | null = object; node; node = node.parent) {
+      if (!node.visible) return false;
+    }
+    return projectAnchor(point, camera, viewport).inDepth;
+  });
 }
 
 export function projectAnchor(point: Vector3, camera: Camera, viewport: Rect) {
   const p = point.clone().project(camera);
   return {
+    // WebGL clip space works with both orthographic and perspective cameras.
+    inDepth: p.z >= -1 && p.z <= 1 && Number.isFinite(p.x) && Number.isFinite(p.y),
     x: viewport.x + ((p.x + 1) * viewport.width) / 2,
     y: viewport.y + ((1 - p.y) * viewport.height) / 2,
   };
@@ -188,24 +200,26 @@ export function paintWidget(
       ctx.stroke();
       const opacity = ctx.globalAlpha;
       if (widget.dim) ctx.globalAlpha *= 0.62;
-      if (widget.icon) ctx.drawImage(widget.icon, 8, 12, 22, 22);
+      const compact = h < 110;
+      if (widget.icon) ctx.drawImage(widget.icon, 8, compact ? 6 : 12, 22, 22);
       ctx.textBaseline = 'top';
       ctx.font = 'bold 12px system-ui';
       ctx.fillStyle = t.title;
-      ctx.fillText(widget.title, 35, 9, w - 54);
+      const titleWidth = w - 36 - (widget.trailingWidth ?? 18);
+      ctx.fillText(widget.title, 35, compact ? 4 : 9, titleWidth);
       ctx.font = '10px system-ui';
       ctx.fillStyle = t.text;
-      ctx.fillText(widget.subtitle, 35, 25, w - 42);
+      ctx.fillText(widget.subtitle, 35, compact ? 19 : 25, widget.trailingWidth ? titleWidth : w - 42);
       ctx.textAlign = 'center';
       widget.attributes.forEach((attr, i) => {
         const x = 6 + ((w - 12) * (i + 0.5)) / widget.attributes.length;
-        if (attr.icon) ctx.drawImage(attr.icon, x - 6, 43, 12, 12);
-        label(ctx, attr.value, x, 57, 'bold 12px system-ui', t.text);
+        if (attr.icon) ctx.drawImage(attr.icon, x - (compact ? 12 : 6), compact ? 39 : 43, 12, 12);
+        label(ctx, attr.value, x + (compact ? 6 : 0), compact ? 39 : 57, 'bold 12px system-ui', t.text);
       });
       ctx.textAlign = 'left';
       ctx.font = '11px system-ui';
       ctx.fillStyle = t.accent;
-      ctx.fillText(widget.note, 8, 74, w - 16);
+      ctx.fillText(widget.note, 8, compact ? 54 : 74, w - 16);
       ctx.globalAlpha = opacity;
       ctx.textAlign = 'right';
       ctx.fillStyle = widget.color;
@@ -293,7 +307,12 @@ export function paintWidget(
       return;
     case 'progress':
       panel(ctx, r, '#192c32', 3);
-      panel(ctx, { ...r, width: r.width * Math.min(1, Math.max(0, widget.fraction)) }, widget.color, 3);
+      panel(
+        ctx,
+        { x: r.x, y: r.y, height: r.height, width: r.width * Math.min(1, Math.max(0, widget.fraction)) },
+        widget.color,
+        3,
+      );
       return;
     case 'button':
       ctx.save();
@@ -312,11 +331,21 @@ export function paintWidget(
         ctx.strokeStyle = widget.focused ? t.title : widget.selected ? t.accent : t.line;
         ctx.stroke();
       }
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = widget.font ?? 'bold 14px system-ui';
-      ctx.fillStyle = '#fff';
-      ctx.fillText(widget.label, r.x + r.width / 2, r.y + r.height / 2, Math.max(1, r.width - 8));
+      if (widget.icon) {
+        const unit = Math.min(1, Math.min(r.width, r.height) / 32);
+        ctx.translate(r.x + r.width / 2 - 12 * unit, r.y + r.height / 2 - 12 * unit);
+        ctx.scale(unit, unit);
+        ctx.strokeStyle = widget.iconColor ?? t?.title ?? '#fff';
+        ctx.lineWidth = 1.9;
+        ctx.lineJoin = ctx.lineCap = 'round';
+        ctx.stroke(widget.icon);
+      } else {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = widget.font ?? 'bold 14px system-ui';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(widget.label, r.x + r.width / 2, r.y + r.height / 2, Math.max(1, r.width - 8));
+      }
       ctx.restore();
       register?.(r, widget);
       return;

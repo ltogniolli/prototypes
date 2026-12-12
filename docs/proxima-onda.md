@@ -1,5 +1,7 @@
 # Próxima onda da engine
 
+Consulte os [resultados e os pontos em aberto](avaliacao-0.7.md) desta rodada.
+
 Proposta para as versões 0.5 a 0.7, a partir da [0.4.0](https://github.com/ltogniolli/prototypes/commit/eeebdecac4590e605947e4148fca6327bb8a35c8). A meta é que o jogador interaja diretamente com o mapa e a oficina. A cena define onde estão os objetos e a interface acompanha sua posição.
 
 ## O que preservar

@@ -15,16 +15,25 @@ export type WidgetPlacement =
 
 export type UiItem = { id: string; placement: WidgetPlacement; widget: Widget };
 
-export function bounds(placement: WidgetPlacement): Rect {
+export function bounds(placement: WidgetPlacement): Rect | undefined {
   if ('screen' in placement) return placement.screen;
   const { width, height } = placement;
-  const { x, y } = projectAnchor(placement.point, placement.camera, placement.viewport);
+  const { x, y, inDepth } = projectAnchor(placement.point, placement.camera, placement.viewport);
+  if (!inDepth) return;
   return {
     x: x - width / 2 + (placement.offsetX ?? 0),
     y: y - height / 2 + (placement.offsetY ?? 0),
     width,
     height,
   };
+}
+
+export function intersect(a: Rect, b: Rect): Rect | undefined {
+  const x = Math.max(a.x, b.x),
+    y = Math.max(a.y, b.y);
+  const width = Math.min(a.x + a.width, b.x + b.width) - x,
+    height = Math.min(a.y + a.height, b.y + b.height) - y;
+  if (width > 0 && height > 0) return { x, y, width, height };
 }
 
 // Native widgets use the same rectangles for painting, mouse, touch and keyboard.
@@ -39,8 +48,18 @@ export class GameInterface {
   }
   draw(ctx: CanvasRenderingContext2D, items: readonly UiItem[]) {
     const seen = new Set<string>();
+    const screen = { x: 0, y: 0, width: innerWidth, height: innerHeight };
     for (const item of items) {
-      paintWidget(ctx, item.widget, bounds(item.placement), (box, spec) => {
+      const clip = 'viewport' in item.placement ? intersect(item.placement.viewport, screen) : screen;
+      const area = bounds(item.placement);
+      if (!clip || !area || !intersect(area, clip)) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(clip.x, clip.y, clip.width, clip.height);
+      ctx.clip();
+      paintWidget(ctx, item.widget, area, (rect, spec) => {
+        const box = intersect(rect, clip);
+        if (!box) return;
         const key = item.id + '/' + spec.id;
         seen.add(key);
         let button = this.buttons.get(key);
@@ -81,6 +100,7 @@ export class GameInterface {
           ctx.strokeRect(box.x, box.y, box.width, box.height);
         }
       });
+      ctx.restore();
     }
     for (const [key, button] of this.buttons)
       if (!seen.has(key)) {
@@ -97,21 +117,6 @@ export class GameInterface {
     this.clear();
     this.host.remove();
   }
-}
-
-// A semantic target can provide positioning, clipping and keyboard events while
-// its pixels come entirely from the same widget renderer as world annotations.
-const bindings = new WeakMap<Element, Widget>();
-export function bindWidget(element: HTMLElement, widget: Widget) {
-  bindings.set(element, widget);
-  if (element.dataset.widget !== widget.kind) element.dataset.widget = widget.kind;
-}
-export function unbindWidget(element: HTMLElement) {
-  bindings.delete(element);
-  if (element.dataset.widget) delete element.dataset.widget;
-}
-export function boundWidget(element: Element) {
-  return bindings.get(element);
 }
 
 export class Tooltip {

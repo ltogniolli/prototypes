@@ -1,3 +1,4 @@
+import { nextSeed } from '../../engine/random';
 import {
   BASE_MODULES,
   ADV_MODULES,
@@ -89,7 +90,6 @@ type WorkshopEffects = {
   afterTransfer: (done: () => void) => void;
   enterTutStep: (step: number) => void;
   draftVisible: (visible: boolean) => void;
-  practiceProgress: (count: number) => void;
 } & Record<
   | 'renderAll'
   | 'renderHUD'
@@ -104,12 +104,12 @@ type WorkshopEffects = {
   () => void
 >;
 type Dependencies = {
+  seed?: number;
   random?: () => number;
   effects?: Partial<WorkshopEffects>;
-  icon?: (name: string) => string;
 };
 
-export function createWorkshop({ random = Math.random, effects = {}, icon = () => '' }: Dependencies = {}) {
+export function createWorkshop({ seed, random: source = Math.random, effects = {} }: Dependencies = {}) {
   const record = { bestDay: 0, bestRevenue: 0, wins: 0, muts: [] as string[] };
   const state = {
     mode: 'menu' as 'menu' | 'tutorial' | 'practice' | 'real',
@@ -169,13 +169,20 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     ] as Line[],
     shelf: [null, null, null, null] as (Bottle | null)[],
     selectedShelfIdx: null as number | null,
-    feed: [] as string[],
+    feed: [] as { icon: string; text: string }[],
     draft: null as Draft | null,
     secondBought: 0,
     stats: null as Stats | null,
     vesper: { next: 20, offer: null as Offer | null },
     uid: 1,
+    randomState: seed == null ? null : seed >>> 0,
   };
+  function random() {
+    if (state.randomState === null) return source();
+    state.randomState = nextSeed(state.randomState);
+    return state.randomState / 4294967296;
+  }
+
   function resetModules() {
     state.modules = BASE_MODULES.map((m) => newModuleState(m));
   }
@@ -190,6 +197,10 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
 
   function beginRealGame(keepDiscovered: boolean = false) {
     effects.marketOpened?.();
+    if (seed !== undefined) {
+      state.randomState = seed >>> 0;
+      state.uid = 1;
+    }
     resetModules();
     state.mode = 'real';
     state.paused = false;
@@ -665,7 +676,6 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
   function onAfterDeliver() {
     if (state.mode === 'practice') {
       state.practiceDone++;
-      effects.practiceProgress?.(state.practiceDone);
       if (state.practiceDone >= 3) {
         enterTutStep(13);
         return;
@@ -744,8 +754,8 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     effects.renderAll?.();
   }
 
-  function addFeed(msg: string) {
-    state.feed.unshift(msg);
+  function addFeed(icon: string, text: string) {
+    state.feed.unshift({ icon, text });
     if (state.feed.length > 3) state.feed.pop();
   }
 
@@ -1174,7 +1184,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     if (state.mode !== 'real') return;
     state.orders.forEach((o) => {
       if (o.rival && o.rival.id === 'gelo' && matchesOrder(plan, o)) {
-        addFeed(`${icon('snow')} Gelo Seco Co. recuou de ${o.name}`);
+        addFeed('snow', `Gelo Seco Co. recuou de ${o.name}`);
         effects.toast?.(`❄️ Gelo Seco Co. viu seu lote a caminho e desistiu de ${o.name}.`, 'good');
         o.rival = null;
         o.rivProg = 0;
@@ -1201,7 +1211,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     earn(offer.price, 'Madame Vesper');
     state.shelf[bIdx] = null;
     if (state.selectedShelfIdx === bIdx) state.selectedShelfIdx = null;
-    addFeed(`${icon('candle')} Madame Vesper comprou ${b.name} por ₡ ${offer.price}`);
+    addFeed('candle', `Madame Vesper comprou ${b.name} por ₡ ${offer.price}`);
     state.vesper.offer = null;
     state.vesper.next = 18 + random() * 10;
     effects.sound?.('cash');
@@ -1260,7 +1270,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
           state.tutStealDone = true;
           state.orders = state.orders.filter((x) => !x.tutSteal);
           effects.sound?.('rival');
-          addFeed(`${icon('gear')} Ferro & Vapor fechou Bar do Vapor`);
+          addFeed('gear', `Ferro & Vapor fechou Bar do Vapor`);
           effects.toast?.('⚠️ Ferro & Vapor levou o pedido do Bar do Vapor!', 'warn');
           full = true;
         }
@@ -1380,7 +1390,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
           o.rivProg += dt * (boost ? FERRO_BOOST : 1);
           if (o.rivProg >= o.rivMax) {
             effects.sound?.('rival');
-            addFeed(`${icon(o.rival.ic)} ${o.rival.name} fechou ${o.name}`);
+            addFeed(o.rival.ic, `${o.rival.name} fechou ${o.name}`);
             effects.toast?.(`⚠️ ${o.rival.name} levou ${o.name}!`, 'warn');
             if (state.mode === 'real') state.stats!.lost[o.rival.id]++;
             state.orders.splice(i, 1);
