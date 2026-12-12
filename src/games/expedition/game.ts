@@ -1,10 +1,22 @@
+import { SoundBank } from '../../engine/audio';
+import { atlasView, MAP } from './scene';
+import { mount } from '../../engine/stage';
+import { advanceExpedition } from '../../engine/clock';
+import { bindWidget, Tooltip } from '../../engine/interface';
+import { glyphs } from '../../engine/svg';
+import { Effects } from '../../engine/effects';
+import type { Unit, Claim, Configuration, Mission, Tile } from './simulation';
 import {
+  jobProgress,
+  beginPrologue,
+  selectMission,
+  selectNode,
+  toggleUnit,
   ATTR,
   ATTR_ICON,
   BAL,
   CAT,
   CAT_ICON,
-  F,
   FC,
   FCLASS,
   FIELD_LORE,
@@ -16,12 +28,10 @@ import {
   PASS,
   R,
   SIGIL,
-  T,
   TERRAIN,
   TREAS,
   TREAS_ICON,
   available,
-  busy,
   canAct,
   canMoveTo,
   clamp,
@@ -29,15 +39,12 @@ import {
   draft,
   esc,
   evaluate,
-  float,
   fmt,
   fuse,
   inReach,
   init,
-  log,
   mission,
   modalType,
-  moveCamp,
   moveCost,
   node,
   num,
@@ -57,8 +64,6 @@ import {
   total,
   tut,
   ui,
-  uid,
-  unit,
   unitById,
   val,
   visibleM,
@@ -68,22 +73,20 @@ import {
   setSpeed,
   bindPresentation,
 } from './simulation.ts';
-const $ = (id) => document.getElementById(id);
-import { atlasView, MAP } from './scene';
-import { mount } from '../../engine/stage';
-import { advanceExpedition } from '../../engine/clock';
+const fx = new Effects();
+const $ = (id: string) => document.getElementById(id)!;
 /* ---------- 4. Interface ---------- */
-function icon(name, cls = '') {
+function icon(name: string, cls = '') {
   return `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.star}</svg>`;
 }
-const svgIcon = (name, x, y, size, color) =>
+const svgIcon = (name: string, x: number, y: number, size: number, color: string) =>
   `<g transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})" fill="none" stroke="${color}" style="color:${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${ICONS[name] || ICONS.star}</g>`;
 
 // Atualização incremental do DOM: preserva foco, hover, rolagem e animações enquanto o relógio corre.
-const keyOf = (n) => (n.nodeType === 1 ? n.getAttribute('data-k') || (n.id ? '#' + n.id : '') : '');
-const sameNode = (a, b) =>
+const keyOf = (n: Node) => (n instanceof Element ? n.getAttribute('data-k') || (n.id ? '#' + n.id : '') : '');
+const sameNode = (a: Node, b: Node) =>
   !!a && a.nodeType === b.nodeType && a.nodeName === b.nodeName && keyOf(a) === keyOf(b);
-function sync(dst, src) {
+function sync(dst: Node, src: Node) {
   let i = 0;
   for (const s of [...src.childNodes]) {
     let d = dst.childNodes[i];
@@ -100,7 +103,7 @@ function sync(dst, src) {
       else dst.insertBefore(c, d || null);
     } else if (s.nodeType === 3) {
       if (d.nodeValue !== s.nodeValue) d.nodeValue = s.nodeValue;
-    } else if (s.nodeType === 1) {
+    } else if (s instanceof Element && d instanceof Element) {
       for (const a of [...d.attributes]) if (!s.hasAttribute(a.name)) d.removeAttribute(a.name);
       for (const a of [...s.attributes])
         if (d.getAttribute(a.name) !== a.value) d.setAttribute(a.name, a.value);
@@ -108,24 +111,16 @@ function sync(dst, src) {
     }
     i++;
   }
-  while (dst.childNodes.length > i) dst.lastChild.remove();
+  while (dst.childNodes.length > i) dst.lastChild!.remove();
 }
-function patch(el, html, svg = false) {
+function patch(el: Element, html: string, svg = false) {
   const t = document.createElement('template');
   t.innerHTML = svg ? `<svg>${html}</svg>` : html;
-  sync(el, svg ? t.content.firstChild : t.content);
+  sync(el, svg ? t.content.firstChild! : t.content);
 }
 
 /* Som: bipes curtos sintetizados, desligáveis no cabeçalho. */
-let audio = null,
-  soundOn = (() => {
-    try {
-      return localStorage.getItem('expedition-sound') !== 'off';
-    } catch {
-      return true;
-    }
-  })();
-const TONES = {
+const SFX = new SoundBank('expedition-sound', {
   send: [[440, 0]],
   win: [
     [660, 0],
@@ -150,30 +145,18 @@ const TONES = {
     [523, 0.12],
     [659, 0.24],
   ],
-};
-function beep(kind) {
-  if (!soundOn || !TONES[kind]) return;
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    for (const [freq, at] of TONES[kind]) {
-      const o = audio.createOscillator(),
-        g = audio.createGain(),
-        t0 = audio.currentTime + at;
-      o.type = 'triangle';
-      o.frequency.value = freq;
-      g.gain.setValueAtTime(0.05, t0);
-      g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.22);
-      o.connect(g).connect(audio.destination);
-      o.start(t0);
-      o.stop(t0 + 0.24);
-    }
-  } catch {
-    /* sem áudio disponível */
+});
+function beep(kind: string) {
+  SFX.play(kind);
+  if (['win', 'great', 'boss', 'send', 'hurt'].includes(kind)) {
+    const point =
+      document.querySelector('#dyn .sel') ??
+      document.querySelector('#dyn [data-node="' + G?.factions[0].camp + '"]');
+    fx.at(point, kind === 'hurt' ? '#fa8282' : kind === 'send' ? '#8be3bd' : '#f7d189');
   }
 }
-
 /* ----- Atlas ----- */
-const tilePath = (x, y) =>
+const tilePath = (x: number, y: number) =>
   `M${x - 58} ${y - 50}Q${x - 26} ${y - 46} ${x} ${y - 50}T${x + 58} ${y - 50}V${y + 50}Q${x + 27} ${y + 46} ${x} ${y + 50}T${x - 58} ${y + 50}Z`;
 let terrainVer = -1;
 
@@ -240,7 +223,7 @@ function terrainSvg() {
   return h;
 }
 
-function pinSvg(m, x, y) {
+function pinSvg(m: Mission, x: number, y: number) {
   const reach = inReach(m, 0, true),
     r = m.boss ? 27 : 23,
     C = 2 * Math.PI * r;
@@ -253,7 +236,7 @@ function pinSvg(m, x, y) {
     // arcos de progresso: um por equipe no local, na cor da facção
     const rr = r + 6 + k * 5.5,
       c = 2 * Math.PI * rr,
-      p = clamp((G.t - j.start) / (j.end - j.start), 0, 1);
+      p = jobProgress(j, G.t);
     h += `<circle class="arc" data-k="a${j.id}" r="${rr}" transform="rotate(-90)" stroke="${FC[j.f]}" stroke-dasharray="${c.toFixed(1)}" style="stroke-dashoffset:${(c * (1 - p)).toFixed(1)}"/>`;
   });
   return h + '</g></g>';
@@ -278,16 +261,15 @@ function mapDyn() {
     h += `<ellipse class="bossreach" cx="${MAP.x(bossSite)}" cy="${MAP.y(bossSite)}" rx="${BAL.bossReach * MAP.cw}" ry="${BAL.bossReach * MAP.ch}"/>`;
   for (const j of G.jobs) {
     // trilhas: só de acampamentos já conhecidos
-    const m = mission(j.m),
+    const m = mission(j.m)!,
       b = m && node(m.node),
       a = node(j.from);
     if (!b || !b.known || (j.f && !a.known)) continue;
-    const p = clamp((G.t - j.start) / (j.end - j.start), 0, 1),
-      ax = MAP.x(a),
+    const ax = MAP.x(a),
       ay = MAP.y(a) - 6,
       bx = MAP.x(b),
       by = MAP.y(b) - 6;
-    h += `<line class="trail" data-k="t${j.id}" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${FC[j.f]}"/><circle class="jobdot" data-k="d${j.id}" r="5" fill="${FC[j.f]}" style="transform:translate(${(ax + (bx - ax) * p).toFixed(1)}px,${(ay + (by - ay) * p).toFixed(1)}px)"/>`;
+    h += `<line class="trail" data-k="t${j.id}" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${FC[j.f]}"/>`;
   }
   for (const n of G.nodes) {
     const x = MAP.x(n),
@@ -333,7 +315,7 @@ function mapDyn() {
     h += `<line class="movepath" x1="${MAP.x(camp)}" y1="${MAP.y(camp) - 6}" x2="${MAP.x(n)}" y2="${MAP.y(n) - 6}"/>${svgIcon('camp', MAP.x(n), MAP.y(n) - 6, 34, '#f1d58d')}`;
   }
   G.floats = G.floats.filter((f) => now - f.real < 2600);
-  const stack = {};
+  const stack: Record<number, number> = {};
   for (const f of G.floats) {
     const n = node(f.node),
       k = (stack[f.node] = (stack[f.node] || 0) + 1);
@@ -379,6 +361,12 @@ function renderHeader() {
     remain = limit - G.ot,
     final = G.bossEnd !== null;
   $('op').textContent = tut ? 'Prólogo' : `${G.op}/${G.cfg.ops}`;
+  bindWidget($('op').parentElement!, {
+    kind: 'counter',
+    label: 'OPERAÇÃO',
+    value: $('op').textContent!,
+    theme: atlasTheme,
+  });
   $('clockLabel').textContent = final ? 'FASE FINAL' : 'TEMPO DA OPERAÇÃO';
   $('clock').textContent = tut ? '—' : fmt(remain);
   $('clockbox').className =
@@ -393,7 +381,7 @@ function renderHeader() {
       )
       .join(''),
   );
-  const ctl = [
+  const ctl: [string, string | null, string, string?, boolean?, string?][] = [
     [
       'move',
       'camp',
@@ -404,7 +392,7 @@ function renderHeader() {
     ],
     ['pause', paused ? 'play' : 'pause', paused ? 'Retomar (P)' : 'Pausar (P)', paused ? 'on' : ''],
     ['speed', null, 'Velocidade de teste'],
-    ['sound', soundOn ? 'sound' : 'mute', soundOn ? 'Desligar som' : 'Ligar som'],
+    ['sound', SFX.enabled ? 'sound' : 'mute', SFX.enabled ? 'Desligar som' : 'Ligar som'],
     ['panel', 'panel', 'Painel da expedição', 'only-small' + (ui.panel ? ' on' : '')],
     ['help', 'help', 'Manual de campo'],
     ['report', 'data', 'Dados do teste'],
@@ -422,50 +410,78 @@ function renderHeader() {
 }
 
 /* ----- Cartões de recurso ----- */
-const STATE = {
+const STATE: Record<string, string[]> = {
   free: ['Livre', 'mint'],
   busy: ['Em missão', 'sky'],
   rest: ['Descansa', 'sand'],
   hurt: ['Ferido', 'rose'],
 };
-function unitProgress(r) {
+function unitProgress(r: Unit) {
   if (r.status === 'busy') {
     const j = G.jobs.find((x) => x.id === r.job);
-    return j ? clamp((G.t - j.start) / (j.end - j.start), 0, 1) : 0;
+    return j ? jobProgress(j, G.t) : 0;
   }
   if (r.status === 'rest' || r.status === 'hurt')
     return r.phaseTotal ? clamp(1 - (r.until - G.t) / r.phaseTotal, 0, 1) : 0;
   return 1;
 }
-const attrRow = (vals, cls = 'attrs') =>
+const attrRow = (vals: number[], cls = 'attrs') =>
   `<span class="${cls}">${vals.map((v, i) => `<span class="at${v ? '' : ' zero'}">${icon(ATTR_ICON[i])}<b>${num(v)}</b></span>`).join('')}</span>`;
+const glyph = glyphs(ICONS, () => {
+  if (G) {
+    paintCards();
+    stage?.invalidate();
+  }
+});
+function paintCards() {
+  const buttons = $('cards').querySelectorAll<HTMLButtonElement>('[data-unit]');
+  G.pool.forEach((r, i) => {
+    const el = buttons[i];
+    if (!el) return;
+    const selected = ui.chosen.includes(r.uid);
+    bindWidget(el, {
+      kind: 'actionCard',
+      theme: atlasTheme,
+      selected,
+      dim: r.status !== 'free',
+      title: r.n + (r.rank > 1 ? ' ★' : ''),
+      subtitle: (i < 9 ? i + 1 + ' · ' : '') + SIGIL[r.s].g + ' ' + r.tag,
+      icon: glyph(r.id),
+      attributes: r.a.map((_, k) => ({ icon: glyph(ATTR_ICON[k]), value: num(val(r, k)) })),
+      note: r.k,
+      status: selected
+        ? 'Na equipe'
+        : STATE[r.status][0] + (r.status === 'free' ? '' : ' ' + sec(r.until - G.t)),
+      color: (
+        { free: '#8fe3b9', hurt: '#fa9099', rest: '#efc28a', busy: '#8fc9ec' } as Record<string, string>
+      )[r.status],
+      progress: unitProgress(r),
+    });
+  });
+}
 function renderCards() {
   const dense = G.pool.length > 9;
   patch(
     $('cards'),
     G.pool
-      .map((r, i) => {
-        const sel = ui.chosen.includes(r.uid),
-          st = STATE[r.status],
-          left = r.status === 'free' ? '' : ' ' + sec(r.until - G.t);
+      .map((r) => {
+        const sel = ui.chosen.includes(r.uid);
         return `<div class="rc ${r.status}${sel ? ' sel' : ''}${ui.profile === r.uid ? ' insp' : ''}${dense ? ' dense' : ''}" data-k="u${r.uid}">
-<button class="rc-main" data-unit="${r.uid}" aria-pressed="${sel}" aria-label="${esc(`${r.n}, ${st[0]}${left}. ${r.d}`)}">
-<span class="rc-top"><span class="portrait">${icon(r.id)}</span><span class="rc-name">${esc(r.n)}${r.rank > 1 ? ' ★' : ''}<small>${i < 9 ? `<kbd>${i + 1}</kbd> ` : ''}${SIGIL[r.s].g} ${esc(r.tag)}</small></span></span>
-${attrRow(r.a.map((_, k) => val(r, k)))}<span class="rc-ab">${esc(r.k)}</span>
-<span class="rc-state ${st[1]}"><i><b style="width:${(unitProgress(r) * 100).toFixed(0)}%"></b></i><em>${sel ? 'Na equipe' : st[0] + left}</em></span></button>
+<button class="rc-main" data-widget="actionCard" data-unit="${r.uid}" aria-pressed="${sel}" aria-label="${esc(r.n + ', ' + STATE[r.status][0] + '. ' + r.d)}"></button>
 <button class="rc-info" data-info="${r.uid}" aria-label="Ficha de ${esc(r.n)}" title="Ficha">${icon('info')}</button></div>`;
       })
       .join(''),
   );
+  paintCards();
 }
-function unitTip(r) {
+function unitTip(r: Unit) {
   const st = STATE[r.status];
   return `<h4>${esc(r.n)}${r.rank > 1 ? ' ★' + r.rank : ''}</h4><p class="${st[1]}">${st[0]}${r.status === 'free' ? '' : ' · ' + sec(r.until - G.t)}</p><p>${esc(r.d)}</p><p class="muted">${esc(r.tag)} · sigilo ${SIGIL[r.s].n}${IMMUNE.includes(r.tag) ? ' · não sofre ferimentos' : ''}</p>`;
 }
 
 function renderProfile() {
   const el = $('profile'),
-    r = unitById(ui.profile);
+    r = ui.profile === null ? undefined : unitById(ui.profile);
   if (!r) {
     ui.profile = null;
     el.hidden = true;
@@ -488,16 +504,17 @@ function renderProfile() {
 }
 
 /* ----- Painel lateral: visão geral, missão ou recompensa ----- */
-const qLabel = (q) => (q >= 1.2 ? 'Excepcional' : q >= 0.85 ? 'Boa' : q >= 0.48 ? 'Regular' : 'Insuficiente');
-const hurtLabel = (h) => (h < 0.03 ? 'Mínimo' : h < 0.15 ? 'Baixo' : h < 0.35 ? 'Moderado' : 'Alto');
+const qLabel = (q: number) =>
+  q >= 1.2 ? 'Excepcional' : q >= 0.85 ? 'Boa' : q >= 0.48 ? 'Regular' : 'Insuficiente';
+const hurtLabel = (h: number) => (h < 0.03 ? 'Mínimo' : h < 0.15 ? 'Baixo' : h < 0.35 ? 'Moderado' : 'Alto');
 
-function missionView(m) {
+function missionView(m: Mission) {
   const n = node(m.node),
     mine = m.jobs.find((j) => j.f === 0),
     reach = inReach(m, 0, true),
     rival = m.jobs.filter((j) => j.f !== 0).sort((a, b) => a.end - b.end)[0];
-  const team = mine ? mine.rs.map(unitById).filter(Boolean) : [],
-    picks = ui.chosen.map(unitById).filter((r) => r && r.status === 'free');
+  const team = mine ? mine.rs.map(unitById).filter((r) => r !== undefined) : [],
+    picks = ui.chosen.map(unitById).filter((r): r is Unit => !!r && r.status === 'free');
   const all = [...team, ...picks],
     ev = all.length ? evaluate(m, all) : null,
     room = m.slots - team.length;
@@ -505,7 +522,7 @@ function missionView(m) {
     ? 0
     : mine
       ? picks.length
-        ? (1 - clamp((G.t - mine.start) / (mine.end - mine.start), 0, 1)) * ev.duration
+        ? (1 - jobProgress(mine, G.t)) * ev.duration
         : mine.end - G.t
       : ev.duration;
   const kind = m.boss
@@ -522,7 +539,7 @@ function missionView(m) {
       const b = O[o.k],
         r = ev && ev.results[i],
         st = !r ? '' : r.skip ? 'skip' : r.ratio >= 0.78 ? 'ok' : r.ratio >= 0.45 ? 'mid' : 'bad';
-      const mark = { skip: 'ignorado', ok: '✓', mid: 'parcial', bad: 'fraco' }[st] || '';
+      const mark = { '': '', skip: 'ignorado', ok: '✓', mid: 'parcial', bad: 'fraco' }[st] || '';
       return `<span class="ob ${st}" data-tip="${esc(`Pede ${ATTR[b.a]} ${o.req}. ${ATTR[b.alt]} ajuda em parte.${b.skip ? ' Algumas habilidades ignoram este obstáculo.' : ''}`)}">${BAL.showObstacleAttr ? icon(ATTR_ICON[b.a]) : ''}${esc(b.text)} <em>${o.req}</em>${mark ? `<b>${mark}</b>` : ''}</span>`;
     })
     .join('')}</div>`;
@@ -560,14 +577,14 @@ function missionView(m) {
   return h + '</div>';
 }
 
-function claimView(c) {
+function claimView(c: Claim) {
   return `<div class="mv-head"><div><span class="eyebrow gold">${icon('gift')} ${esc(c.title)}</span><h2>${esc(c.from)}</h2></div><button class="x" data-act="closeSide" aria-label="Fechar">×</button></div><p class="desc">A equipe trouxe algo além do esperado. Escolha uma recompensa; o relógio continua correndo.</p><div class="options">${c.options.map((o, i) => `<button data-opt="${i}" data-claimid="${c.id}"><b>${esc(o.n)}</b><small>${esc(o.d)}</small></button>`).join('')}</div>`;
 }
 
 function overview() {
   const sig = sigCounts(),
     jobs = G.jobs.filter((j) => j.f === 0).sort((a, b) => a.end - b.end),
-    order = G.factions.map((f, i) => i).sort((a, b) => total(G.factions[b]) - total(G.factions[a]));
+    order = G.factions.map((_, i) => i).sort((a, b) => total(G.factions[b]) - total(G.factions[a]));
   let h = `<section class="sec"><h3>Placar</h3>${order
     .map((i) => {
       const f = G.factions[i];
@@ -578,9 +595,9 @@ function overview() {
     jobs.length
       ? jobs
           .map((j) => {
-            const m = mission(j.m),
+            const m = mission(j.m)!,
               rv = m.jobs.filter((x) => x.f !== 0).sort((a, b) => a.end - b.end)[0];
-            return `<button class="job" data-k="job${j.id}" data-mission="${m.id}"><span><b>${esc(m.n)}</b><em class="mono">${sec(j.end - G.t)}</em></span><small>${j.rs.map((id) => unitById(id)?.n || '—').join(' + ')}${rv ? ` · <span class="${rv.end < j.end ? 'rose' : 'mint'}">${G.factions[rv.f].n} ~${sec(rv.end - G.t)}</span>` : ''}</small><i><b style="width:${(clamp((G.t - j.start) / (j.end - j.start), 0, 1) * 100).toFixed(0)}%"></b></i></button>`;
+            return `<button class="job" data-k="job${j.id}" data-mission="${m.id}"><span><b>${esc(m.n)}</b><em class="mono">${sec(j.end - G.t)}</em></span><small>${j.rs.map((id) => unitById(id)?.n || '—').join(' + ')}${rv ? ` · <span class="${rv.end < j.end ? 'rose' : 'mint'}">${G.factions[rv.f].n} ~${sec(rv.end - G.t)}</span>` : ''}</small><i><b style="width:${(jobProgress(j, G.t) * 100).toFixed(0)}%"></b></i></button>`;
           })
           .join('')
       : '<p class="empty">Nenhuma equipe em campo. Clique em um sinal do atlas.</p>'
@@ -596,7 +613,7 @@ function overview() {
   h += G.treas.length
     ? G.treas
         .map((id) => {
-          const t = TREAS.find((x) => x.id === id);
+          const t = TREAS.find((x) => x.id === id)!;
           return `<p class="perk">${icon(TREAS_ICON[id])}<span><b>${esc(t.n)}</b> ${esc(t.d)}</span></p>`;
         })
         .join('')
@@ -636,11 +653,20 @@ function renderSide() {
   }
   el.classList.toggle('open', view !== 'overview' || ui.panel);
   document.body.classList.toggle('side-open', view !== 'overview' || ui.panel);
-  patch(el, c ? claimView(c) : ui.mission ? missionView(m) : overview());
+  patch(el, c ? claimView(c) : ui.mission && m ? missionView(m) : overview());
 }
 
+let nextExpiry = Infinity;
 function renderToasts() {
   const now = performance.now();
+  nextExpiry = Math.min(
+    Infinity,
+    ...G.logs
+      .slice(0, 3)
+      .map((l) => l.real + 6500)
+      .filter((t) => t > now),
+    ...G.floats.map((f) => f.real + 2600).filter((t) => t > now),
+  );
   patch(
     $('toasts'),
     G.logs
@@ -654,7 +680,7 @@ function renderToasts() {
 
 function render() {
   if (!G) return;
-  if (tut) tutCheck();
+
   renderHeader();
   renderSide();
   renderMap();
@@ -663,11 +689,14 @@ function render() {
   renderToasts();
   document.body.classList.toggle('moving', ui.moving);
   $('legend').hidden = !ui.legend;
-  if (tut) renderCoach();
+  if (tut) {
+    renderCoach();
+    lastStage = tut.i;
+  }
 }
 
 /* ----- Dicas flutuantes ----- */
-function nodeTip(n) {
+function nodeTip(n: Tile) {
   if (ui.moving)
     return canMoveTo(n)
       ? `<h4>Acampar em ${TERRAIN[n.terrain].n}</h4><p>${sec(moveCost(n))} sem novos envios. Equipes em campo continuam.</p>`
@@ -686,34 +715,36 @@ function nodeTip(n) {
   if (!n.known) return '';
   return `<h4>${TERRAIN[n.terrain].n}</h4><p>${n.depletedUntil > G.t ? `Região esgotada por ${sec(n.depletedUntil - G.t)}.` : richTier(n) ? 'Região rica: mais sinais e mais valiosos.' : n.visits ? 'Já explorada: rende um pouco menos a cada visita.' : 'Sem sinais ativos.'}</p>`;
 }
-function showTip(html, x, y) {
-  const t = $('tip');
-  t.innerHTML = html;
-  t.classList.add('show');
-  const w = t.offsetWidth,
-    hh = t.offsetHeight;
-  t.style.left = clamp(x + 14, 6, innerWidth - w - 6) + 'px';
-  t.style.top = (y + 16 + hh > innerHeight ? y - hh - 10 : y + 16) + 'px';
+function showTip(markup: string, x: number, y: number) {
+  const message = document.createElement('template');
+  message.innerHTML = markup;
+  const title = message.content.querySelector('h4')?.textContent ?? 'Atlas Vivo';
+  const body = Array.from(message.content.querySelectorAll('p'), (p) => p.textContent ?? '').join('\n');
+  tooltip.show(title, body, x, y);
 }
-const hideTip = () => $('tip').classList.remove('show');
-
+function hideTip() {
+  tooltip?.hide();
+}
 /* ---------- 5. Telas (modais) ---------- */
 let last = performance.now(),
   lastRender = 0,
   pointerDown = false;
 
-function showModal(type, html, cls = '') {
+function showModal(type: string, html: string, cls = '') {
   const el = $('modal'),
     same = modalType === type,
     keep = same ? el.scrollTop : 0;
   setModal(type);
+  $('overlay').dataset.screen = type;
+  el.hidden = !html;
   el.className = 'modal ' + cls;
   el.innerHTML = html;
   $('overlay').hidden = false;
   el.scrollTop = keep;
   hideTip();
   if (!same) {
-    const f = el.querySelector('button.primary:not(:disabled)') || el.querySelector('button');
+    const f =
+      el.querySelector<HTMLButtonElement>('button.primary:not(:disabled)') || el.querySelector('button');
     if (f) f.focus();
   }
 }
@@ -729,14 +760,17 @@ const tutorialSeen = () => {
     return false;
   }
 };
-function readCfg() {
-  const v = { quick: [4, 120], standard: [5, 300], long: [6, 600], stress: [4, 900] }[$('cfg').value];
+function readCfg(): Configuration {
+  const option = (id: string) => ($(id) as HTMLInputElement).value;
+  const v = { quick: [4, 120], standard: [5, 300], long: [6, 600], stress: [4, 900] }[
+    option('cfg') as 'quick' | 'standard' | 'long' | 'stress'
+  ];
   return {
     ops: v[0],
     duration: v[1],
-    pace: $('pace').value,
-    ai: $('ai').value,
-    seed: Math.abs(Number($('seed').value)) >>> 0 || 1,
+    pace: option('pace') as Configuration['pace'],
+    ai: option('ai') as Configuration['ai'],
+    seed: Math.abs(Number(option('seed'))) >>> 0 || 1,
   };
 }
 
@@ -760,45 +794,22 @@ function showIntro() {
 }
 
 function showReady() {
-  showModal(
-    'ready',
-    `<small class="eyebrow gold">Operação 1 de ${G.cfg.ops} · ${fmt(G.cfg.duration)} cada</small><h1>Pronto, comandante?</h1>
-<p>Some mais prestígio que Âmbar e Índigo até o fim da última operação. O relógio só começa quando você confirmar.</p>
-<ul class="tips"><li>Clique em um sinal, escolha de 1 a 3 recursos e despache. Poucos recursos bem escolhidos rendem mais do que vagas cheias.</li><li>Brilhos dourados marcam regiões ricas. Pontos pulsando na névoa são sinais fora da área cartografada.</li><li>Um grande objetivo é anunciado no meio de cada operação. Mudar o acampamento custa tempo: decida cedo.</li></ul>
-<button class="primary" data-act="begin">Começar a operação</button>`,
-    'narrow',
-  );
+  showModal('ready', '');
 }
 
 function showHelp() {
-  showModal(
-    'help',
-    `<h1>Manual de campo</h1><p class="muted">O jogo fica parado enquanto este manual está aberto.</p>
-<h2>Despacho</h2><p>Clique em um sinal do atlas, escolha de 1 a 3 recursos na barra inferior (4 em grandes objetivos) e despache. Cada obstáculo pede um atributo e mostra quanto: a soma da equipe nesse atributo, mais uma parte do atributo alternativo, é comparada ao número. O painel mostra, para a equipe montada, duração, qualidade, chance real de ferimento e prestígio esperado.</p>
-<h2>Recursos</h2><p>Os cinco números do cartão são Mobilidade, Conhecimento, Técnica, Percepção e Resistência. A linha dourada é a habilidade; passe o mouse ou toque no “i” para a ficha completa. Depois de uma missão o recurso descansa sozinho; feridos demoram mais. Mecânicos, ferramentas e artefatos não se ferem.</p>
-<h2>Em campo</h2><p>Clique em um sinal onde você já tem equipe para reforçá-la com recursos livres ou recolhê-la. A validade de um sinal fica congelada enquanto houver alguém trabalhando nele. Resultados aparecem sobre o mapa e no diário; só achados com recompensa pedem um clique.</p>
-<h2>Rivais</h2><p>Âmbar e Índigo disputam os mesmos sinais. Quem concluir primeiro leva a descoberta; o outro recebe só um reconhecimento. Os arcos coloridos em volta do sinal mostram o avanço de cada equipe.</p>
-<h2>Geografia</h2><p>Os sinais nascem onde a região é rica (brilhos dourados), não ao redor do acampamento, e cada exploração empobrece um pouco o local. Mudar o acampamento revela a nova vizinhança, mas suspende envios pelo tempo indicado em cada casa. O grande objetivo de cada operação é anunciado antes de surgir e só pode ser disputado a até ${num(BAL.bossReach)} casas; resolvê-lo inicia a fase final de ${BAL.finalPhase}s.</p>
-<h2>Intervalos</h2><p>Entre operações o mundo congela: escolha um pacote (recursos e um passivo) e, em algumas etapas, um tesouro. Duplicatas livres podem ser fundidas. Sigilos contam pela coleção inteira; os efeitos ativos ficam em “Coleção”, no painel.</p>
-<h2>Atalhos</h2><p><kbd>1</kbd>–<kbd>9</kbd> recursos · <kbd>Q</kbd>/<kbd>E</kbd> sinal anterior/próximo · <kbd>Espaço</kbd> despachar · <kbd>M</kbd> acampamento · <kbd>P</kbd> pausa · <kbd>Esc</kbd> fecha/limpa</p>
-<button class="primary" data-act="closeModal">Voltar</button>`,
-    'wide',
-  );
+  showModal('help', '');
 }
 
 function showConfirm() {
-  showModal(
-    'confirm',
-    `<h1>Reiniciar a campanha?</h1><p>A campanha atual será descartada. Exporte os dados antes, em “Dados do teste”, se quiser guardá-los.</p><div class="row"><button class="primary" data-act="closeModal">Continuar jogando</button><button data-act="restartYes">Reiniciar</button></div>`,
-    'narrow',
-  );
+  showModal('confirm', '');
 }
 
 function showDraft() {
-  const d = draft,
+  const d = draft!,
     sig = sigCounts(),
-    s = G.metrics.opStats.at(-1);
-  const unitCard = (k) => {
+    s = G.metrics.opStats.at(-1)!;
+  const unitCard = (k: string) => {
     const r = R[k],
       c = sig[r.s] || 0;
     return `<span class="du"><span class="portrait">${icon(k)}</span><span><b>${r.n}</b> <small>${r.tag} · ${SIGIL[r.s].g} ${c} → ${c + 1}</small>${attrRow(r.a, 'attrs mini')}<small>${esc(r.d)}</small>${G.pool.some((x) => x.id === k && x.rank === 1) ? '<small class="gold">Duplicata: permite fusão.</small>' : ''}</span></span>`;
@@ -842,7 +853,7 @@ ${dup.length && !d.fused ? `<h2>Fusão opcional</h2><p>Funde dois recursos iguai
 }
 
 function showEnd() {
-  const order = G.factions.map((f, i) => i).sort((a, b) => total(G.factions[b]) - total(G.factions[a])),
+  const order = G.factions.map((_, i) => i).sort((a, b) => total(G.factions[b]) - total(G.factions[a])),
     rank = rankOf(0),
     M = G.metrics,
     S = G.stats,
@@ -874,8 +885,8 @@ function showEnd() {
 
 function showReport() {
   const M = G.metrics,
-    avg = (a, b) => (b ? (a / b).toFixed(1) : '—'),
-    share = (v) => (M.active ? Math.round((v / M.active) * 100) + '%' : '—');
+    avg = (a: number, b: number) => (b ? (a / b).toFixed(1) : '—'),
+    share = (v: number) => (M.active ? Math.round((v / M.active) * 100) + '%' : '—');
   const cells = [
     ['Equipes enviadas', M.sent],
     ['Concluídas', M.won],
@@ -913,7 +924,7 @@ function showReport() {
     `<small class="eyebrow gold">Telemetria do teste</small><h1>Dados da sessão</h1><p>${G.factions.map((f) => `${f.n}: ${total(f)}`).join(' · ')} · ${fmt(G.t)} de atividade · semente ${G.initialSeed}</p>
 <div class="statgrid">${cells.map(([n, v]) => `<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>
 <h2>Por operação</h2>${M.opStats.length ? M.opStats.map((s) => `<div class="oprow"><b>Operação ${s.op}</b><span>${fmt(s.seconds)} · ${s.sent} envios · +${s.points} · ${s.pool} recursos</span></div>`).join('') : '<p class="muted">Nenhuma operação concluída ainda.</p>'}
-<h2>Avaliação depois de jogar</h2><div class="settings two">${survey.map(([k, v]) => `<label>${v}<select data-survey="${k}"><option value="">Não avaliado</option>${[1, 2, 3, 4, 5].map((i) => `<option value="${i}"${G.survey && G.survey[k] == i ? ' selected' : ''}>${i}${i === 1 ? ' · discordo' : i === 5 ? ' · concordo' : ''}</option>`).join('')}</select></label>`).join('')}</div>
+<h2>Avaliação depois de jogar</h2><div class="settings two">${survey.map(([k, v]) => `<label>${v}<select data-survey="${k}"><option value="">Não avaliado</option>${[1, 2, 3, 4, 5].map((i) => `<option value="${i}"${G.survey && G.survey[k] === String(i) ? ' selected' : ''}>${i}${i === 1 ? ' · discordo' : i === 5 ? ' · concordo' : ''}</option>`).join('')}</select></label>`).join('')}</div>
 <label class="muted">Observações<textarea id="feedback" placeholder="Onde ficou divertido? Onde virou trabalho?">${esc(G.feedback || '')}</textarea></label>
 <div class="row end"><button data-act="closeModal">${G.phase === 'end' ? 'Voltar ao resumo' : 'Voltar ao jogo'}</button><button class="primary" data-act="export">Exportar JSON</button></div>
 <small>“Tempo sem recurso livre” aproxima a espera forçada; não mede tédio. Nada é enviado a servidor algum.</small>`,
@@ -947,114 +958,81 @@ function exportData() {
 
 /* ---------- 6. Prólogo ---------- */
 // Usa o motor real em modo roteirizado: sem geração aleatória, rivais autônomos ou relógio de operação.
-const nodeSel = (id) => `#dyn [data-node="${id}"]`;
-const cardSel = (id) => {
+const nodeSel = (id: number) => `#dyn [data-node="${id}"]`;
+const cardSel = (id: string) => {
   const r = G.pool.find((x) => x.id === id);
   return r ? `#cards [data-unit="${r.uid}"]` : '';
 };
-const picked = (id) => ui.chosen.some((u) => (unitById(u) || {}).id === id);
 const TUT = [
   {
     title: 'O Vale de Nacre',
     text: 'Você lidera a Liga do Horizonte. O vale abandonado pelos Cartógrafos de Nacre voltou a emitir sinais. Este é o seu acampamento: o círculo tracejado mostra até onde as equipes alcançam.',
     hint: 'Clique no seu acampamento.',
     target: () => nodeSel(G.factions[0].camp),
-    click: () => {
-      tut.camp = true;
-    },
-    done: () => tut.camp,
   },
   {
     title: 'Um sinal nas ruínas',
-    enter: () => {
-      tut.m1 = tutMission(1);
-    },
     text: 'Cada sinal mostra o prestígio que vale e os segundos até expirar; o anel se esvazia junto com o prazo.',
     hint: 'Abra a Torre dos Ventos.',
-    target: () => nodeSel(tut.m1.node),
-    done: () => ui.mission === tut.m1.id,
+    target: () => nodeSel(tut!.m1!.node),
   },
   {
     title: 'Leia os obstáculos',
     text: 'O painel lista o que a missão pede: cada obstáculo indica um atributo e um número. “Acesso vertical” pede Mobilidade, mas a Alpinista simplesmente o ignora. A linha dourada de cada cartão é a habilidade do recurso.',
     hint: 'Selecione a Alpinista.',
     target: () => cardSel('climber'),
-    done: () => picked('climber'),
   },
   {
     title: 'Complete a equipe',
     text: 'Faltam as inscrições antigas, que pedem Conhecimento. O Erudito tem 5 e ainda aumenta o prestígio de missões dessa categoria. Repare na previsão mudando a cada escolha.',
     hint: 'Selecione o Erudito.',
     target: () => cardSel('scholar'),
-    done: () => picked('scholar'),
   },
   {
     title: 'Partir!',
     text: 'Dois recursos bastam: cada vaga ocupada é um recurso a menos para o próximo sinal. A previsão mostra duração, qualidade, chance de ferimento e prestígio esperado.',
     hint: 'Clique em Despachar.',
     target: () => '[data-act="send"]',
-    done: () => tut.m1.jobs.some((j) => j.f === 0),
   },
   {
     title: 'Não estamos sozinhos',
     text: 'A Companhia Âmbar começou a explorar o Farol de Nacre. Quem concluir primeiro leva a descoberta. Agora é com você: abra o farol e monte a equipe que preferir. O painel avisa se você chega antes.',
-    enter: () => {
-      const m = (tut.m2 = tutMission(2)),
-        j = {
-          id: uid(),
-          m: m.id,
-          f: 1,
-          from: G.factions[1].camp,
-          start: G.t,
-          end: G.t + 26,
-          duration: 26,
-          ev: { q: 1, ok: true },
-          rs: [],
-        };
-      m.jobs.push(j);
-      G.jobs.push(j);
-      log('Âmbar iniciou Farol de Nacre.', 'amber', m.node);
-    },
     hint: () =>
-      ui.mission !== tut.m2.id
+      ui.mission !== tut!.m2!.id
         ? 'Abra o Farol de Nacre.'
         : ui.chosen.length
           ? 'Despache quando estiver satisfeito.'
           : 'Escolha de 1 a 3 recursos livres.',
     target: () =>
-      ui.mission !== tut.m2.id
-        ? nodeSel(tut.m2.node)
+      ui.mission !== tut!.m2!.id
+        ? nodeSel(tut!.m2!.node)
         : ui.chosen.length
           ? '[data-act="send"]'
           : '#cards .rc.free [data-unit]',
     allow: () => [
-      nodeSel(tut.m2.node),
+      nodeSel(tut!.m2!.node),
       '#cards [data-unit]',
       '[data-act="send"]',
       '[data-act="clear"]',
       '[data-unpick]',
     ],
-    done: () => tut.m2.jobs.some((j) => j.f === 0),
   },
   {
     title: 'Duas missões, uma expedição',
-    run: true,
     text: 'Os arcos em volta de cada sinal mostram o avanço de cada equipe, na cor da facção. Os resultados aparecem sobre o mapa e no diário. Ao voltar, os recursos descansam alguns segundos sozinhos.',
     hint: 'Acompanhe os resultados.',
     allow: () => ['[data-claim]', '[data-opt]', '#dyn [data-node]', '#cards [data-unit]', '[data-mission]'],
-    done: () => tut.m1.closed && tut.m2.closed,
   },
   {
     title: 'Um fragmento do atlas',
     text: () =>
-      (tut.m2.winner === 0
+      (tut!.m2!.winner === 0
         ? 'Você venceu a corrida pelo farol. '
         : 'Âmbar levou o farol desta vez: corridas perdidas rendem só um reconhecimento. ') +
       'Algumas descobertas trazem um achado: o marcador dourado guarda uma recompensa à sua escolha.',
     hint: () => (ui.claim ? 'Escolha uma recompensa.' : 'Clique no marcador dourado.'),
     target: () => (ui.claim ? '[data-opt]' : '#dyn [data-claim]'),
     allow: () => ['[data-claim]', '[data-opt]'],
-    done: () => !G.claims.length,
   },
   {
     title: 'O vale é seu',
@@ -1062,72 +1040,23 @@ const TUT = [
     text: 'Na campanha o tempo não espera. Regiões se esgotam; mude o acampamento para alcançar sinais distantes e o grande objetivo de cada operação. Nos intervalos você escolhe novos recursos e tesouros. Vence quem somar mais prestígio.',
   },
 ];
-function tutMission(k) {
-  const first = k === 1,
-    id = first ? 21 : 13;
-  node(id).known = true;
-  G.mapVer++;
-  const m = {
-    id: uid(),
-    node: id,
-    n: first ? 'Torre dos Ventos' : 'Farol de Nacre',
-    c: first ? 1 : 3,
-    desc: first
-      ? 'Uma torre de Nacre guarda inscrições em uma câmara elevada. A escada desabou, mas há uma abertura no alto.'
-      : 'Um mecanismo antigo vibra sob o farol. Marcas quase invisíveis indicam como reativá-lo.',
-    o: first
-      ? [
-          { k: 'height', req: 4 },
-          { k: 'ancient', req: 4 },
-        ]
-      : [
-          { k: 'device', req: 4 },
-          { k: 'hidden', req: 4 },
-        ],
-    base: first ? 12 : 13,
-    points: first ? 45 : 65,
-    created: G.t,
-    expires: G.t + 60,
-    jobs: [],
-    boss: false,
-    follow: false,
-    exclusive: null,
-    canFollow: false,
-    reward: first,
-    closed: false,
-    slots: 3,
-    first: true,
-  };
-  G.missions.push(m);
-  return m;
-}
-function startCampaign(cfg) {
+function startCampaign(cfg: Configuration) {
   init(cfg);
   terrainVer = -1;
   render();
   centerMap();
   showReady();
 }
-function startTutorial(cfg) {
-  init({ ...cfg, ops: 1, duration: 90, seed: 1729 }, true);
-  for (const [id, t] of [
-    [21, 'ruin'],
-    [13, 'ruin'],
-    [15, 'plain'],
-  ])
-    Object.assign(node(id), { terrain: t, campable: true, known: true });
-  G.factions[1].camp = 15;
-  G.mapVer++;
-  G.phase = 'play';
+function startTutorial(cfg: Configuration) {
+  beginPrologue(cfg);
   terrainVer = -1;
-  setTutorial({ cfg, i: 0, camp: false, m1: null, m2: null });
   document.body.classList.add('tutorial');
   hideModal();
   render();
   centerMap();
 }
 function tutorialEnd() {
-  const cfg = tut.cfg;
+  const cfg = tut!.cfg;
   try {
     localStorage.setItem('expedition-tutorial-v2', 'done');
   } catch {
@@ -1138,16 +1067,8 @@ function tutorialEnd() {
   $('coach').hidden = true;
   startCampaign(cfg);
 }
-function tutCheck() {
-  let guard = 0;
-  while (tut && TUT[tut.i].done && TUT[tut.i].done() && guard++ < TUT.length) {
-    tut.i++;
-    const s = TUT[tut.i];
-    if (s.enter) s.enter();
-  }
-}
-function tutAllows(el) {
-  const s = TUT[tut.i],
+function tutAllows(el: Element) {
+  const s = TUT[tut!.i],
     list = [
       '[data-act="tutSkip"]',
       '[data-act="tutEnd"]',
@@ -1160,13 +1081,13 @@ function tutAllows(el) {
   return list.some((q) => q && el.closest(q));
 }
 function renderCoach() {
-  const s = TUT[tut.i],
+  const s = TUT[tut!.i],
     el = $('coach'),
-    get = (v) => (typeof v === 'function' ? v() : v);
+    get = (v: string | (() => string)) => (typeof v === 'function' ? v() : v);
   el.hidden = false;
   patch(
     el,
-    `<div class="co-top"><span>Prólogo · ${tut.i + 1}/${TUT.length}</span><button data-act="tutSkip">Pular prólogo</button></div><div class="co-bar"><i style="width:${((tut.i + 1) / TUT.length) * 100}%"></i></div><h2>${s.title}</h2><p>${get(s.text)}</p>${s.hint ? `<div class="co-hint">${get(s.hint)}</div>` : ''}${s.button ? '<button class="primary" data-act="tutEnd">Iniciar campanha →</button>' : ''}`,
+    `<div class="co-top"><span>Prólogo · ${tut!.i + 1}/${TUT.length}</span><button data-act="tutSkip">Pular prólogo</button></div><div class="co-bar"><i style="width:${((tut!.i + 1) / TUT.length) * 100}%"></i></div><h2>${s.title}</h2><p>${get(s.text)}</p>${s.hint ? `<div class="co-hint">${get(s.hint)}</div>` : ''}${s.button ? '<button class="primary" data-act="tutEnd">Iniciar campanha →</button>' : ''}`,
   );
   document.querySelectorAll('.tut-target').forEach((x) => x.classList.remove('tut-target'));
   const sel = s.target && s.target();
@@ -1174,48 +1095,7 @@ function renderCoach() {
 }
 
 /* ---------- 7. Entrada e laço principal ---------- */
-function selectMission(id) {
-  const m = mission(id);
-  if (!m || m.closed) return;
-  const mine = m.jobs.find((j) => j.f === 0),
-    room = m.slots - (mine ? mine.rs.length : 0);
-  Object.assign(ui, {
-    mission: id,
-    claim: null,
-    moving: false,
-    chosen: ui.chosen.filter((x) => (unitById(x) || {}).status === 'free').slice(0, room),
-  });
-  render();
-}
-function selectNode(id) {
-  if (ui.moving) return moveCamp(id);
-  const n = node(id),
-    m = visibleM().find((x) => x.node === id);
-  if (m && n.known) return selectMission(m.id);
-  const c = G.claims.find((x) => x.node === id);
-  if (c) {
-    Object.assign(ui, { claim: c.id, mission: null, chosen: [] });
-    render();
-  }
-}
-function toggleUnit(id) {
-  const r = unitById(id),
-    m = mission(ui.mission);
-  if (!r) return;
-  const mine = m && m.jobs.find((j) => j.f === 0),
-    room = m ? m.slots - (mine ? mine.rs.length : 0) : 0;
-  const composing = m && !m.closed && !ui.claim && inReach(m, 0, true) && room > 0;
-  if (!composing || r.status !== 'free') {
-    ui.profile = ui.profile === id ? null : id;
-    render();
-    return;
-  }
-  if (ui.chosen.includes(id)) ui.chosen = ui.chosen.filter((x) => x !== id);
-  else if (ui.chosen.length < room) ui.chosen.push(id);
-  render();
-}
-
-function act(a) {
+function act(a: string) {
   switch (a) {
     case 'start':
       startCampaign(readCfg());
@@ -1268,12 +1148,7 @@ function act(a) {
       render();
       break;
     case 'sound':
-      soundOn = !soundOn;
-      try {
-        localStorage.setItem('expedition-sound', soundOn ? 'on' : 'off');
-      } catch {
-        /* sem armazenamento */
-      }
+      SFX.enabled = !SFX.enabled;
       beep('send');
       render();
       break;
@@ -1320,41 +1195,43 @@ function act(a) {
 
 // Um único ouvinte delegado: nenhum controle se perde quando a tela é atualizada.
 document.addEventListener('click', (e) => {
-  const t = e.target.closest(
+  const t = (e.target as HTMLInputElement).closest<HTMLElement>(
     '[data-act],[data-opt],[data-unpick],[data-info],[data-unit],[data-claim],[data-mission],[data-pack],[data-treas],[data-fuse],[data-node]',
   );
-  if (!t || t.disabled) return;
+  if (!t || t.matches(':disabled')) return;
   if (tut) {
     if (!tutAllows(t)) {
       e.preventDefault();
       return;
     }
-    const s = TUT[tut.i];
-    if (s.click && s.target && t.closest(s.target())) s.click();
   }
   const d = t.dataset;
   if (d.act !== undefined) return act(d.act);
   if (!G) return;
   if (d.pack !== undefined) {
-    draft.pack = +d.pack;
+    draft!.pack = +d.pack;
     return showDraft();
   }
   if (d.treas !== undefined) {
-    draft.treasure = +d.treas;
+    draft!.treasure = +d.treas;
     return showDraft();
   }
   if (d.fuse) return fuse(d.fuse);
   if (modalType || G.phase !== 'play') return;
-  if (d.opt !== undefined) return resolveClaim(+d.claimid, +d.opt);
+  if (d.opt !== undefined) return resolveClaim(Number(d.claimid), +d.opt);
   if (d.unpick !== undefined) {
-    ui.chosen = ui.chosen.filter((x) => x !== +d.unpick);
+    ui.chosen = ui.chosen.filter((x) => x !== Number(d.unpick));
     return render();
   }
   if (d.info !== undefined) {
     ui.profile = ui.profile === +d.info ? null : +d.info;
     return render();
   }
-  if (d.unit !== undefined) return toggleUnit(+d.unit);
+  if (d.unit !== undefined) {
+    toggleUnit(+d.unit);
+    if (ui.chosen.includes(+d.unit)) fx.at(t, '#96e7bd');
+    return;
+  }
   if (d.claim !== undefined) {
     Object.assign(ui, { claim: +d.claim, mission: null, chosen: [], moving: false });
     return render();
@@ -1366,23 +1243,25 @@ document.addEventListener('click', (e) => {
   }
 });
 document.addEventListener('change', (e) => {
-  if (e.target.dataset.survey && G) {
+  if ((e.target as HTMLInputElement).dataset.survey && G) {
     G.survey = G.survey || {};
-    G.survey[e.target.dataset.survey] = e.target.value;
+    G.survey[(e.target as HTMLInputElement).dataset.survey!] = (e.target as HTMLInputElement).value;
   }
 });
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'feedback' && G) G.feedback = e.target.value;
+  if ((e.target as HTMLInputElement).id === 'feedback' && G)
+    G.feedback = (e.target as HTMLInputElement).value;
 });
 
 document.addEventListener('keydown', (e) => {
-  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLInputElement).tagName)) return;
   if (modalType) {
     if (e.key === 'Escape' && ['help', 'report', 'confirm'].includes(modalType)) act('closeModal');
     return;
   }
   if (!G) return;
-  const svgBtn = e.target.closest && e.target.closest('#dyn [role="button"]');
+  const svgBtn =
+    (e.target as HTMLInputElement).closest && (e.target as HTMLInputElement).closest('#dyn [role="button"]');
   if (svgBtn && (e.key === 'Enter' || e.code === 'Space')) {
     e.preventDefault();
     svgBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -1418,13 +1297,16 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse' || modalType || !G) return hideTip();
   const t =
-    e.target.closest && e.target.closest('[data-tip],#dyn [data-claim],#dyn [data-node],#cards [data-unit]');
+    (e.target as HTMLInputElement).closest &&
+    (e.target as HTMLInputElement).closest<HTMLElement>(
+      '[data-tip],#dyn [data-claim],#dyn [data-node],#cards [data-unit]',
+    );
   let html = '';
   if (t) {
     const d = t.dataset;
     if (d.tip) html = `<p>${esc(d.tip)}</p>`;
     else if (d.claim) {
-      const c = G.claims.find((x) => x.id === +d.claim);
+      const c = G.claims.find((x) => x.id === Number(d.claim));
       if (c)
         html = `<h4>${esc(c.title)}</h4><p>${esc(c.from)}</p><p class="mini">Clique para escolher a recompensa</p>`;
     } else if (d.node !== undefined) html = nodeTip(node(+d.node));
@@ -1450,11 +1332,13 @@ window.addEventListener('blur', () => {
 });
 window.addEventListener('resize', centerMap);
 
-function frame(now) {
+let lastStage: number | undefined;
+function frame(now: number) {
   const elapsed = now - last;
   last = now;
   if (G && !modalType && !paused && G.phase === 'play') advanceExpedition(elapsed, speed, step);
-  if (G && !modalType && now - lastRender > 250 && !pointerDown) {
+  const playing = !paused && (!tut || tut.i === 6 || lastStage !== tut.i);
+  if (G && !modalType && !pointerDown && (now >= nextExpiry || (playing && now - lastRender > 250))) {
     lastRender = now;
     render();
   }
@@ -1466,24 +1350,124 @@ bindPresentation({
   showEnd,
   showDraft,
   hideModal,
-  tutorialRunning: () => TUT[tut.i].run,
 });
-showIntro();
-mount(
-  atlasView(
-    () =>
-      G && {
-        nodes: G.nodes,
-        camp: G.factions[0].camp,
-        version: G.mapVer,
-        colors: TERRAIN,
-        time: G.t,
-        operationTime: G.ot,
-        herald: G.herald,
-        missions: visibleM(),
-        jobs: G.jobs,
-        factionColors: FC,
-      },
-  ),
-  { onFrame: frame },
+const atlas = atlasView(
+  () =>
+    G && {
+      nodes: G.nodes,
+      camp: G.factions[0].camp,
+      version: G.mapVer,
+      colors: TERRAIN,
+      time: G.t,
+      running: !paused && !modalType && G.phase === 'play' && (!tut || tut.i === 6),
+      operationTime: G.ot,
+      herald: G.herald,
+      missions: visibleM(),
+      jobs: G.jobs,
+      factionColors: FC,
+    },
 );
+const atlasTheme = {
+  panel: '#1d3238',
+  card: '#14282d',
+  line: '#426561',
+  title: '#fff1cf',
+  text: '#cfdfdb',
+  accent: '#f0ce86',
+  primary: '#326651',
+  hover: '#477f6b',
+  scrim: '#080f15dc',
+};
+atlas.dialogs = {
+  theme: atlasTheme,
+  read(id) {
+    if (id === 'help')
+      return {
+        width: 840,
+        eyebrow: 'Liga do Horizonte',
+        title: 'Manual de campo',
+        description: 'A partida fica pausada enquanto você consulta o manual.',
+        cards: [
+          {
+            title: 'Despacho',
+            description: `Clique em um sinal do atlas, escolha de 1 a 3 recursos na barra inferior (4 em grandes objetivos) e despache. Cada obstáculo pede um atributo e mostra quanto: a soma da equipe nesse atributo, mais uma parte do atributo alternativo, é comparada ao número. O painel mostra, para a equipe montada, duração, qualidade, chance real de ferimento e prestígio esperado.`,
+          },
+          {
+            title: 'Recursos',
+            description: `Os cinco números do cartão são Mobilidade, Conhecimento, Técnica, Percepção e Resistência. A linha dourada é a habilidade; passe o mouse ou toque no “i” para a ficha completa. Depois de uma missão o recurso descansa sozinho; feridos demoram mais. Mecânicos, ferramentas e artefatos não se ferem.`,
+          },
+          {
+            title: 'Em campo',
+            description: `Clique em um sinal onde você já tem equipe para reforçá-la com recursos livres ou recolhê-la. A validade de um sinal fica congelada enquanto houver alguém trabalhando nele. Resultados aparecem sobre o mapa e no diário; só achados com recompensa pedem um clique.`,
+          },
+          {
+            title: 'Rivais',
+            description: `Âmbar e Índigo disputam os mesmos sinais. Quem concluir primeiro leva a descoberta; o outro recebe só um reconhecimento. Os arcos coloridos em volta do sinal mostram o avanço de cada equipe.`,
+          },
+          {
+            title: 'Geografia',
+            description: `Os sinais nascem onde a região é rica (brilhos dourados), não ao redor do acampamento, e cada exploração empobrece um pouco o local. Mudar o acampamento revela a nova vizinhança, mas suspende envios pelo tempo indicado em cada casa. O grande objetivo de cada operação é anunciado antes de surgir e só pode ser disputado a até ${num(BAL.bossReach)} casas; resolvê-lo inicia a fase final de ${BAL.finalPhase}s.`,
+          },
+          {
+            title: 'Intervalos',
+            description: `Entre operações o mundo congela: escolha um pacote (recursos e um passivo) e, em algumas etapas, um tesouro. Duplicatas livres podem ser fundidas. Sigilos contam pela coleção inteira; os efeitos ativos ficam em “Coleção”, no painel.`,
+          },
+          {
+            title: 'Atalhos',
+            description: `1–9 recursos · Q/E sinal anterior/próximo · Espaço despachar · M acampamento · P pausa · Esc fecha/limpa`,
+          },
+        ],
+        actions: [{ id: 'closeModal', label: 'Voltar', action: () => act('closeModal') }],
+      };
+    if (id === 'ready')
+      return {
+        eyebrow: 'Operação 1 de ' + G.cfg.ops + '   /   ' + fmt(G.cfg.duration) + ' cada',
+        title: 'Pronto, comandante?',
+        description:
+          'Some mais prestígio que Âmbar e Índigo até o fim da última operação. O relógio só começa quando você confirmar.',
+        cards: [
+          {
+            title: '01    Monte sua equipe',
+            description:
+              'Clique em um sinal e despache de 1 a 3 recursos. Reserve alguns para o próximo sinal.',
+          },
+          {
+            title: '02    Explore o vale',
+            description:
+              'Brilhos dourados marcam regiões ricas. Pontos pulsando na névoa indicam sinais fora do mapa conhecido.',
+          },
+        ],
+        footer: 'Um grande objetivo é anunciado no meio de cada operação. Mudar o acampamento custa tempo.',
+        actions: [{ id: 'begin', label: 'Começar a operação', action: () => act('begin') }],
+      };
+    if (id === 'confirm')
+      return {
+        eyebrow: 'Liga do Horizonte',
+        title: 'Reiniciar a campanha?',
+        description:
+          'A campanha atual será descartada. Para guardar os dados, exporte o relatório em “Dados do teste”.',
+        actions: [
+          { id: 'closeModal', label: 'Continuar jogando', action: () => act('closeModal') },
+          { id: 'restartYes', label: 'Reiniciar', action: () => act('restartYes') },
+        ],
+      };
+  },
+};
+atlas.effects = fx;
+atlas.paused = () => paused || !!modalType;
+atlas.dispose = () => SFX.dispose();
+const tooltip = new Tooltip(atlasTheme, () => stage?.invalidateUI());
+atlas.widgets = () => tooltip.items();
+window.addEventListener('scroll', hideTip, true);
+window.addEventListener('resize', hideTip);
+document.addEventListener('focusin', (e) => {
+  if (modalType || !G || !(e.target instanceof HTMLElement) || !e.target.matches(':focus-visible')) return;
+  const { unit, tip } = e.target.dataset;
+  const r = unit ? unitById(Number(unit)) : undefined;
+  const box = e.target.getBoundingClientRect();
+  if (r) showTip(unitTip(r), box.left, box.top);
+  else if (tip) tooltip.show('Atlas Vivo', tip, box.left, box.bottom);
+});
+document.addEventListener('focusout', hideTip);
+showIntro();
+const stage = mount(atlas, { onFrame: frame });

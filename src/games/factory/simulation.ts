@@ -18,8 +18,10 @@ import {
 } from './catalog.ts';
 import { simulateLine } from './production.ts';
 
-type Plan = ReturnType<typeof simulateLine>;
-type Product = Pick<Plan, 'temp' | 'press' | 'conc' | 'instab' | 'tags' | 'isRaw'> & { spoiled?: boolean };
+export type Plan = ReturnType<typeof simulateLine>;
+export type Product = Pick<Plan, 'temp' | 'press' | 'conc' | 'instab' | 'tags' | 'isRaw'> & {
+  spoiled?: boolean;
+};
 export type Bottle = Product & {
   id: number;
   name: string;
@@ -28,7 +30,7 @@ export type Bottle = Product & {
   fermProg: number;
   gasProg: number;
 };
-type Line = {
+export type Line = {
   id: number;
   name: string;
   base: Bottle | null;
@@ -43,7 +45,7 @@ type Line = {
   readyBatch: Bottle | null;
 };
 type Equipment = (typeof BASE_MODULES | typeof ADV_MODULES)[number];
-type Module = Equipment & {
+export type Module = Equipment & {
   lockedBy: number | null;
   cdLeft: number;
   cdMax: number;
@@ -59,7 +61,7 @@ type Option =
   | { kind: 'relic'; d: Relic }
   | { kind: 'cash'; d: { name: string; ic: string; desc: string } };
 type Draft = { opts: Option[]; second: boolean; picksLeft: number; rerollCost: number };
-type Order = (typeof CLIENTS)[number] & {
+export type Order = (typeof CLIENTS)[number] & {
   id: number;
   timeLeft: number;
   maxTime: number;
@@ -84,6 +86,7 @@ type WorkshopEffects = {
   transfer: (line: number, slot: number) => void;
   toast: (message: string, kind: string) => void;
   floatCash: (label: string, ev?: Pointer) => void;
+  afterTransfer: (done: () => void) => void;
   enterTutStep: (step: number) => void;
   draftVisible: (visible: boolean) => void;
   practiceProgress: (count: number) => void;
@@ -93,7 +96,7 @@ type WorkshopEffects = {
   | 'renderDraft'
   | 'renderFast'
   | 'saveRecord'
-  | 'tutCheckPivotDone'
+  | 'practiceStarted'
   | 'marketOpened'
   | 'gameOver'
   | 'victory'
@@ -366,7 +369,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     effects.renderAll?.();
   }
 
-  function removeMod(lIdx: number, sIdx: number, ev?: Pointer) {
+  function removeMod(lIdx: number, sIdx: number, _ev?: Pointer) {
     const l = state.lines[lIdx];
     if (l.status !== 'idle') return;
     const [mId] = l.queue.splice(sIdx, 1);
@@ -376,7 +379,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     effects.renderAll?.();
   }
 
-  function clearLine(lIdx: number, ev?: Pointer) {
+  function clearLine(lIdx: number, _ev?: Pointer) {
     const l = state.lines[lIdx];
     if (l.status !== 'idle') return;
     if (l.base) {
@@ -397,7 +400,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     effects.renderAll?.();
   }
 
-  function fireLine(lIdx: number, ev?: Pointer) {
+  function fireLine(lIdx: number, _ev?: Pointer) {
     const l = state.lines[lIdx];
     if (l.status !== 'idle') return;
     if (state.mode === 'tutorial' && !canFireLineInTut(lIdx)) return;
@@ -425,11 +428,11 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
       if (state.tutStep === 5) {
         // Linha A fica engatilhada e parte junto com a Linha B
         l.status = 'armed';
-        effects.enterTutStep?.(6);
+        enterTutStep(6);
         return;
       }
       l.status = 'running';
-      effects.enterTutStep?.(state.tutStep + 1); // 2→3, 6→7, 9→10
+      enterTutStep(state.tutStep + 1); // 2→3, 6→7, 9→10
       return;
     }
 
@@ -541,15 +544,15 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     // Tutorial: etapas de espera avançam sozinhas
     if (inTut) {
       if (state.tutStep === 3 && l.id === 0) {
-        effects.enterTutStep?.(4);
+        enterTutStep(4);
         return;
       }
       if (state.tutStep === 7 && state.lines.every((x) => x.status === 'ready')) {
-        effects.enterTutStep?.(8);
+        enterTutStep(8);
         return;
       }
       if (state.tutStep === 10 && l.id === 1) {
-        effects.enterTutStep?.(11);
+        enterTutStep(11);
         return;
       }
     }
@@ -573,7 +576,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     }
   }
 
-  function storeLineBatch(lIdx: number, ev?: Pointer) {
+  function storeLineBatch(lIdx: number, _ev?: Pointer) {
     const l = state.lines[lIdx];
     if (l.status !== 'ready' || !l.readyBatch) return;
     if (state.mode === 'tutorial' && !canStoreLineInTut(lIdx)) return;
@@ -591,12 +594,12 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
 
     if (state.mode === 'tutorial' && state.tutStep === 8 && lIdx === 1) {
       state.tutTaskStore = true;
-      effects.tutCheckPivotDone?.();
+      tutCheckPivotDone();
     }
     effects.renderAll?.();
   }
 
-  function trashLineBatch(lIdx: number, ev?: Pointer) {
+  function trashLineBatch(lIdx: number, _ev?: Pointer) {
     if (!canTrashLineInTut()) return;
     const l = state.lines[lIdx];
     if (l.status !== 'ready') return;
@@ -624,16 +627,16 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
 
     if (state.mode === 'tutorial') {
       if (state.tutStep === 4) {
-        effects.enterTutStep?.(5);
+        enterTutStep(5);
         return;
       }
       if (state.tutStep === 11) {
-        effects.enterTutStep?.(12);
+        enterTutStep(12);
         return;
       }
       if (state.tutStep === 8) {
         state.tutTaskDeliver = true;
-        effects.tutCheckPivotDone?.();
+        tutCheckPivotDone();
       }
       effects.renderAll?.();
       return;
@@ -664,7 +667,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
       state.practiceDone++;
       effects.practiceProgress?.(state.practiceDone);
       if (state.practiceDone >= 3) {
-        effects.enterTutStep?.(13);
+        enterTutStep(13);
         return;
       }
       spawnOrder(true);
@@ -717,7 +720,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     effects.renderAll?.();
   }
 
-  function pourBottle(bIdx: number, ev?: Pointer) {
+  function pourBottle(bIdx: number, _ev?: Pointer) {
     if (state.mode === 'tutorial' && state.tutStep !== 9) return;
     const b = state.shelf[bIdx];
     if (!b || b.spoiled) return;
@@ -733,7 +736,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     effects.renderAll?.();
   }
 
-  function trashBottle(bIdx: number, ev?: Pointer) {
+  function trashBottle(bIdx: number, _ev?: Pointer) {
     if (state.mode === 'tutorial') return;
     state.shelf[bIdx] = null;
     if (state.selectedShelfIdx === bIdx) state.selectedShelfIdx = null;
@@ -839,10 +842,123 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     );
   }
 
-  function tutOrder(arch: string, extra: Partial<Order> = {}) {
+  function startTutorial() {
+    resetModules();
+    state.mode = 'tutorial';
+    state.paused = true;
+    state.tutStep = 1;
+    state.tutStealDone = false;
+    state.tutTaskDeliver = false;
+    state.tutTaskStore = false;
+    state.orders = [];
+    state.shelf = [null, null, null, null];
+    state.selectedShelfIdx = null;
+    state.cash = 0;
+    state.turnCash = 0;
+    state.goalHit = false;
+    state.relics = [];
+    state.discovered = {};
+    state.feed = [];
+    state.event = EVENTS[0];
+    state.stats = newStats();
+    state.vesper = { next: 20, offer: null };
+    state.activeLine = 0;
+    resetLines();
+    enterTutStep(1);
+  }
+
+  function enterTutStep(step: number) {
+    state.tutStep = step;
+    state.paused = ![3, 7, 10].includes(step);
+    if (step === 1) {
+      state.orders = [tutOrder('clube')];
+    }
+    if (step === 2) {
+      state.activeLine = 0;
+    }
+    if (step === 5) {
+      tutFreshBench();
+      state.activeLine = 0;
+      state.orders = [
+        tutOrder('bar', { rival: RIVALS[0], rivProg: 18, rivMax: 100, tutSteal: true }),
+        tutOrder('confeitaria'),
+      ];
+    }
+    if (step === 6) {
+      state.activeLine = 1;
+    }
+    if (step === 7) {
+      state.tutStealDone = false;
+      state.lines[0].status = 'running';
+      state.lines[1].status = 'running';
+    }
+    if (step === 8) {
+      state.orders = state.orders.filter((o) => !o.tutSteal);
+      state.tutTaskDeliver = false;
+      state.tutTaskStore = false;
+    }
+    if (step === 9) {
+      tutFreshBench();
+      state.activeLine = 1;
+      state.orders = [tutOrder('expedicao')];
+    }
+    if (step === 13) {
+      state.mode = 'tutorial';
+    }
+    effects.enterTutStep?.(step);
+  }
+  function nextTutorial() {
+    if (state.mode !== 'tutorial') return;
+    if (state.tutStep === 1) enterTutStep(2);
+    else if (state.tutStep === 12) startPractice();
+    else if (state.tutStep === 13) beginRealGame(true);
+  }
+  function tutCheckPivotDone() {
+    if (!state.tutTaskDeliver || !state.tutTaskStore) return;
+    const complete = () => {
+      if (state.mode === 'tutorial' && state.tutStep === 8 && state.tutTaskDeliver && state.tutTaskStore)
+        enterTutStep(9);
+    };
+    if (effects.afterTransfer) effects.afterTransfer(complete);
+    else complete();
+  }
+  function startPractice() {
+    tutFreshBench();
+    state.mode = 'practice';
+    state.paused = false;
+    state.practiceDone = 0;
+    state.activeLine = 0;
+
+    state.orders = [];
+    const slot = state.shelf.findIndex((s) => s === null);
+    if (slot !== -1) {
+      state.shelf[slot] = {
+        id: state.uid++,
+        name: 'Extrato do Mestre',
+        temp: 1,
+        press: 0,
+        conc: 4,
+        instab: 0,
+        tags: [],
+        isRaw: false,
+        spoiled: false,
+        fermStage: 0,
+        fermProg: 19,
+        gasProg: 0,
+      };
+    }
+    spawnOrder(true, 'clandestino');
+    spawnOrder(true, 'clube');
+    spawnOrder(true, 'doca');
+    effects.practiceStarted?.();
+  }
+  function tutOrder(
+    arch: string,
+    extra: Partial<Pick<Order, 'rival' | 'rivProg' | 'rivMax' | 'tutSteal'>> = {},
+  ): Order {
     return {
       id: state.uid++,
-      ...CLIENTS.find((c) => c.arch === arch),
+      ...CLIENTS.find((c) => c.arch === arch)!,
       timeLeft: 999,
       maxTime: 999,
       rival: null,
@@ -985,7 +1101,8 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     return q.batch;
   }
 
-  function getOrderPreview() {
+  function getOrderPreview():
+    { kind: 'plan'; batch: Plan; label: string } | { kind: 'ready'; batch: Bottle; label: string } | null {
     // O que as etiquetas dos pedidos comparam: garrafa selecionada > linha ativa (pronta ou em plano) > outra linha
     const sel = state.selectedShelfIdx;
     if (sel !== null && state.shelf[sel])
@@ -1005,12 +1122,13 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     return null;
   }
 
-  function findDeliverSource(o: Order) {
+  type Source = { kind: 'line' | 'shelf'; idx: number };
+  function findDeliverSource(o: Order): Source | null {
     const sel = state.selectedShelfIdx;
     if (sel !== null && state.shelf[sel] && matchesOrder(state.shelf[sel], o) && state.mode !== 'tutorial') {
       return { kind: 'shelf', idx: sel };
     }
-    let src = null,
+    let src: Source | null = null,
       bestV = 0;
     state.lines.forEach((l, li) => {
       if (l.status === 'ready' && l.readyBatch && matchesOrder(l.readyBatch, o) && canDeliverLineInTut(li)) {
@@ -1104,6 +1222,7 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
   }
 
   function stepGame(dt: number) {
+    if (state.paused || state.mode === 'menu' || (state.mode === 'real' && state.timeLeft <= 0)) return;
     let full = false;
 
     // Recuperação, calor residual e congelamento dos módulos
@@ -1338,6 +1457,9 @@ export function createWorkshop({ random = Math.random, effects = {}, icon = () =
     pickDraft,
     resetLines,
     isFermenting,
+    startTutorial,
+    nextTutorial,
+    startPractice,
     tutOrder,
     tutFreshBench,
     draftPool,

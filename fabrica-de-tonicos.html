@@ -944,6 +944,7 @@
     }
     body:has(.tut-card:not(.hidden)) { padding-bottom: 36vh; }
   }
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -1075,33 +1076,7 @@
 </div>
 
 <!-- MODAL: TELA INICIAL -->
-<div role="dialog" aria-modal="true" class="overlay" id="modal-start">
-  <div class="modal">
-    <div class="modal-title">ENGINE: FÁBRICA DE TÔNICOS</div>
-    <div class="modal-sub">Oficina Valdemar • Porto Vapor, 1928</div>
-    <div class="lore-box">
-      Você herdou o laboratório de tônicos sob pressão do <b>Mestre Valdemar</b> — um conjunto de caldeiras de cobre, válvulas e tubos pneumáticos no coração industrial de Porto Vapor. Agora os contratos da cidade estão em disputa aberta contra três concorrentes implacáveis.<br><br>O senhorio cobra o <b>aluguel</b> ao fim de cada turno: se o faturamento do turno não cobrir, é despejo. Pague os <b>8 aluguéis</b> da temporada e a escritura da oficina é sua.
-    </div>
-    <div class="rivals-intro">
-      <div class="rival-intro-card">
-        <b><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg> Ferro &amp; Vapor</b>
-        <span>Industrialistas das docas e ferrovias. Aceleram quando suas duas linhas estão produzindo ao mesmo tempo.</span>
-      </div>
-      <div class="rival-intro-card">
-        <b><svg class="ic" aria-hidden="true"><use href="#i-snow"/></svg> Gelo Seco Co.</b>
-        <span>Velozes nos gelados, mas desistem se você iniciar um lote que atende o pedido.</span>
-      </div>
-      <div class="rival-intro-card">
-        <b><svg class="ic" aria-hidden="true"><use href="#i-candle"/></svg> Madame Vesper</b>
-        <span>Rainha do mercado clandestino. Faz ofertas baixas pelas garrafas paradas na sua prateleira.</span>
-      </div>
-    </div>
-    <div class="start-record" id="start-record"></div>
-    <div class="start-btns">
-      <button class="btn-lg primary" data-command="startTutorial()">Abrir a Oficina (Tutorial)</button>
-      <button class="btn-lg secondary" data-command="skipTutorialToRealGame()">Pular para o Mercado</button>
-    </div>
-  </div>
+<div class="overlay" id="modal-start">
 </div>
 
 <!-- MODAL: INTERVALO DE OFICINA (DRAFT ROGUELIKE) -->
@@ -1120,84 +1095,27 @@
 </div>
 
 <!-- MODAL: FIM DE EXPEDIENTE (GAME OVER) -->
-<div role="dialog" aria-modal="true" class="overlay hidden" id="modal-gameover">
-  <div class="modal" style="max-width:640px;text-align:center;">
-    <div class="modal-title">DESPEJO</div>
-    <div class="modal-sub" id="go-sub">O faturamento do turno não cobriu o aluguel.</div>
-    <div id="go-summary"></div>
-    <div class="start-btns">
-      <button class="btn-lg primary" data-command="skipTutorialToRealGame()">Nova Partida</button>
-      <button class="btn-lg secondary" data-command="restartToMenu()">Menu Inicial</button>
-    </div>
-  </div>
+<div class="overlay hidden" id="modal-gameover">
 </div>
 
 <!-- MODAL: CADERNO DE REAÇÕES -->
-<div role="dialog" aria-modal="true" class="overlay hidden" id="modal-manual">
-  <div class="modal">
-    <div class="modal-title">CADERNO DE REAÇÕES</div>
-    <div class="modal-sub">Mutações determinísticas descobertas nesta partida</div>
-    <div class="manual-grid" id="manual-grid"></div>
-    <div style="text-align:center;margin-top:18px;">
-      <button class="btn-lg secondary" style="padding:8px 22px;font-size:12px;" data-command="closeModals()">Fechar</button>
-    </div>
-  </div>
+<div class="overlay hidden" id="modal-manual">
 </div>
 
 <!-- MODAL: RELÍQUIAS ATIVAS -->
-<div role="dialog" aria-modal="true" class="overlay hidden" id="modal-relics">
-  <div class="modal" style="max-width:560px;">
-    <div class="modal-title">RELÍQUIAS DA OFICINA</div>
-    <div class="modal-sub">Melhorias permanentes ativas nesta partida</div>
-    <div id="relics-modal-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-    <div style="text-align:center;margin-top:18px;">
-      <button class="btn-lg secondary" style="padding:8px 22px;font-size:12px;" data-command="closeModals()">Fechar</button>
-    </div>
-  </div>
+<div class="overlay hidden" id="modal-relics">
 </div>
 
 <!-- MODAL: VITÓRIA DA TEMPORADA -->
-<div role="dialog" aria-modal="true" class="overlay hidden" id="modal-victory">
-  <div class="modal" style="max-width:660px;text-align:center;">
-    <div class="modal-title">A OFICINA É SUA!</div>
-    <div class="modal-sub">Oito aluguéis pagos em dia: o senhorio entregou a escritura da Oficina Valdemar.</div>
-    <div id="vic-summary"></div>
-    <div class="start-btns">
-      <button class="btn-lg primary" data-command="continueEndless()">Continuar em modo livre</button>
-      <button class="btn-lg secondary" data-command="restartToMenu()">Menu Inicial</button>
-    </div>
-  </div>
+<div class="overlay hidden" id="modal-victory">
 </div>
 
 <!-- MODAL: PAUSA -->
-<div role="dialog" aria-modal="true" class="overlay hidden" id="modal-pause">
-  <div class="modal" style="max-width:520px;text-align:center;">
-    <div class="modal-title">PAUSADO</div>
-    <div class="modal-sub">O relógio, os rivais e a prateleira estão parados.</div>
-    <div class="keys-grid">
-      <span class="kbd">1</span>–<span class="kbd">0</span><span>Acoplar módulo na linha selecionada</span>
-      <span class="kbd">Tab</span><span>Trocar de linha</span>
-      <span class="kbd">Espaço</span><span>Iniciar produção</span>
-      <span class="kbd">E</span><span>Entregar o lote pronto ao melhor pedido</span>
-      <span class="kbd">G</span><span>Guardar o lote pronto na prateleira</span>
-      <span class="kbd">P</span> / <span class="kbd">Esc</span><span>Pausar e continuar</span>
-    </div>
-    <div class="start-btns">
-      <button class="btn-lg primary" data-command="togglePause()">Continuar</button>
-    </div>
-  </div>
+<div class="overlay hidden" id="modal-pause">
 </div>
 
 <!-- MODAL: CONFIRMAR SAÍDA -->
-<div role="dialog" aria-modal="true" class="overlay hidden" id="modal-confirm">
-  <div class="modal" style="max-width:460px;text-align:center;">
-    <div class="modal-title">SAIR DA PARTIDA?</div>
-    <div class="modal-sub">O progresso desta partida será perdido. O recorde fica guardado.</div>
-    <div class="start-btns">
-      <button class="btn-lg primary" data-command="cancelRestart()">Continuar jogando</button>
-      <button class="btn-lg secondary" data-command="restartToMenu()">Sair para o menu</button>
-    </div>
-  </div>
+<div class="overlay hidden" id="modal-confirm">
 </div>
 
 <div class="toast-stack" id="toast-stack"></div>

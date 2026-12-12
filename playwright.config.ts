@@ -4,7 +4,7 @@ export default defineConfig({
   workers: 1,
   timeout: 90000,
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: 'http://127.0.0.1:5174',
     viewport: { width: 1280, height: 800 },
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
@@ -12,8 +12,8 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort',
-    url: 'http://127.0.0.1:5173',
+    command: 'npm run dev -- --mode test --host 127.0.0.1 --port 5174 --strictPort',
+    url: 'http://127.0.0.1:5174',
     reuseExistingServer: !process.env.CI,
   },
 });

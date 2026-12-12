@@ -1,101 +1,96 @@
-import { workshopView } from './scene';
+import { SoundBank } from '../../engine/audio';
+import { bindWidget, unbindWidget } from '../../engine/interface';
+import { Effects } from '../../engine/effects';
+import type { Bottle, Product, Plan } from './simulation';
+import { workshopView, bottleColor } from './scene';
 import { mount } from '../../engine/stage';
 import { elapsedSeconds } from '../../engine/clock';
 import { createWorkshop } from './simulation.ts';
-import { MUTATIONS, MUT_NAMES, EVENTS, RIVALS, SEASON, FERM_T, GAS_T } from './catalog.ts';
-const workshop = workshopView(() => state);
+import { MUTATIONS, MUT_NAMES, RIVALS, SEASON, FERM_T, GAS_T } from './catalog.ts';
+const fx = new Effects();
+const workshop = workshopView(
+  () => state,
+  fx,
+  (i) => lastColors[i],
+);
 /* ============================================================================
    WEB AUDIO API (Sons sintéticos sutis)
    ============================================================================ */
-const SFX = {
-  ctx: null,
-  enabled: true,
-  init() {
-    if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+const SFX = new SoundBank('factory-sound', {
+  click: {
+    wave: 'triangle',
+    notes: [
+      [340, 0],
+      [140, 0.05, true],
+    ],
+    volume: 0.08,
+    duration: 0.055,
   },
-  play(kind) {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    o.connect(g);
-    g.connect(this.ctx.destination);
-
-    if (kind === 'click') {
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(340, t);
-      o.frequency.exponentialRampToValueAtTime(140, t + 0.05);
-      g.gain.setValueAtTime(0.08, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-      o.start(t);
-      o.stop(t + 0.06);
-    } else if (kind === 'tube') {
-      o.type = 'sine';
-      o.frequency.setValueAtTime(220, t);
-      o.frequency.exponentialRampToValueAtTime(520, t + 0.14);
-      g.gain.setValueAtTime(0.08, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-      o.start(t);
-      o.stop(t + 0.17);
-    } else if (kind === 'fire') {
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(110, t);
-      o.frequency.exponentialRampToValueAtTime(240, t + 0.16);
-      g.gain.setValueAtTime(0.07, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-      o.start(t);
-      o.stop(t + 0.19);
-    } else if (kind === 'done') {
-      o.type = 'sine';
-      o.frequency.setValueAtTime(520, t);
-      o.frequency.setValueAtTime(720, t + 0.07);
-      g.gain.setValueAtTime(0.09, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-      o.start(t);
-      o.stop(t + 0.21);
-    } else if (kind === 'cash') {
-      o.type = 'sine';
-      o.frequency.setValueAtTime(840, t);
-      o.frequency.setValueAtTime(1260, t + 0.06);
-      g.gain.setValueAtTime(0.11, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-      o.start(t);
-      o.stop(t + 0.29);
-    } else if (kind === 'rival') {
-      o.type = 'square';
-      o.frequency.setValueAtTime(210, t);
-      o.frequency.setValueAtTime(155, t + 0.09);
-      g.gain.setValueAtTime(0.06, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
-      o.start(t);
-      o.stop(t + 0.2);
-    } else if (kind === 'burst') {
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(170, t);
-      o.frequency.exponentialRampToValueAtTime(42, t + 0.3);
-      g.gain.setValueAtTime(0.13, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-      o.start(t);
-      o.stop(t + 0.33);
-    } else if (kind === 'disc') {
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(440, t);
-      o.frequency.setValueAtTime(660, t + 0.09);
-      o.frequency.setValueAtTime(990, t + 0.18);
-      g.gain.setValueAtTime(0.1, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
-      o.start(t);
-      o.stop(t + 0.39);
-    }
+  tube: {
+    wave: 'sine',
+    notes: [
+      [220, 0],
+      [520, 0.14, true],
+    ],
+    volume: 0.08,
+    duration: 0.16,
   },
-};
-
+  fire: {
+    wave: 'sawtooth',
+    notes: [
+      [110, 0],
+      [240, 0.16, true],
+    ],
+    volume: 0.07,
+    duration: 0.18,
+  },
+  done: {
+    wave: 'sine',
+    notes: [
+      [520, 0],
+      [720, 0.07],
+    ],
+    volume: 0.09,
+    duration: 0.2,
+  },
+  cash: {
+    wave: 'sine',
+    notes: [
+      [840, 0],
+      [1260, 0.06],
+    ],
+    volume: 0.11,
+    duration: 0.28,
+  },
+  rival: {
+    wave: 'square',
+    notes: [
+      [210, 0],
+      [155, 0.09],
+    ],
+    volume: 0.06,
+    duration: 0.19,
+  },
+  burst: {
+    wave: 'sawtooth',
+    notes: [
+      [170, 0],
+      [42, 0.3, true],
+    ],
+    volume: 0.13,
+    duration: 0.32,
+  },
+  disc: {
+    wave: 'triangle',
+    notes: [
+      [440, 0],
+      [660, 0.09],
+      [990, 0.18],
+    ],
+    volume: 0.1,
+    duration: 0.38,
+  },
+});
 /* ============================================================================
    DADOS DO JOGO (v3)
    Escala única de zonas (pedidos, manômetros e etiquetas usam os mesmos nomes):
@@ -104,14 +99,15 @@ const SFX = {
      Concentração:  0..1 Leve | 2..3 Forte | 4..5 Extrato | ≥6 Saturado
      Instabilidade: 0..2 Seguro | 3..5 Arriscado | ≥6 Perigoso
    ============================================================================ */
+type GaugeKey = 'temp' | 'press' | 'conc' | 'instab';
 const GAUGES = [
   { k: 'temp', lbl: 'Temperatura', min: -6, max: 6, sMin: -3, sMax: 3, col: '#ff944d' },
   { k: 'press', lbl: 'Pressão', min: 0, max: 8, sMin: 0, sMax: 5, col: '#5ca9ff' },
   { k: 'conc', lbl: 'Concentração', min: 0, max: 8, sMin: 0, sMax: 5, col: '#b77cff' },
   { k: 'instab', lbl: 'Instabilidade', min: 0, max: 8, sMin: 0, sMax: 5, col: '#e63956' },
-];
+] as const;
 
-const TUT_LABELS = {
+const TUT_LABELS: Record<number, string> = {
   1: 'Etapa 1/8',
   2: 'Etapa 2/8',
   3: 'Etapa 2/8',
@@ -128,7 +124,7 @@ const TUT_LABELS = {
 };
 
 /* Ícones em traço (24×24, stroke = currentColor) */
-const ICONS = {
+const ICONS: Record<string, string> = {
   flame:
     '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4.5.3 1.5 1 2.3 2 2.5C10.5 8.5 11 5.5 12 3z"/>',
   snow: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M10 4.8l2 2 2-2M10 19.2l2-2 2 2"/>',
@@ -185,10 +181,11 @@ const ICONS = {
 };
 
 /* Renderização incremental: elementos persistentes por chave */
-const orderEls = new Map();
-const modEls = new Map();
-const $ = (id) => document.getElementById(id);
-const DYN = (v) => '\u0001' + v + '\u0002'; // valor contínuo: não entra na assinatura do bloco
+const orderEls = new Map<number, HTMLElement>();
+const quotes = new Map<number, Parameters<typeof quoteBatch>[0]>();
+const modEls = new Map<string, HTMLElement>();
+const $ = (id: string) => document.getElementById(id)!;
+const DYN = (v: string | number) => '\u0001' + v + '\u0002'; // valor contínuo: não entra na assinatura do bloco
 
 /* Recorde entre partidas (localStorage quando disponível; senão, só nesta sessão) */
 const REC_KEY = 'fabrica-de-tonicos:recorde';
@@ -196,6 +193,51 @@ const REC_KEY = 'fabrica-de-tonicos:recorde';
 /* ============================================================================
    TUTORIAL UNIFICADO DE 13 PASSOS BLINDADOS ("NOTAS DO MESTRE VALDEMAR")
    ============================================================================ */
+const simulation = createWorkshop({
+  icon: ico,
+  effects: {
+    sound: (kind) => {
+      SFX.play(kind);
+      if (kind === 'fire' || kind === 'burst')
+        fx.at($('pipe-' + state.activeLine), kind === 'fire' ? '#f6ba60' : '#e98de5');
+    },
+    transfer: workshop.transfer,
+    renderAll,
+    renderHUD,
+    renderDraft,
+    renderFast,
+    toast,
+    floatCash,
+    saveRecord,
+    enterTutStep,
+    practiceStarted,
+    afterTransfer: (done) => setTimeout(done, 450),
+    marketOpened() {
+      clearFeedback();
+      clearSpotlights();
+      ['modal-gameover', 'modal-pause', 'modal-confirm', 'modal-victory', 'modal-draft'].forEach((id) =>
+        $(id).classList.add('hidden'),
+      );
+      $('tut-backdrop').classList.add('hidden');
+      $('tut-card').classList.add('hidden');
+      $('practice-banner').classList.add('hidden');
+      SFX.init();
+    },
+    gameOver() {
+      $('modal-gameover').classList.remove('hidden');
+    },
+    victory() {
+      $('modal-victory').classList.remove('hidden');
+      renderHUD();
+    },
+    victoryClosed: () => $('modal-victory').classList.add('hidden'),
+    draftVisible: (visible) => $('modal-draft').classList.toggle('hidden', !visible),
+    practiceProgress: (count) => {
+      $('practice-counter').textContent = `Prática: ${count}/3 pedidos entregues`;
+    },
+  },
+});
+
 const {
   state,
   record,
@@ -208,7 +250,6 @@ const {
   canStoreLineInTut,
   canDeliverLineInTut,
   canTrashLineInTut,
-  spawnOrder,
   checkReqPill,
   matchesOrder,
   calcPrice,
@@ -227,10 +268,7 @@ const {
   pourBottle,
   trashBottle,
   pickDraft,
-  resetLines,
   isFermenting,
-  tutOrder,
-  tutFreshBench,
   draftPool,
   shopCosts,
   buyReroll,
@@ -243,87 +281,25 @@ const {
   newStats,
   sellToVesper,
   deadlineInfo,
+  startTutorial: beginTutorial,
+  nextTutorial: onTutNextClick,
   stepGame,
   continueEndless,
-} = createWorkshop({
-  icon: ico,
-  effects: {
-    sound: (kind) => SFX.play(kind),
-    transfer: workshop.transfer,
-    renderAll,
-    renderHUD,
-    renderDraft,
-    renderFast,
-    toast,
-    floatCash,
-    saveRecord,
-    enterTutStep,
-    tutCheckPivotDone,
-    marketOpened() {
-      clearSpotlights();
-      ['modal-gameover', 'modal-pause', 'modal-confirm', 'modal-victory', 'modal-draft'].forEach((id) =>
-        $(id).classList.add('hidden'),
-      );
-      $('tut-backdrop').classList.add('hidden');
-      $('tut-card').classList.add('hidden');
-      $('practice-banner').classList.add('hidden');
-      SFX.init();
-    },
-    gameOver() {
-      $('go-sub').textContent = `O faturamento do Turno ${state.day} não cobriu o aluguel.`;
-      $('go-summary').innerHTML = turnSummaryHtml(false) + runSummaryHtml();
-      $('modal-gameover').classList.remove('hidden');
-    },
-    victory() {
-      $('vic-summary').innerHTML = turnSummaryHtml(true) + runSummaryHtml();
-      $('modal-victory').classList.remove('hidden');
-      renderHUD();
-    },
-    victoryClosed: () => $('modal-victory').classList.add('hidden'),
-    draftVisible: (visible) => $('modal-draft').classList.toggle('hidden', !visible),
-    practiceProgress: (count) => {
-      $('practice-counter').textContent = `Prática: ${count}/3 pedidos entregues`;
-    },
-  },
-});
+} = simulation;
 
 function startTutorial() {
   $('modal-start').classList.add('hidden');
   SFX.init();
-  resetModules();
-  state.mode = 'tutorial';
-  state.paused = true;
-  state.tutStep = 1;
-  state.tutStealDone = false;
-  state.tutTaskDeliver = false;
-  state.tutTaskStore = false;
-  state.orders = [];
-  state.shelf = [null, null, null, null];
-  state.selectedShelfIdx = null;
-  state.cash = 0;
-  state.turnCash = 0;
-  state.goalHit = false;
-  state.relics = [];
-  state.discovered = {};
-  state.feed = [];
-  state.event = EVENTS[0];
-  state.stats = newStats();
-  state.vesper = { next: 20, offer: null };
-  state.activeLine = 0;
-  resetLines();
-  enterTutStep(1);
+  beginTutorial();
 }
 
-function enterTutStep(step) {
-  state.tutStep = step;
+function enterTutStep(step: number) {
   clearSpotlights();
   $('tut-backdrop').classList.remove('hidden');
   $('tut-checklist').classList.add('hidden');
   const lbl = TUT_LABELS[step];
 
   if (step === 1) {
-    state.paused = true;
-    state.orders = [tutOrder('clube')];
     SFX.play('tube');
     spotEl('panel-orders', 'view');
     showTutCard(
@@ -335,8 +311,6 @@ function enterTutStep(step) {
       true,
     );
   } else if (step === 2) {
-    state.paused = true;
-    state.activeLine = 0;
     spotEl('panel-orders', 'view');
     spotEl('panel-bench', 'act');
     showTutCard(
@@ -348,7 +322,6 @@ function enterTutStep(step) {
       false,
     );
   } else if (step === 3) {
-    state.paused = false;
     spotEl('panel-orders', 'view');
     spotEl('panel-bench', 'view');
     showTutCard(
@@ -360,7 +333,6 @@ function enterTutStep(step) {
       false,
     );
   } else if (step === 4) {
-    state.paused = true;
     spotEl('panel-orders', 'act');
     spotEl('panel-bench', 'act');
     showTutCard(
@@ -372,13 +344,6 @@ function enterTutStep(step) {
       false,
     );
   } else if (step === 5) {
-    state.paused = true;
-    tutFreshBench();
-    state.activeLine = 0;
-    state.orders = [
-      tutOrder('bar', { rival: RIVALS[0], rivProg: 18, rivMax: 100, tutSteal: true }),
-      tutOrder('confeitaria'),
-    ];
     SFX.play('tube');
     spotEl('panel-orders', 'view');
     spotEl('panel-bench', 'act');
@@ -391,8 +356,6 @@ function enterTutStep(step) {
       false,
     );
   } else if (step === 6) {
-    state.paused = true;
-    state.activeLine = 1;
     spotEl('panel-orders', 'view');
     spotEl('panel-bench', 'act');
     showTutCard(
@@ -404,10 +367,6 @@ function enterTutStep(step) {
       false,
     );
   } else if (step === 7) {
-    state.paused = false;
-    state.tutStealDone = false;
-    state.lines[0].status = 'running';
-    state.lines[1].status = 'running';
     spotEl('panel-orders', 'view');
     spotEl('panel-bench', 'view');
     showTutCard(
@@ -419,10 +378,6 @@ function enterTutStep(step) {
       false,
     );
   } else if (step === 8) {
-    state.paused = true;
-    state.orders = state.orders.filter((o) => !o.tutSteal);
-    state.tutTaskDeliver = false;
-    state.tutTaskStore = false;
     spotEl('panel-orders', 'act');
     spotEl('panel-bench', 'act');
     spotEl('panel-shelf', 'view');
@@ -435,10 +390,6 @@ function enterTutStep(step) {
       false,
     );
   } else if (step === 9) {
-    state.paused = true;
-    tutFreshBench();
-    state.activeLine = 1;
-    state.orders = [tutOrder('expedicao')];
     SFX.play('tube');
     spotEl('panel-orders', 'view');
     spotEl('panel-bench', 'act');
@@ -452,7 +403,6 @@ function enterTutStep(step) {
       false,
     );
   } else if (step === 10) {
-    state.paused = false;
     spotEl('panel-orders', 'view');
     spotEl('panel-bench', 'view');
     showTutCard(
@@ -464,7 +414,6 @@ function enterTutStep(step) {
       false,
     );
   } else if (step === 11) {
-    state.paused = true;
     spotEl('panel-orders', 'act');
     spotEl('panel-bench', 'act');
     showTutCard(
@@ -476,7 +425,6 @@ function enterTutStep(step) {
       false,
     );
   } else if (step === 12) {
-    state.paused = true;
     showTutCard(
       '📜 ÚLTIMAS NOTAS',
       '<b>Prateleira Viva:</b> garrafas guardadas continuam reagindo — o gás escapa aos poucos e <b>Extratos</b> não gelados fermentam (<b>Fermentado</b> → <b>Safra Rara</b> → azedo). A <b>Madame Vesper</b> às vezes oferece um trocado por garrafas paradas.<br><br><b>Instabilidade:</b> lote <b>Arriscado</b> sofre desconto em clientes comuns e deixa a purga da linha mais longa. O <b>Éter Acelerador</b> corta o tempo, mas agita o lote.<br><br><b>A ordem importa:</b> alguns módulos reagem ao estado do lote — o Injetor de Gás fica instável em lote Quente.<br><br><b>Atalhos:</b> 1–7 módulos • Tab troca de linha • Espaço inicia • E entrega • G guarda • P pausa.<br><br>Agora pratique: entregue 3 pedidos por conta própria.',
@@ -486,8 +434,6 @@ function enterTutStep(step) {
       true,
     );
   } else if (step === 13) {
-    state.mode = 'tutorial';
-    state.paused = true;
     $('practice-banner').classList.add('hidden');
     showTutCard(
       '🏆 OFICINA PRONTA!',
@@ -502,19 +448,20 @@ function enterTutStep(step) {
   renderAll();
 }
 
-function onTutNextClick() {
-  if (state.tutStep === 1) enterTutStep(2);
-  else if (state.tutStep === 12) startPractice();
-  else if (state.tutStep === 13) beginRealGame(true);
-}
-
-function showTutCard(title, html, stepTxt, btnTxt, posClass, btnEnabled) {
-  const card = document.getElementById('tut-card');
+function showTutCard(
+  title: string,
+  html: string,
+  stepTxt: string,
+  btnTxt: string | null,
+  posClass: string,
+  btnEnabled: boolean,
+) {
+  const card = $('tut-card');
   card.className = `tut-card ${posClass}`;
-  document.getElementById('tut-title').textContent = title.replace(/^[^\p{L}]+/u, '');
-  document.getElementById('tut-text').innerHTML = html;
-  document.getElementById('tut-step-ind').textContent = stepTxt;
-  const btn = document.getElementById('tut-next-btn');
+  $('tut-title').textContent = title.replace(/^[^\p{L}]+/u, '');
+  $('tut-text').innerHTML = html;
+  $('tut-step-ind').textContent = stepTxt;
+  const btn = $('tut-next-btn') as HTMLButtonElement;
   if (btnTxt) {
     btn.style.display = 'inline-block';
     btn.textContent = btnTxt;
@@ -524,7 +471,7 @@ function showTutCard(title, html, stepTxt, btnTxt, posClass, btnEnabled) {
   }
 }
 
-function spotEl(id, mode) {
+function spotEl(id: string, mode: string) {
   const el = document.getElementById(id);
   if (el) {
     el.classList.add(mode === 'act' ? 'tut-spot-act' : 'tut-spot-view');
@@ -541,15 +488,16 @@ function clearSpotlights() {
 
 function skipTutorialToRealGame() {
   clearSpotlights();
-  document.getElementById('modal-start').classList.add('hidden');
-  document.getElementById('modal-gameover').classList.add('hidden');
-  document.getElementById('tut-backdrop').classList.add('hidden');
-  document.getElementById('tut-card').classList.add('hidden');
-  document.getElementById('practice-banner').classList.add('hidden');
+  $('modal-start').classList.add('hidden');
+  $('modal-gameover').classList.add('hidden');
+  $('tut-backdrop').classList.add('hidden');
+  $('tut-card').classList.add('hidden');
+  $('practice-banner').classList.add('hidden');
   beginRealGame();
 }
 
 function restartToMenu() {
+  clearFeedback();
   clearSpotlights();
   [
     'modal-manual',
@@ -565,7 +513,7 @@ function restartToMenu() {
   $('practice-banner').classList.add('hidden');
   state.mode = 'menu';
   state.paused = true;
-  renderRecord();
+
   $('modal-start').classList.remove('hidden');
 }
 
@@ -588,11 +536,14 @@ function renderAll() {
   renderFast();
 }
 
+function updateText(target: HTMLElement, text: string) {
+  if (target.textContent !== text) target.textContent = text;
+}
 function renderFast() {
   const m = Math.floor(state.timeLeft / 60),
     s = Math.floor(state.timeLeft % 60);
   const tEl = $('hud-timer');
-  tEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  updateText(tEl, `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`);
   tEl.classList.toggle('urgent', state.mode === 'real' && state.timeLeft <= 15);
 
   state.lines.forEach((l) => {
@@ -600,10 +551,10 @@ function renderFast() {
       tm = $(`lt-${l.id}`);
     if (l.status === 'running') {
       if (liq) liq.style.width = `${Math.min(100, (l.prog / l.dur) * 100)}%`;
-      if (tm) tm.textContent = `${Math.max(0, l.dur - l.prog).toFixed(1)}s`;
+      if (tm) updateText(tm, `${Math.max(0, l.dur - l.prog).toFixed(1)}s`);
     } else if (l.status === 'draining') {
       if (liq) liq.style.width = `${Math.max(0, (l.drainLeft / l.drainMax) * 100)}%`;
-      if (tm) tm.textContent = `Drenando ${l.drainLeft.toFixed(1)}s`;
+      if (tm) updateText(tm, `Drenando ${l.drainLeft.toFixed(1)}s`);
     }
   });
 
@@ -612,7 +563,7 @@ function renderFast() {
     const sw = $(`mcd-${mod.id}`),
       tx = $(`mcdt-${mod.id}`);
     if (sw) sw.style.width = `${(mod.cdLeft / mod.cdMax) * 100}%`;
-    if (tx) tx.textContent = `Rec. ${mod.cdLeft.toFixed(1)}s`;
+    if (tx) updateText(tx, `Rec. ${mod.cdLeft.toFixed(1)}s`);
   });
 
   state.orders.forEach((o) => {
@@ -621,11 +572,11 @@ function renderFast() {
       q = $(`oq-${o.id}`);
     const dl = deadlineInfo(o);
     if (u) u.style.width = `${dl.frac * 100}%`;
-    if (rs) rs.textContent = dl.txt;
-    const el = orderEls.get(o.id);
-    if (q && el && el.__quote) {
-      const b = quoteBatch(el.__quote);
-      if (b) q.textContent = (el.__quote.kind === 'plan' ? '≈ ₡ ' : '+₡ ') + calcPrice(b, o);
+    if (rs) updateText(rs, dl.txt);
+    const quote = quotes.get(o.id);
+    if (q && quote) {
+      const b = quoteBatch(quote);
+      if (b) updateText(q, (quote.kind === 'plan' ? '≈ ₡ ' : '+₡ ') + calcPrice(b, o));
     }
   });
 
@@ -652,6 +603,12 @@ function renderHUD() {
       ? 'Prática'
       : 'Tutorial';
   $('hud-cash').textContent = `₡ ${state.cash}`;
+  bindWidget($('hud-cash').closest<HTMLElement>('.hud-chip')!, {
+    kind: 'counter',
+    label: 'CAIXA',
+    value: '₡ ' + state.cash,
+    theme: brass,
+  });
   $('hud-turn').textContent = real ? `₡ ${state.turnCash}` : '—';
   $('hud-goal').textContent = real ? `/ ₡ ${state.goal}` : '';
   const hit = real && state.turnCash >= state.goal;
@@ -675,9 +632,10 @@ function renderHUD() {
 }
 
 function renderOrders() {
+  quotes.clear();
   const n = state.orders.length;
   $('orders-count').textContent = `${n} ${n === 1 ? 'pedido' : 'pedidos'}`;
-  const body = $('orders-body');
+  const body = $('orders-body') as HTMLElement & { __empty?: boolean };
 
   if (n === 0) {
     if (body.__empty !== true) {
@@ -712,7 +670,7 @@ function renderOrders() {
   const pv = getOrderPreview();
 
   state.orders.forEach((o) => {
-    const el = orderEls.get(o.id);
+    const el = orderEls.get(o.id)!;
     const src = findDeliverSource(o);
     const planHit = !src && !!pv && pv.kind === 'plan' && matchesOrder(pv.batch, o);
 
@@ -738,20 +696,19 @@ function renderOrders() {
 
     let foot = '',
       click = '';
-    el.__quote = null;
     if (src) {
       click =
         src.kind === 'line'
           ? `deliverLineToOrder(${src.idx}, ${o.id}, event)`
           : `deliverShelfToOrder(${src.idx}, ${o.id}, event)`;
-      el.__quote = src;
+      quotes.set(o.id, src);
       foot = `
         <button class="btn-deliver" data-command="${click}">
           <span>${ico('bottle')} Entregar (${src.kind === 'line' ? state.lines[src.idx].name : 'Prateleira #' + (src.idx + 1)})</span>
-          <span id="oq-${o.id}">${DYN('+₡ ' + calcPrice(quoteBatch(src), o))}</span>
+          <span id="oq-${o.id}">${DYN('+₡ ' + calcPrice(quoteBatch(src)!, o))}</span>
         </button>`;
     } else if (planHit) {
-      el.__quote = { kind: 'plan', batch: pv.batch };
+      quotes.set(o.id, { kind: 'plan', batch: pv.batch });
       foot = `
         <div class="plan-note">
           <span>→ ${pv.label} vai atender</span>
@@ -780,7 +737,7 @@ function renderOrders() {
   });
 }
 
-function zoneName(kind, v) {
+function zoneName(kind: string, v: number) {
   if (kind === 'temp')
     return v <= -4
       ? 'Congelante'
@@ -833,22 +790,10 @@ function renderGauges() {
           : g.col;
     const extreme = val < g.sMin || val > g.sMax;
 
-    // Preenchimento: do zero até o valor (temperatura parte do centro)
-    let from = 0,
-      len = ratio * 100;
-    if (g.k === 'temp') {
-      from = Math.min(50, ratio * 100);
-      len = Math.abs(ratio * 100 - 50);
-    }
-
     setCls($(`g-${g.k}`), `gauge-card ${extreme ? 'extreme' : ''}`);
-    const fill = $(`g-${g.k}-fill`);
-    fill.setAttribute('stroke', col);
-    fill.setAttribute('stroke-dasharray', `${len.toFixed(1)} 200`);
-    fill.setAttribute('stroke-dashoffset', (-from).toFixed(1));
-    fill.style.opacity = len <= 0.05 ? '0' : '1';
-    $(`g-${g.k}-needle`).style.transform = `rotate(${(-110 + ratio * 220).toFixed(1)}deg)`;
-
+    const meter = $('dial-' + g.k);
+    meter.setAttribute('aria-valuenow', String(c));
+    meter.setAttribute('aria-valuetext', val + ' · ' + zoneName(g.k, val));
     const vEl = $(`g-${g.k}-val`),
       zEl = $(`g-${g.k}-zone`);
     vEl.textContent = g.k === 'temp' && val > 0 ? `+${val}` : `${val}`;
@@ -856,22 +801,18 @@ function renderGauges() {
     zEl.textContent = zoneName(g.k, val);
     zEl.style.color = col;
 
-    const isOk = (t) => (t.dir === 'min' ? val >= t.v : val <= t.v);
-    const ticks = T[g.k]
-      .map((t) => {
-        const cc = isOk(t) ? '#4ade80' : '#f5b942';
-        const [x1, y1] = gaugeXY(g, t.v, 41.5),
-          [x2, y2] = gaugeXY(g, t.v, 48);
-        const span = (g.max - g.min) * 0.09 * (t.dir === 'min' ? 1 : -1);
-        const [x3, y3] = gaugeXY(g, t.v + span, 48);
-        return (
-          `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${cc}" stroke-width="2.6" stroke-linecap="round"/>` +
-          `<path d="M ${x2} ${y2} A 48 48 0 0 ${t.dir === 'min' ? 1 : 0} ${x3} ${y3}" fill="none" stroke="${cc}" stroke-width="2" stroke-linecap="round" opacity="0.8"/>`
-        );
-      })
-      .join('');
-    patch($(`g-${g.k}-ticks`), ticks);
-
+    const isOk = (t: GaugeTarget) => (t.dir === 'min' ? val >= t.v : val <= t.v);
+    bindWidget(meter, {
+      kind: 'gauge',
+      fraction: ratio,
+      zero: (0 - g.min) / (g.max - g.min),
+      color: col,
+      targets: T[g.k].map((t) => ({
+        fraction: (t.v - g.min) / (g.max - g.min),
+        minimum: t.dir === 'min',
+        met: isOk(t),
+      })),
+    });
     const chips = T[g.k].map(
       (t) =>
         `<span class="g-target ${isOk(t) ? 'ok' : ''}">${isOk(t) ? '✓ ' : ''}${t.icons.map((i) => ico(i)).join('')} ${zoneName(g.k, t.v)}</span>`,
@@ -895,6 +836,7 @@ function renderGauges() {
   patch($('preview-mut-box'), mutHtml);
 }
 
+const lastColors: string[] = [];
 function renderLines() {
   state.lines.forEach((l, idx) => {
     const el = $(`line-${idx}`);
@@ -902,7 +844,7 @@ function renderLines() {
     const st = l.status;
 
     // O que corre no tubo: lote pronto, plano em produção ou plano em montagem
-    let s = null;
+    let s: (Product & Partial<Pick<Plan, 'dur' | 'muts'>>) | null = null;
     if (st === 'ready' && l.readyBatch) s = l.readyBatch;
     else if ((st === 'running' || st === 'armed') && l.plan) s = l.plan;
     else if (st === 'idle' && (l.queue.length > 0 || l.base)) s = simLine(l);
@@ -934,8 +876,8 @@ function renderLines() {
     // Líquido: cor pela temperatura e concentração, bolhas pela pressão, tremor pela instabilidade
     const liq = $(`pl-${idx}`),
       pipe = $(`pipe-${idx}`);
-    if (s) l.liqColor = liquidColor(s);
-    liq.style.backgroundColor = l.liqColor || 'rgba(201,138,75,0.4)';
+    if (s) lastColors[idx] = liquidColor(s);
+    liq.style.backgroundColor = lastColors[idx] || 'rgba(201,138,75,0.4)';
     setCls(
       liq,
       `pipe-liquid ${st === 'running' ? 'flow' : ''} ${st === 'idle' || st === 'armed' ? 'preview' : ''} ${st === 'draining' ? 'drain' : ''}`,
@@ -1037,7 +979,7 @@ function renderModules() {
   );
 
   state.modules.forEach((m, i) => {
-    const el = modEls.get(m.id);
+    const el = modEls.get(m.id)!;
     const locked = m.lockedBy !== null;
     const onCd = m.cdLeft > 0;
     const frozen = m.frozenLeft > 0;
@@ -1067,12 +1009,12 @@ function renderModules() {
       ? `<span class="mod-badge">Linha ${m.lockedBy === 0 ? 'A' : 'B'}</span>`
       : onCd
         ? `<span class="mod-badge cd" id="mcdt-${m.id}">${DYN(`Rec. ${m.cdLeft.toFixed(1)}s`)}</span>`
-        : `<div class="mod-time">${m.halveTime ? '½ tempo' : m.time + 's'}</div>`;
+        : `<div class="mod-time">${'halveTime' in m && m.halveTime ? '½ tempo' : m.time + 's'}</div>`;
     const key = i < 10 ? `<span class="kbd">${i === 9 ? 0 : i + 1}</span>` : '';
 
     setCls(
       el,
-      `mod-card ${locked || onCd || frozen ? 'locked' : ''} ${tutBlocked ? 'tut-disabled' : ''} ${frozen ? 'frozen' : ''} ${m.adv ? 'adv' : ''}`,
+      `mod-card ${locked || onCd || frozen ? 'locked' : ''} ${tutBlocked ? 'tut-disabled' : ''} ${frozen ? 'frozen' : ''} ${'adv' in m && m.adv ? 'adv' : ''}`,
     );
     patch(
       el,
@@ -1088,16 +1030,8 @@ function renderModules() {
   });
 }
 
-function bottleSVG(b) {
-  let c = '#d49a5a';
-  if (b.spoiled) c = '#5c4b37';
-  else if (b.isRaw) c = '#b77cff';
-  else if (b.tags.includes('Cristalizado')) c = '#4fd1c5';
-  else if (b.tags.includes('Elixir Volátil')) c = '#e63956';
-  else if (b.tags.includes('Caramelizado')) c = '#e67e22';
-  else if (b.tags.includes('Safra Rara')) c = '#f5b942';
-  else if (b.temp <= -2) c = '#5fd4e3';
-
+function bottleSVG(b: Bottle) {
+  const c = bottleColor(b);
   return `<svg width="40" height="58" viewBox="0 0 54 76">
     <rect x="20" y="4" width="14" height="7" rx="2" fill="#a67c52"/>
     <path d="M21 11 L33 11 L33 24 L44 36 C46 39 46 66 42 70 L12 70 C8 66 8 39 10 36 L21 24 Z" fill="rgba(255,255,255,0.07)" stroke="${b.spoiled ? '#78553c' : '#c98a4b'}" stroke-width="2"/>
@@ -1129,9 +1063,11 @@ function renderShelf() {
     if (!b) {
       setCls(el, 'shelf-slot empty');
       patch(el, `Slot #${i + 1}`);
+      bindWidget(el, { kind: 'slot', theme: brass, active: false, label: 'Slot #' + (i + 1) });
       return;
     }
 
+    unbindWidget(el);
     const sel = state.selectedShelfIdx === i;
     const crystal = b.tags.includes('Cristalizado');
     const bid = offer && offer.id === b.id ? offer : null;
@@ -1201,54 +1137,39 @@ function renderShelf() {
    ============================================================================ */
 function toggleAudio() {
   SFX.enabled = !SFX.enabled;
+  syncAudio();
+}
+function syncAudio() {
   const b = $('btn-audio');
   b.innerHTML = ico(SFX.enabled ? 'sound' : 'mute');
   b.classList.toggle('active', SFX.enabled);
+  b.setAttribute('aria-label', 'Som');
+  b.setAttribute('aria-pressed', String(SFX.enabled));
 }
 
 function openManual() {
   if (state.mode === 'real' || state.mode === 'practice') state.paused = true;
-  $('manual-grid').innerHTML = Object.entries(MUTATIONS)
-    .map(([k, d]) => {
-      const ok = !!state.discovered[k];
-      return `<div class="manual-card ${ok ? '' : 'locked'}">
-      <div style="font-weight:700;color:${ok ? 'var(--amber)' : 'var(--text-muted)'};margin-bottom:3px;">${ok ? `${ico(d.ic)} ${d.name}` : 'Reação desconhecida'}</div>
-      <div style="font-size:11.5px;color:var(--brass-hi);margin-bottom:3px;">${ok ? d.cond : 'Pista: ' + d.cond}</div>
-      <div style="color:var(--text-muted);">${ok ? d.desc : 'Produza um lote nessas condições para registrar o efeito.'}</div>
-    </div>`;
-    })
-    .join('');
   $('modal-manual').classList.remove('hidden');
 }
 
 function openRelicsModal() {
   if (state.mode === 'real' || state.mode === 'practice') state.paused = true;
-  const list = $('relics-modal-list');
-  if (state.relics.length === 0) {
-    list.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:13px;padding:18px;">Nenhuma relíquia ativa ainda. Pague o aluguel de um turno para escolher no Intervalo de Oficina.</div>`;
-  } else {
-    list.innerHTML = state.relics
-      .map(
-        (r) => `
-      <div class="manual-card">
-        <div style="font-weight:700;color:var(--amber);margin-bottom:3px;">${ico(r.ic)} ${r.name}</div>
-        <div style="color:var(--text-muted);">${r.desc}</div>
-      </div>
-    `,
-      )
-      .join('');
-  }
   $('modal-relics').classList.remove('hidden');
 }
 
 function closeModals() {
-  document.getElementById('modal-manual').classList.add('hidden');
-  document.getElementById('modal-relics').classList.add('hidden');
+  $('modal-manual').classList.add('hidden');
+  $('modal-relics').classList.add('hidden');
   if (state.mode === 'real' || state.mode === 'practice') state.paused = false;
 }
 
-function toast(msg, cls = '') {
-  const s = document.getElementById('toast-stack');
+function clearFeedback() {
+  $('toast-stack').replaceChildren();
+  fx.timeline.clear();
+}
+
+function toast(msg: string, cls = '') {
+  const s = $('toast-stack');
   const el = document.createElement('div');
   el.className = `toast ${cls}`;
   el.textContent = msg.replace(/^[^\p{L}\p{N}"\[]+/u, '');
@@ -1256,17 +1177,11 @@ function toast(msg, cls = '') {
   setTimeout(() => el.remove(), 2900);
 }
 
-function floatCash(txt, ev) {
-  const el = document.createElement('div');
-  el.className = 'float-cash';
-  el.textContent = txt;
-  el.style.left = `${ev && ev.clientX ? ev.clientX : window.innerWidth / 2}px`;
-  el.style.top = `${ev && ev.clientY ? ev.clientY - 12 : window.innerHeight / 2}px`;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 1000);
+function floatCash(txt: string, ev?: { clientX?: number; clientY?: number }) {
+  fx.burst(ev?.clientX || innerWidth / 2, ev?.clientY || innerHeight / 2, '#f5c25d', txt);
 }
 
-function patch(el, html) {
+function patch(el: HTMLElement & { __sig?: string }, html: string) {
   const sig = html.replace(/\u0001[^\u0002]*\u0002/g, '');
   if (el.__sig === sig) return false;
   el.__sig = sig;
@@ -1274,12 +1189,18 @@ function patch(el, html) {
   return true;
 }
 
-function setCls(el, cls) {
+function setCls(el: HTMLElement, cls: string) {
   const c = cls.replace(/\s+/g, ' ').trim();
   if (el.className !== c) el.className = c;
 }
 
-function reconcile(container, map, items, keyFn, makeEl) {
+function reconcile<T, K>(
+  container: HTMLElement,
+  map: Map<K, HTMLElement>,
+  items: T[],
+  keyFn: (item: T) => K,
+  makeEl: (item: T) => HTMLElement,
+) {
   const seen = new Set();
   items.forEach((it) => {
     const k = keyFn(it);
@@ -1298,7 +1219,7 @@ function reconcile(container, map, items, keyFn, makeEl) {
   }
 }
 
-function riskNote(instab) {
+function riskNote(instab: number) {
   if (instab <= 2) return '';
   const purge = `purga ${instab >= 6 ? '3×' : '2×'}`;
   if (hasRelic('contrabando')) return purge;
@@ -1306,8 +1227,8 @@ function riskNote(instab) {
   return `−${pct}% · ${purge}`;
 }
 
-function batchProps(b) {
-  const p = [];
+function batchProps(b: Product) {
+  const p: { t: string; c: string }[] = [];
   if (b.isRaw || b.spoiled) return p;
   if (b.temp <= -2) p.push({ t: 'Gelado', c: 'prop' });
   else if (b.temp >= 2) p.push({ t: 'Quente', c: 'prop' });
@@ -1319,7 +1240,7 @@ function batchProps(b) {
   return p;
 }
 
-function batchTagsHtml(b) {
+function batchTagsHtml(b: Product) {
   const props = batchProps(b).map((p) => `<span class="tag-b ${p.c}">${p.t}</span>`);
   const tags = b.tags.map(
     (t) =>
@@ -1328,51 +1249,18 @@ function batchTagsHtml(b) {
   return [...props, ...tags].join('');
 }
 
-function startPractice() {
+function practiceStarted() {
+  clearFeedback();
   clearSpotlights();
   $('tut-backdrop').classList.add('hidden');
   $('tut-card').classList.add('hidden');
   $('practice-banner').classList.remove('hidden');
-  tutFreshBench();
-  state.mode = 'practice';
-  state.paused = false;
-  state.practiceDone = 0;
-  state.activeLine = 0;
   $('practice-counter').textContent = 'Prática: 0/3 pedidos entregues';
-  state.orders = [];
-  const slot = state.shelf.findIndex((s) => s === null);
-  if (slot !== -1) {
-    state.shelf[slot] = {
-      id: state.uid++,
-      name: 'Extrato do Mestre',
-      temp: 1,
-      press: 0,
-      conc: 4,
-      instab: 0,
-      tags: [],
-      isRaw: false,
-      spoiled: false,
-      fermStage: 0,
-      fermProg: 19,
-      gasProg: 0,
-    };
-  }
-  spawnOrder(true, 'clandestino');
-  spawnOrder(true, 'clube');
-  spawnOrder(true, 'doca');
   toast(
     '🍾 O Extrato do Mestre está fermentando na prateleira: quando virar [Fermentado], serve ao Salão Clandestino.',
     'disc',
   );
   renderAll();
-}
-
-function tutCheckPivotDone() {
-  if (state.tutTaskDeliver && state.tutTaskStore) {
-    setTimeout(() => {
-      if (state.mode === 'tutorial' && state.tutStep === 8) enterTutStep(9);
-    }, 450);
-  }
 }
 
 function renderTutChecklist() {
@@ -1411,11 +1299,10 @@ function gameTick() {
   const now = Date.now();
   const dt = elapsedSeconds(now - lastTs);
   lastTs = now;
-  if (state.mode === 'menu' || state.paused) return;
   stepGame(dt);
 }
 
-function shopBtn(icon, name, desc, cost, fn, blocked) {
+function shopBtn(icon: string, name: string, desc: string, cost: number | null, fn: string, blocked: string) {
   const cant = !!blocked || cost === null || state.cash < cost;
   return `
     <button class="shop-btn" ${cant ? 'disabled' : ''} data-command="${fn}">
@@ -1461,32 +1348,11 @@ function renderDraft() {
     </div>`;
 }
 
-function gaugeXY(g, val, r) {
-  const c = Math.max(g.min, Math.min(g.max, val));
-  const a = ((-110 + ((c - g.min) / (g.max - g.min)) * 220) * Math.PI) / 180;
-  return [(50 + r * Math.sin(a)).toFixed(2), (50 - r * Math.cos(a)).toFixed(2)];
-}
-
 function initGauges() {
   $('gauges-row').innerHTML = GAUGES.map((g) => {
-    const [x0, y0] = gaugeXY(g, g.min, 36),
-      [x1, y1] = gaugeXY(g, g.max, 36);
-    const arc = `M ${x0} ${y0} A 36 36 0 1 1 ${x1} ${y1}`;
-    // Temperatura: marca do Neutro no topo; o preenchimento parte dela para o frio ou para o quente
-    const zero =
-      g.k === 'temp' ? `<line x1="50" y1="9.5" x2="50" y2="18.5" stroke="#0c0e13" stroke-width="2.2"/>` : '';
     return `
       <div class="gauge-card" id="g-${g.k}">
-        <svg width="92" height="66" viewBox="0 0 100 72">
-          <path d="${arc}" fill="none" stroke="#242a36" stroke-width="8" stroke-linecap="round"/>
-          <path class="gauge-fill" id="g-${g.k}-fill" d="${arc}" pathLength="100" fill="none" stroke="${g.col}" stroke-width="8" stroke-linecap="${g.k === 'temp' ? 'butt' : 'round'}" stroke-dasharray="0 200"/>
-          ${zero}
-          <g id="g-${g.k}-ticks"></g>
-          <g class="gauge-needle" id="g-${g.k}-needle" style="transform:rotate(-110deg)">
-            <line x1="50" y1="50" x2="50" y2="20" stroke="#edf0f5" stroke-width="3" stroke-linecap="round"/>
-          </g>
-          <circle cx="50" cy="50" r="4.5" fill="#e3b278"/>
-        </svg>
+        <div role="meter" id="dial-${g.k}" style="width:92px;height:66px" aria-label="${g.lbl}" aria-valuemin="${g.min}" aria-valuemax="${g.max}"></div>
         <div class="gauge-val" id="g-${g.k}-val">0</div>
         <div class="gauge-lbl">${g.lbl}</div>
         <div class="gauge-zone" id="g-${g.k}-zone"></div>
@@ -1495,9 +1361,10 @@ function initGauges() {
   }).join('');
 }
 
+type GaugeTarget = { v: number; dir: string; icons: string[] };
 function collectTargets() {
-  const T = { temp: [], press: [], conc: [], instab: [] };
-  const add = (k, v, dir, ic) => {
+  const T: Record<GaugeKey, GaugeTarget[]> = { temp: [], press: [], conc: [], instab: [] };
+  const add = (k: GaugeKey, v: number, dir: string, ic: string) => {
     let t = T[k].find((x) => x.v === v && x.dir === dir);
     if (!t) {
       t = { v, dir, icons: [] };
@@ -1521,7 +1388,7 @@ function collectTargets() {
 function initLines() {
   $('lines-grid').innerHTML = state.lines
     .map(
-      (l, idx) => `
+      (_, idx) => `
     <div class="line-box" id="line-${idx}" data-command="selectLine(${idx})">
       <div id="line-${idx}-top"></div>
       <div class="pipe" id="pipe-${idx}">
@@ -1536,7 +1403,7 @@ function initLines() {
     .join('');
 }
 
-function ico(name, cls) {
+function ico(name: string, cls?: string) {
   return `<svg class="ic ${cls || ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 }
 
@@ -1551,7 +1418,7 @@ function injectIcons() {
 
 function loadRecord() {
   try {
-    const r = JSON.parse(localStorage.getItem(REC_KEY));
+    const r = JSON.parse(localStorage.getItem(REC_KEY) ?? 'null');
     if (r && typeof r === 'object') Object.assign(record, r, { muts: Array.isArray(r.muts) ? r.muts : [] });
   } catch (e) {
     /* sem armazenamento: recorde vale só nesta sessão */
@@ -1566,21 +1433,7 @@ function saveRecord() {
   }
 }
 
-function renderRecord() {
-  const el = $('start-record');
-  if (!el) return;
-  if (record.bestDay === 0 && record.bestRevenue === 0 && record.muts.length === 0) {
-    el.innerHTML = `<span>Nenhuma partida registrada ainda.</span>`;
-    return;
-  }
-  el.innerHTML = `
-    <span>${ico('trophy')} Recorde: <b>${record.bestDay}</b> ${record.bestDay === 1 ? 'aluguel pago' : 'aluguéis pagos'}</span>
-    <span>${ico('coin')} Maior faturamento: <b>₡ ${record.bestRevenue}</b></span>
-    <span>${ico('book')} Reações já vistas: <b>${record.muts.length}/5</b></span>
-    ${record.wins > 0 ? `<span>${ico('star')} Temporadas vencidas: <b>${record.wins}</b></span>` : ''}`;
-}
-
-function turnSummaryHtml(paid) {
+function turnSummaryHtml(paid: boolean) {
   const st = state.stats || newStats();
   const diff = Math.abs(state.turnCash - state.goal);
   const lost =
@@ -1598,19 +1451,13 @@ function turnSummaryHtml(paid) {
     ${st.muts.length ? `<div class="sum-note">${ico('bolt')} Reações registradas neste turno: <b>${st.muts.join(', ')}</b></div>` : ''}`;
 }
 
-function runSummaryHtml() {
-  const paidTurns = state.turnCash >= state.goal ? state.day : state.day - 1;
-  return `
-    <div class="sum-note">
-      <b>Aluguéis pagos:</b> ${paidTurns} &nbsp;•&nbsp; <b>Faturamento total:</b> ₡ ${state.totalRevenue} &nbsp;•&nbsp;
-      <b>Reações:</b> ${Object.keys(state.discovered).length}/5 &nbsp;•&nbsp; <b>Relíquias:</b> ${state.relics.length}<br>
-      <b>Recorde:</b> ${record.bestDay} ${record.bestDay === 1 ? 'aluguel pago' : 'aluguéis pagos'} • maior faturamento ₡ ${record.bestRevenue}
-    </div>`;
-}
-
-function onKey(e) {
+function onKey(e: KeyboardEvent) {
   if (e.ctrlKey || e.metaKey || e.altKey || state.mode === 'menu') return;
-  if (e.key === 'Enter' && e.target.matches('[role="button"][data-command]')) {
+  if (
+    e.key === 'Enter' &&
+    e.target instanceof HTMLElement &&
+    e.target.matches('[role="button"][data-command]')
+  ) {
     e.preventDefault();
     e.target.click();
     return;
@@ -1702,21 +1549,22 @@ function togglePause() {
   m.classList.remove('hidden');
 }
 
+let wasPaused = false;
 function askRestart() {
   if (state.mode === 'menu') return;
-  state.wasPaused = state.paused;
+  wasPaused = state.paused;
   state.paused = true;
   $('modal-confirm').classList.remove('hidden');
 }
 
 function cancelRestart() {
   $('modal-confirm').classList.add('hidden');
-  state.paused = !!state.wasPaused;
+  state.paused = !!wasPaused;
 }
 
-function liquidColor(s) {
+function liquidColor(s: Product) {
   if (s.isRaw) return 'rgba(183,124,255,0.9)';
-  const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const mix = (a: number[], b: number[], k: number) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
   const t = Math.max(-5, Math.min(5, s.temp)) / 5;
   let c = t < 0 ? mix([201, 138, 75], [79, 209, 197], -t) : mix([201, 138, 75], [255, 96, 56], t);
   const k = Math.max(0, Math.min(6, s.conc)) / 6;
@@ -1724,13 +1572,26 @@ function liquidColor(s) {
   return `rgba(${c[0]},${c[1]},${c[2]},${(0.55 + 0.4 * k).toFixed(2)})`;
 }
 
+const brass = {
+  panel: '#28231e',
+  card: '#1c1917',
+  line: '#715236',
+  title: '#fff0ca',
+  text: '#e1d2be',
+  accent: '#efb965',
+  primary: '#905022',
+  hover: '#ad692e',
+  scrim: '#100d0bec',
+};
+
 // Inicialização silenciosa
 injectIcons();
+syncAudio();
 loadRecord();
 resetModules();
 initGauges();
 initLines();
-renderRecord();
+
 renderAll();
 document.addEventListener('keydown', onKey);
 // Botão clicado não fica com foco (senão Espaço/Enter o acionariam de novo)
@@ -1739,7 +1600,7 @@ document.addEventListener(
   (event) => {
     if (!event.detail) return;
     const a = document.activeElement;
-    if (a && a.tagName === 'BUTTON') a.blur();
+    if (a instanceof HTMLButtonElement) a.blur();
   },
   true,
 );
@@ -1777,9 +1638,9 @@ const commands = {
   addModule,
 };
 document.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-command]');
+  const button = (event.target as Element).closest<HTMLButtonElement>('[data-command]');
   if (!button || button.disabled) return;
-  const match = /^(\w+)\((.*)\)$/.exec(button.dataset.command);
+  const match = /^(\w+)\((.*)\)$/.exec(button.dataset.command!);
   if (!match || !Object.hasOwn(commands, match[1])) return;
   const args = match[2]
     ? match[2].split(',').map((raw) => {
@@ -1789,6 +1650,158 @@ document.addEventListener('click', (event) => {
         return value.replace(/^['"]|['"]$/g, '');
       })
     : [];
-  commands[match[1]](...args);
+  Reflect.apply(commands[match[1] as keyof typeof commands], undefined, args);
 });
+workshop.dialogs = {
+  theme: brass,
+  read(id) {
+    switch (id) {
+      case 'modal-manual':
+        return {
+          width: 780,
+          eyebrow: 'Oficina Valdemar',
+          title: 'Caderno de Reações',
+          description: 'Mutações descobertas nesta partida e pistas para as próximas.',
+          cards: Object.entries(MUTATIONS).map(([key, d]) =>
+            state.discovered[key]
+              ? { title: d.name, description: d.cond + '\n' + d.desc }
+              : {
+                  title: 'Reação desconhecida',
+                  description:
+                    'Pista · ' + d.cond + '\nProduza um lote nessas condições para registrar o efeito.',
+                },
+          ),
+          actions: [{ id: 'closeManual', label: 'Fechar', action: closeModals }],
+        };
+      case 'modal-relics':
+        return {
+          width: 660,
+          eyebrow: 'Oficina Valdemar',
+          title: 'Relíquias da oficina',
+          description: state.relics.length
+            ? 'Melhorias permanentes ativas nesta partida'
+            : 'Nenhuma relíquia ativa ainda. Pague o aluguel de um turno para escolher no Intervalo de Oficina.',
+          cards: state.relics.map((r) => ({ title: r.name, description: r.desc })),
+          actions: [{ id: 'closeRelics', label: 'Fechar', action: closeModals }],
+        };
+      case 'modal-gameover':
+      case 'modal-victory': {
+        const won = id === 'modal-victory';
+        const stats = state.stats ?? newStats();
+        const lost = RIVALS.map((r) => r.name + ' · ' + stats.lost[r.id]).join('\n');
+        return {
+          width: 790,
+          eyebrow: 'Oficina Valdemar   /   Turno ' + state.day,
+          title: won ? 'A oficina é sua!' : 'Despejo',
+          description: won
+            ? 'Você pagou os aluguéis da temporada e recebeu a escritura da Oficina Valdemar.'
+            : 'O faturamento do turno não cobriu o aluguel.',
+          cards: [
+            {
+              title: 'Fechamento do turno',
+              description: `Faturamento ₡ ${state.turnCash}\nAluguel ₡ ${state.goal}\n${won ? 'Excedente' : 'Faltaram'} ₡ ${Math.abs(state.turnCash - state.goal)}`,
+            },
+            {
+              title: 'Entregas',
+              description:
+                stats.deliveries +
+                ' pedidos · ' +
+                stats.vesper +
+                ' à Vesper\nMelhor venda · ' +
+                (stats.best ? '₡ ' + stats.best.val + ' ' + stats.best.name : '—'),
+            },
+            { title: 'Pedidos perdidos', description: lost + '\nDesistências · ' + stats.expired },
+            {
+              title: 'Partida',
+              description: `Aluguéis pagos · ${won ? state.day : state.day - 1}\nFaturamento total ₡ ${state.totalRevenue}\nRelíquias · ${state.relics.length}`,
+            },
+            {
+              title: 'Reações · ' + Object.keys(state.discovered).length + '/5',
+              description: stats.muts.length
+                ? 'Neste turno · ' + stats.muts.join(', ')
+                : 'Nenhuma descoberta neste turno.',
+            },
+          ],
+          footer:
+            'Recorde · ' + record.bestDay + ' aluguéis pagos   /   Maior faturamento ₡ ' + record.bestRevenue,
+          actions: [
+            won
+              ? { id: 'endless', label: 'Continuar em modo livre', action: continueEndless }
+              : { id: 'newGame', label: 'Nova Partida', action: skipTutorialToRealGame },
+            { id: 'menu', label: 'Menu Inicial', action: restartToMenu },
+          ],
+        };
+      }
+      case 'modal-start':
+        return {
+          width: 780,
+          eyebrow: 'Oficina Valdemar   /   Porto Vapor, 1928',
+          title: 'Fábrica de Tônicos',
+          description:
+            'Você herdou o laboratório do Mestre Valdemar. Combine módulos, prepare tônicos sob pressão e dispute os contratos da cidade. Pague os ' +
+            SEASON +
+            ' aluguéis da temporada para conquistar a escritura. Se faltar faturamento no fim de um turno, é despejo.',
+          cards: [
+            {
+              title: '01   Ferro & Vapor',
+              description: 'Aceleram quando suas duas linhas produzem ao mesmo tempo.',
+            },
+            {
+              title: '02   Gelo Seco Co.',
+              description: 'Velozes nos gelados, desistem se você iniciar um lote que atende ao pedido.',
+            },
+            {
+              title: '03   Madame Vesper',
+              description: 'Faz ofertas baixas por garrafas paradas na prateleira.',
+            },
+          ],
+          footer:
+            record.bestDay || record.bestRevenue || record.muts.length
+              ? 'Recorde · ' +
+                record.bestDay +
+                ' aluguéis pagos   /   Maior faturamento ₡ ' +
+                record.bestRevenue +
+                '   /   Reações ' +
+                record.muts.length +
+                '/5   /   Vitórias ' +
+                record.wins
+              : 'Nenhuma partida registrada ainda.',
+          actions: [
+            { id: 'tutorial', label: 'Abrir a Oficina (Tutorial)', action: startTutorial },
+            { id: 'market', label: 'Pular para o Mercado', action: skipTutorialToRealGame },
+          ],
+        };
+      case 'modal-pause':
+        return {
+          eyebrow: 'Oficina Valdemar',
+          title: 'Pausado',
+          description: 'O relógio, os rivais e a prateleira estão parados.',
+          cards: [
+            {
+              title: 'Montagem',
+              description:
+                '1–0   Acoplar módulo\nTab   Trocar a linha selecionada\nEspaço   Iniciar produção',
+            },
+            {
+              title: 'Lote pronto',
+              description: 'E   Entregar ao melhor pedido\nG   Guardar na prateleira\nP ou Esc   Continuar',
+            },
+          ],
+          actions: [{ id: 'resume', label: 'Continuar', action: togglePause }],
+        };
+      case 'modal-confirm':
+        return {
+          eyebrow: 'Oficina Valdemar',
+          title: 'Sair da partida?',
+          description: 'O progresso desta partida será perdido. O recorde fica guardado.',
+          actions: [
+            { id: 'cancel', label: 'Continuar jogando', action: cancelRestart },
+            { id: 'exit', label: 'Sair para o menu', action: restartToMenu },
+          ],
+        };
+    }
+  },
+};
+workshop.paused = () => state.paused;
+workshop.dispose = () => SFX.dispose();
 mount(workshop, { interval: 100, tick: gameTick });

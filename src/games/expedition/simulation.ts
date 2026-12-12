@@ -6,7 +6,6 @@ const effects = {
   showEnd() {},
   showDraft() {},
   hideModal() {},
-  tutorialRunning: () => true,
 };
 export function bindPresentation(callbacks: Partial<typeof effects>) {
   Object.assign(effects, callbacks);
@@ -73,7 +72,7 @@ const CAT_ICON = ['discovery', 'knowledge', 'artifact', 'bolt'];
 const FC = ['#8fe3b9', '#f59a4a', '#9aa5ff']; // cores reservadas às facções
 const FCLASS = ['mint', 'amber', 'indigo'];
 const IMMUNE = ['Mecânico', 'Ferramenta', 'Artefato', 'Consumível'];
-const SIGIL = {
+const SIGIL: Record<string, { n: string; g: string; fx: [number, string][] }> = {
   sun: {
     g: '☀',
     n: 'Solar',
@@ -92,14 +91,14 @@ const SIGIL = {
     ],
   },
 };
-const TERRAIN = {
+const TERRAIN: Record<string, { n: string; f: string }> = {
   forest: { n: 'Bosque', f: '#3b5a48' },
   plain: { n: 'Planície', f: '#66735a' },
   mountain: { n: 'Montanha', f: '#6d736c' },
   water: { n: 'Rio', f: '#33626e' },
   ruin: { n: 'Ruínas', f: '#7a6e58' },
 };
-const PACK_ICON = {
+const PACK_ICON: Record<string, string> = {
   first: 'discovery',
   tech: 'gear',
   lore: 'knowledge',
@@ -107,7 +106,7 @@ const PACK_ICON = {
   follow: 'fox',
   parallel: 'compass',
 };
-const TREAS_ICON = {
+const TREAS_ICON: Record<string, string> = {
   solo: 'eye',
   hour: 'hourglass',
   right: 'flag',
@@ -476,7 +475,7 @@ const BUCKETS = [
     p: 'parallel',
   },
 ];
-const PASS = {
+const PASS: Record<string, string> = {
   first: 'Primeiras descobertas: +15% valor.',
   tech: 'Missões de Transformação: −10% tempo.',
   lore: 'Conhecimento: +15% valor.',
@@ -506,7 +505,7 @@ const TREAS = [
   { id: 'bridge', n: 'Convergência', d: 'Cada 2 sigilos iguais concede +10% valor às equipes que os usam.' },
   { id: 'surge', n: 'Corrente de descobertas', d: 'Cada vitória sua acelera outras missões em 2s.' },
 ];
-const ICONS = {
+const ICONS: Record<string, string> = {
   scout:
     '<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/>',
   scholar: '<path d="M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 0-4-2-9 0zM12 6v14M6 9l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1"/>',
@@ -555,7 +554,7 @@ const ICONS = {
   check: '<path d="m5 12 5 5 9-10"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/>',
 };
-const FIELD_LORE = {
+const FIELD_LORE: Record<string, string> = {
   scout: 'Lê as marcas da terra como quem lê uma carta. Nunca volta pelo mesmo caminho.',
   scholar: 'Carrega mais perguntas do que livros. Uma inscrição esquecida vale uma noite sem dormir.',
   engineer: 'Onde os outros veem ferrugem, enxerga uma máquina à espera de uma segunda chance.',
@@ -580,7 +579,7 @@ const FIELD_LORE = {
 /* ---------- 3. Motor ---------- */
 type Point = { x: number; y: number };
 export type Tile = ReturnType<typeof createNodes>[number];
-type Unit = (typeof R)[keyof typeof R] & {
+export type Unit = (typeof R)[keyof typeof R] & {
   id: string;
   uid: number;
   job: number | null;
@@ -601,6 +600,12 @@ export type Job = {
   rs: number[];
   ev: ReturnType<typeof evaluate> | { q: number; ok: true };
 };
+export function jobProgress(job: Pick<Job, 'start' | 'end'>, now: number) {
+  return job.end <= job.start
+    ? Number(now >= job.end)
+    : clamp((now - job.start) / (job.end - job.start), 0, 1);
+}
+
 export type Mission = {
   id: number;
   node: number;
@@ -633,14 +638,14 @@ export type Faction = {
   next?: number;
   move?: { id: number; end: number } | null;
 };
-type Claim = {
+export type Claim = {
   id: number;
   node: number;
   title: string;
   from: string;
   options: (({ type: 'points'; c: number } | { type: 'supply' | 'buff' }) & { n: string; d: string })[];
 };
-type Configuration = {
+export type Configuration = {
   seed: number;
   ops: number;
   duration: number;
@@ -793,6 +798,8 @@ function createNodes() {
 function initialState(cfg: Configuration, scripted: boolean) {
   return {
     cfg,
+    survey: {} as Record<string, string>,
+    feedback: '',
     scripted,
     seed: cfg.seed >>> 0,
     initialSeed: cfg.seed,
@@ -864,6 +871,7 @@ function initialState(cfg: Configuration, scripted: boolean) {
 }
 
 function init(cfg: Configuration, scripted = false) {
+  tut = null;
   seq = 0;
   paused = false;
   speed = 1;
@@ -1151,7 +1159,7 @@ function send() {
   if (mine) {
     const team = [...mine.rs.map(unitById).filter((r) => r !== undefined), ...rs],
       ev = evaluate(m, team),
-      p = clamp((G.t - mine.start) / (mine.end - mine.start), 0, 1);
+      p = jobProgress(mine, G.t);
     Object.assign(mine, {
       ev,
       rs: team.map((r) => r.uid),
@@ -1192,7 +1200,7 @@ function send() {
   effects.beep('send');
   ui.chosen = [];
   ui.mission = null;
-  effects.render();
+  refresh();
 }
 
 function recall() {
@@ -1205,7 +1213,7 @@ function recall() {
   G.metrics.recalled++;
   log(`Equipe recolhida de ${m.n}. O local continua aberto.`, '', m.node);
   ui.chosen = [];
-  effects.render();
+  refresh();
 }
 
 function accelerate(n: number, except?: number) {
@@ -1294,7 +1302,7 @@ function resolveClaim(id: number, i: number) {
   if (ui.claim === id) ui.claim = null;
   log('Recompensa: ' + o.n + '.', 'gold');
   effects.beep('win');
-  effects.render();
+  refresh();
 }
 
 function fieldFinds() {
@@ -1462,7 +1470,7 @@ function moveCamp(id: number) {
   if (has('ghost')) G.oldCamp = { id: old, until: G.t + time + 35 };
   Object.assign(ui, { moving: false, mission: null, chosen: [] });
   log(`Acampamento em mudança: ${sec(time)} sem novos envios. Equipes em campo continuam.`, 'gold');
-  effects.render();
+  refresh();
 }
 
 function rivalAct(i: number) {
@@ -1532,7 +1540,7 @@ function expire(m: Mission) {
 
 function step(dt: number) {
   if (!G || G.phase !== 'play' || paused || modalType) return;
-  if (tut && !effects.tutorialRunning()) return;
+  if (tut && tut.i !== 6) return;
   G.t += dt;
   G.ot += dt;
   const free = G.pool.filter((r) => r.status === 'free').length,
@@ -1557,7 +1565,10 @@ function step(dt: number) {
     }
   for (const j of [...G.jobs].sort((a, b) => a.end - b.end))
     if (j.end <= G.t && G.jobs.includes(j)) finish(j);
-  if (G.scripted) return;
+  if (G.scripted) {
+    checkPrologue();
+    return;
+  }
   for (const m of openM()) if (m.expires <= G.t && !m.jobs.length) expire(m);
   if (G.missions.length > 240) G.missions = G.missions.filter((m) => !m.closed);
   if (G.t >= G.nextSpawn) {
@@ -1668,7 +1679,7 @@ function continueOp() {
   });
   draft = null;
   effects.hideModal();
-  effects.render();
+  refresh();
 }
 
 export {
@@ -1736,3 +1747,141 @@ export {
   val,
   visibleM,
 };
+
+export function selectMission(id: number) {
+  const m = mission(id);
+  if (!m || m.closed) return;
+  const mine = m.jobs.find((j) => j.f === 0),
+    room = m.slots - (mine ? mine.rs.length : 0);
+  Object.assign(ui, {
+    mission: id,
+    claim: null,
+    moving: false,
+    chosen: ui.chosen.filter((x) => unitById(x)?.status === 'free').slice(0, room),
+  });
+  refresh();
+}
+export function selectNode(id: number) {
+  if (tut?.i === 0 && id === G.factions[0].camp) {
+    tut.camp = true;
+    refresh();
+    return;
+  }
+  if (ui.moving) return moveCamp(id);
+  const n = node(id),
+    m = visibleM().find((x) => x.node === id);
+  if (m && n.known) return selectMission(m.id);
+  const c = G.claims.find((x) => x.node === id);
+  if (c) {
+    Object.assign(ui, { claim: c.id, mission: null, chosen: [] });
+    refresh();
+  }
+}
+export function toggleUnit(id: number) {
+  const r = unitById(id),
+    m = mission(ui.mission);
+  if (!r) return;
+  const mine = m && m.jobs.find((j) => j.f === 0),
+    room = m ? m.slots - (mine ? mine.rs.length : 0) : 0;
+  const composing = m && !m.closed && !ui.claim && inReach(m, 0, true) && room > 0;
+  if (!composing || r.status !== 'free') {
+    ui.profile = ui.profile === id ? null : id;
+    refresh();
+    return;
+  }
+  if (ui.chosen.includes(id)) ui.chosen = ui.chosen.filter((x) => x !== id);
+  else if (ui.chosen.length < room) ui.chosen.push(id);
+  refresh();
+}
+
+function tutMission(k: number) {
+  const first = k === 1,
+    id = first ? 21 : 13;
+  node(id).known = true;
+  G.mapVer++;
+  const m: Mission = {
+    id: uid(),
+    node: id,
+    n: first ? 'Torre dos Ventos' : 'Farol de Nacre',
+    c: first ? 1 : 3,
+    desc: first
+      ? 'Uma torre de Nacre guarda inscrições em uma câmara elevada. A escada desabou, mas há uma abertura no alto.'
+      : 'Um mecanismo antigo vibra sob o farol. Marcas quase invisíveis indicam como reativá-lo.',
+    o: first
+      ? [
+          { k: 'height', req: 4 },
+          { k: 'ancient', req: 4 },
+        ]
+      : [
+          { k: 'device', req: 4 },
+          { k: 'hidden', req: 4 },
+        ],
+    base: first ? 12 : 13,
+    points: first ? 45 : 65,
+    created: G.t,
+    expires: G.t + 60,
+    jobs: [],
+    boss: false,
+    follow: false,
+    exclusive: null,
+    canFollow: false,
+    reward: first,
+    closed: false,
+    slots: 3,
+    first: true,
+  };
+  G.missions.push(m);
+  return m;
+}
+export function beginPrologue(cfg: Configuration) {
+  init({ ...cfg, ops: 1, duration: 90, seed: 1729 }, true);
+  for (const [id, t] of [
+    [21, 'ruin'],
+    [13, 'ruin'],
+    [15, 'plain'],
+  ] as const)
+    Object.assign(node(id), { terrain: t, campable: true, known: true });
+  G.factions[1].camp = 15;
+  G.mapVer++;
+  G.phase = 'play';
+  setModal(null);
+  setTutorial({ cfg, i: 0, camp: false, m1: null, m2: null });
+}
+
+function checkPrologue() {
+  if (!tut) return;
+  const picked = (key: string) => ui.chosen.some((id) => unitById(id)?.id === key);
+  if (tut.i === 0 && tut.camp) {
+    tut.m1 = tutMission(1);
+    tut.i++;
+  }
+  if (tut.i === 1 && ui.mission === tut.m1?.id) tut.i++;
+  if (tut.i === 2 && picked('climber')) tut.i++;
+  if (tut.i === 3 && picked('scholar')) tut.i++;
+  if (tut.i === 4 && tut.m1?.jobs.some((j) => j.f === 0)) {
+    tut.i++;
+    const m = (tut.m2 = tutMission(2)),
+      j: Job = {
+        id: uid(),
+        m: m.id,
+        f: 1,
+        from: G.factions[1].camp,
+        start: G.t,
+        end: G.t + 26,
+        duration: 26,
+        ev: { q: 1, ok: true },
+        rs: [],
+      };
+    m.jobs.push(j);
+    G.jobs.push(j);
+    log('Âmbar iniciou Farol de Nacre.', 'amber', m.node);
+  }
+  if (tut.i === 5 && tut.m2?.jobs.some((j) => j.f === 0)) tut.i++;
+  if (tut.i === 6 && tut.m1?.closed && tut.m2?.closed) tut.i++;
+  if (tut.i === 7 && !G.claims.length) tut.i++;
+}
+
+function refresh() {
+  checkPrologue();
+  effects.render();
+}

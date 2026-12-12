@@ -1,3 +1,4 @@
+import { jobProgress } from './simulation';
 import {
   AmbientLight,
   BoxGeometry,
@@ -24,6 +25,7 @@ type Atlas = {
   version: number;
   colors: Record<string, { f: string }>;
   time: number;
+  running: boolean;
   operationTime: number;
   herald: { node: number; at: number } | null;
   missions: Mission[];
@@ -139,6 +141,7 @@ export function atlasView(read: () => Atlas | null): Presentation {
     node?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
 
+  let moving = false;
   function updateTeams(data: Atlas) {
     const active = new Set<number>();
     for (const job of data.jobs) {
@@ -152,10 +155,11 @@ export function atlasView(read: () => Atlas | null): Presentation {
         teams.set(job.id, model);
       }
       const model = teams.get(job.id)!;
-      const fraction = Math.min(1, Math.max(0, (data.time - job.start) / job.duration));
+      const fraction = jobProgress(job, data.time);
       model.position.copy(location(origin)).lerp(location(data.nodes[mission.node]), fraction);
       model.position.y = 8;
     }
+    moving = active.size > 0;
     for (const [id, model] of teams)
       if (!active.has(id)) {
         scene.remove(model);
@@ -213,6 +217,13 @@ export function atlasView(read: () => Atlas | null): Presentation {
     slots() {
       const data = read();
       return new Map([[atlas, data ? labels(data) : []]]);
+    },
+    animate() {
+      if (!moving) return false;
+      const data = read();
+      if (!data?.running) return false;
+      updateTeams(data);
+      return moving;
     },
     update() {
       const data = read();

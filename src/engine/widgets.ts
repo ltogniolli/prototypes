@@ -1,7 +1,57 @@
 import { Raycaster, Vector2, Vector3, type Camera, type Object3D } from 'three';
 
 export type Rect = { x: number; y: number; width: number; height: number };
+export type Theme = {
+  panel: string;
+  card: string;
+  line: string;
+  title: string;
+  text: string;
+  accent: string;
+  primary: string;
+  hover: string;
+  scrim: string;
+};
+export function wrap(ctx: CanvasRenderingContext2D, value: string, width: number) {
+  const lines: string[] = [];
+  for (const paragraph of value.split('\n')) {
+    let line = '';
+    for (const word of paragraph.split(/\s+/)) {
+      const next = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(next).width > width) {
+        lines.push(line);
+        line = word;
+      } else line = next;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
 export type Widget =
+  | {
+      kind: 'gauge';
+      fraction: number;
+      zero: number;
+      color: string;
+      targets: { fraction: number; minimum: boolean; met: boolean }[];
+    }
+  | {
+      kind: 'actionCard';
+      title: string;
+      subtitle: string;
+      icon?: CanvasImageSource;
+      attributes: { icon?: CanvasImageSource; value: string }[];
+      note: string;
+      status: string;
+      progress: number;
+      color: string;
+      selected: boolean;
+      dim: boolean;
+      theme: Theme;
+    }
+  | { kind: 'card' | 'tooltip'; title: string; description: string; theme: Theme }
+  | { kind: 'slot'; label: string; active: boolean; theme: Theme }
+  | { kind: 'counter'; label: string; value: string; theme: Theme }
   | {
       kind: 'text';
       value: string;
@@ -20,6 +70,9 @@ export type Widget =
       action: () => void;
       disabled?: boolean;
       selected?: boolean;
+      theme?: Theme;
+      hovered?: boolean;
+      focused?: boolean;
       color?: string;
       font?: string;
     }
@@ -83,6 +136,131 @@ export function paintWidget(
 ) {
   if (r.width <= 0 || r.height <= 0) return;
   switch (widget.kind) {
+    case 'gauge': {
+      ctx.save();
+      ctx.translate(r.x + r.width / 2, r.y + (r.height * 50) / 72);
+      const scale = Math.min(r.width / 100, r.height / 72);
+      ctx.scale(scale, scale);
+      const angle = (p: number) => ((-200 + 220 * Math.max(0, Math.min(1, p))) * Math.PI) / 180;
+      ctx.lineCap = 'round';
+      const arc = (a: number, b: number, radius: number, color: string, width: number) => {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, angle(Math.min(a, b)), angle(Math.max(a, b)));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      };
+      const tick = (value: number, a: number, b: number, color: string, lineWidth: number) => {
+        ctx.save();
+        ctx.rotate(angle(value));
+        ctx.beginPath();
+        ctx.moveTo(a, 0);
+        ctx.lineTo(b, 0);
+        ctx.lineWidth = lineWidth;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+        ctx.restore();
+      };
+      arc(0, 1, 36, '#242a36', 8);
+      if (widget.fraction !== widget.zero) arc(widget.zero, widget.fraction, 36, widget.color, 8);
+      if (widget.zero > 0) tick(widget.zero, 32, 40, '#101215', 2);
+      for (const target of widget.targets) {
+        const c = target.met ? '#4ade80' : '#f5b942';
+        tick(target.fraction, 41, 48, c, 2.6);
+        arc(target.fraction, target.fraction + (target.minimum ? 0.09 : -0.09), 48, c, 2);
+      }
+      tick(widget.fraction, 0, 30, '#edf0f5', 3);
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5, 0, 2 * Math.PI);
+      ctx.fillStyle = '#e3b278';
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    case 'actionCard': {
+      const t = widget.theme;
+      ctx.save();
+      ctx.translate(r.x, r.y);
+      const w = r.width,
+        h = r.height;
+      panel(ctx, { x: 0, y: 0, width: w, height: h }, widget.selected ? t.primary : t.card, 10);
+      ctx.strokeStyle = widget.selected ? t.accent : t.line;
+      ctx.stroke();
+      const opacity = ctx.globalAlpha;
+      if (widget.dim) ctx.globalAlpha *= 0.62;
+      if (widget.icon) ctx.drawImage(widget.icon, 8, 12, 22, 22);
+      ctx.textBaseline = 'top';
+      ctx.font = 'bold 12px system-ui';
+      ctx.fillStyle = t.title;
+      ctx.fillText(widget.title, 35, 9, w - 54);
+      ctx.font = '10px system-ui';
+      ctx.fillStyle = t.text;
+      ctx.fillText(widget.subtitle, 35, 25, w - 42);
+      ctx.textAlign = 'center';
+      widget.attributes.forEach((attr, i) => {
+        const x = 6 + ((w - 12) * (i + 0.5)) / widget.attributes.length;
+        if (attr.icon) ctx.drawImage(attr.icon, x - 6, 43, 12, 12);
+        label(ctx, attr.value, x, 57, 'bold 12px system-ui', t.text);
+      });
+      ctx.textAlign = 'left';
+      ctx.font = '11px system-ui';
+      ctx.fillStyle = t.accent;
+      ctx.fillText(widget.note, 8, 74, w - 16);
+      ctx.globalAlpha = opacity;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = widget.color;
+      ctx.fillText(widget.status, w - 8, h - 19, w * 0.65);
+      paintWidget(
+        ctx,
+        { kind: 'progress', fraction: widget.progress, color: widget.color },
+        {
+          x: 8,
+          y: h - 14,
+          width: Math.max(w * 0.22, w - 24 - ctx.measureText(widget.status).width),
+          height: 5,
+        },
+      );
+      ctx.restore();
+      return;
+    }
+    case 'slot':
+    case 'counter':
+    case 'card':
+    case 'tooltip': {
+      const t = widget.theme;
+      ctx.save();
+      panel(ctx, r, t.card, 8);
+      ctx.strokeStyle = widget.kind === 'slot' && widget.active ? t.accent : t.line;
+      ctx.stroke();
+      ctx.clip();
+      ctx.textBaseline = 'top';
+      ctx.font = 'bold 13px system-ui';
+      ctx.fillStyle = t.accent;
+      if (widget.kind === 'slot' || widget.kind === 'counter') {
+        ctx.textAlign = 'center';
+        if (widget.kind === 'counter') ctx.font = 'bold 10px system-ui';
+        ctx.fillText(
+          widget.label,
+          r.x + r.width / 2,
+          r.y + (widget.kind === 'slot' ? r.height / 2 - 7 : r.height * 0.14),
+          r.width - 8,
+        );
+        if (widget.kind === 'counter') {
+          ctx.font = 'bold ' + Math.min(18, r.height * 0.36) + 'px system-ui';
+          ctx.fillStyle = t.title;
+          ctx.fillText(widget.value, r.x + r.width / 2, r.y + r.height * 0.47, r.width - 8);
+        }
+      } else {
+        ctx.fillText(widget.title, r.x + 12, r.y + 10, r.width - 24);
+        paintWidget(
+          ctx,
+          { kind: 'text', value: widget.description, lineHeight: 18, font: '13px system-ui', color: t.text },
+          { x: r.x + 12, y: r.y + 32, width: r.width - 24, height: r.height - 32 },
+        );
+      }
+      ctx.restore();
+      return;
+    }
     case 'deadline':
       if (widget.plate) panel(ctx, r, widget.plate, r.height / 2);
       ctx.save();
@@ -103,17 +281,8 @@ export function paintWidget(
       const x = r.x + (ctx.textAlign === 'center' ? r.width / 2 : ctx.textAlign === 'right' ? r.width : 0);
       let y = r.y;
       const height = widget.lineHeight ?? 18;
-      for (const paragraph of widget.value.split('\n')) {
-        let line = '';
-        for (const word of paragraph.split(/\s+/)) {
-          const next = line ? line + ' ' + word : word;
-          if (line && ctx.measureText(next).width > r.width) {
-            ctx.fillText(line, x, y);
-            y += height;
-            line = word;
-          } else line = next;
-        }
-        ctx.fillText(line, x, y);
+      for (const line of wrap(ctx, widget.value, r.width)) {
+        ctx.fillText(line, x, y, r.width);
         y += height;
       }
       ctx.restore();
@@ -129,10 +298,23 @@ export function paintWidget(
     case 'button':
       ctx.save();
       if (widget.disabled) ctx.globalAlpha *= 0.5;
-      panel(ctx, r, widget.color ?? (widget.selected ? '#427563' : '#30434a'), 5);
+      const t = widget.theme;
+      panel(
+        ctx,
+        r,
+        widget.color ??
+          (widget.hovered && !widget.disabled ? t?.hover : widget.selected ? t?.primary : t?.card) ??
+          (widget.selected ? '#427563' : '#30434a'),
+        7,
+      );
+      if (t) {
+        ctx.lineWidth = widget.focused ? 2 : 1;
+        ctx.strokeStyle = widget.focused ? t.title : widget.selected ? t.accent : t.line;
+        ctx.stroke();
+      }
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = widget.font ?? '13px system-ui';
+      ctx.font = widget.font ?? 'bold 14px system-ui';
       ctx.fillStyle = '#fff';
       ctx.fillText(widget.label, r.x + r.width / 2, r.y + r.height / 2, Math.max(1, r.width - 8));
       ctx.restore();

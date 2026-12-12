@@ -1,5 +1,5 @@
 import { label, panel, paintWidget } from './widgets';
-import { bounds, type UiItem } from './interface';
+import { boundWidget, bounds, type UiItem } from './interface';
 import { VectorImages } from './svg';
 
 const transparent = (s: string) => !s || s === 'transparent' || s === 'rgba(0, 0, 0, 0)';
@@ -13,6 +13,7 @@ export class Hud {
   private vectors: VectorImages;
   private range = document.createRange();
   private slots: ReadonlyMap<Element, UiItem[]> = new Map();
+  private dialog?: Element;
   private raised = new Set<Element>();
   constructor(invalidate: () => void) {
     this.vectors = new VectorImages(invalidate);
@@ -22,7 +23,9 @@ export class Hud {
     holes: ReadonlySet<Element>,
     scale: number,
     slots: ReadonlyMap<Element, UiItem[]> = new Map(),
+    dialog?: Element,
   ) {
+    this.dialog = dialog;
     this.slots = slots;
     const w = Math.round(innerWidth * scale),
       h = Math.round(innerHeight * scale);
@@ -40,8 +43,25 @@ export class Hud {
     this.element(root, holes);
   }
   private element(el: Element, holes: ReadonlySet<Element>) {
-    if (el.id === 'game-canvas' || el.id === 'engine-input') return;
+    if (el === this.dialog || el.id === 'game-canvas' || el.id === 'engine-input') return;
     if (['STYLE', 'TEMPLATE', 'SCRIPT', 'LINK'].includes(el.tagName)) return;
+    const widget = boundWidget(el);
+    if (widget) {
+      const box = el.getBoundingClientRect();
+      if (!box.width || !box.height || box.top > innerHeight || box.bottom < 0) return;
+      const ctx = this.context;
+      ctx.save();
+      paintWidget(ctx, widget, box);
+      if (el.matches(':focus-visible,:hover,.tut-target')) {
+        ctx.strokeStyle = '#f4d18b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(box.x + 1, box.y + 1, box.width - 2, box.height - 2, 9);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
     const s = getComputedStyle(el),
       box = el.getBoundingClientRect(),
       ctx = this.context;
@@ -132,8 +152,15 @@ export class Hud {
         (n) => !(n instanceof Element && this.raised.has(n)),
       );
       if (el === document.body) nodes.push(...this.raised);
-      const level = (n: Node) => (n instanceof Element ? Number(getComputedStyle(n).zIndex) || 0 : 0);
-      nodes.sort((a, b) => level(a) - level(b));
+      if (nodes.length > 1) {
+        const levels = new Map<Node, number>();
+        for (const item of nodes) {
+          if (!(item instanceof Element)) continue;
+          const z = Number(getComputedStyle(item).zIndex);
+          if (z) levels.set(item, z);
+        }
+        if (levels.size) nodes.sort((a, b) => (levels.get(a) ?? 0) - (levels.get(b) ?? 0));
+      }
       for (const child of nodes) {
         if (
           el instanceof HTMLDetailsElement &&

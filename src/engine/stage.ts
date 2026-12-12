@@ -1,3 +1,7 @@
+import { easeOut } from './animation';
+import type { Effects } from './effects';
+import { DialogLayer, type Sheet } from './dialog';
+import type { Theme } from './widgets';
 import {
   CanvasTexture,
   LinearFilter,
@@ -15,15 +19,20 @@ import { GameInterface, type UiItem } from './interface';
 
 export type Surface = { element: Element; scene: Scene; camera: Camera; viewport?: () => DOMRect };
 export interface Presentation {
+  effects?: Effects;
+  paused?(): boolean;
   widgets?(): readonly UiItem[];
   layout?: HTMLElement;
   modalSelector?: string;
+  dialogs?: { theme: Theme; read: (id: string) => Sheet | undefined };
   slots?(): ReadonlyMap<Element, UiItem[]>;
   surfaces(): Surface[];
   holes?(): ReadonlySet<Element>;
   foreground?(): Surface[];
   paintEffects?(context: CanvasRenderingContext2D, now: number): boolean;
   update?(now: number): void;
+  animate?(now: number): boolean;
+  dispose?(): void;
 }
 export type Driver = { onFrame: (now: number) => void } | { interval: number; tick: () => void };
 export function mount(presentation: Presentation, driver?: Driver) {
@@ -41,12 +50,28 @@ export function mount(presentation: Presentation, driver?: Driver) {
     'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483600';
   document.body.append(canvas);
   renderer.autoClear = false;
+  renderer.info.autoReset = false;
+  const profile = new URLSearchParams(location.search).has('profile');
+  const metrics = {
+    frames: 0,
+    hudPaints: 0,
+    drawCalls: 0,
+    triangles: 0,
+    cpuMs: 0,
+    textures: 0,
+    geometries: 0,
+  };
+  let moving = false;
   let dirty = true,
     frame = 0,
     active = true,
     width = 0,
     height = 0,
     ratio = 0;
+  let uiDirty = true;
+  const invalidateUI = () => {
+    uiDirty = true;
+  };
   const invalidate = () => {
     dirty = true;
   };
@@ -55,9 +80,9 @@ export function mount(presentation: Presentation, driver?: Driver) {
   let timer = startTimer();
   const listeners = new AbortController();
   const hud = new Hud(invalidate);
-  const ui = presentation.widgets ? new GameInterface() : undefined;
-  function hudTexture() {
-    const map = new CanvasTexture(hud.canvas);
+  const ui = presentation.widgets ? new GameInterface(invalidate) : undefined;
+  function hudTexture(canvas = hud.canvas) {
+    const map = new CanvasTexture(canvas);
     map.colorSpace = SRGBColorSpace;
     map.minFilter = LinearFilter;
     map.generateMipmaps = false;
@@ -72,28 +97,117 @@ export function mount(presentation: Presentation, driver?: Driver) {
   const overlay = new Scene();
   const screen = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
   screen.position.z = 1;
-  overlay.add(new Mesh(new PlaneGeometry(2, 2), material));
+  const basePlane = new Mesh(new PlaneGeometry(2, 2), material);
+  basePlane.visible = !!presentation.layout || !!presentation.paintEffects;
+  overlay.add(basePlane);
+  const fx = presentation.effects;
+  const dialogCanvas = document.createElement('canvas');
+  const dialogMaterial = new MeshBasicMaterial({
+    transparent: true,
+    depthTest: false,
+    toneMapped: false,
+    map: hudTexture(dialogCanvas),
+  });
+  const modalPlane = new Mesh(new PlaneGeometry(2, 2), dialogMaterial);
+  modalPlane.renderOrder = 2;
+  modalPlane.visible = false;
+  overlay.add(modalPlane);
+  function paintInterface() {
+    const items = dialog ? [] : (presentation.widgets?.() ?? []);
+    modalPlane.visible = !!sheet || items.length > 0;
+    if (!modalPlane.visible) {
+      ui?.clear();
+      return;
+    }
+    if (dialogCanvas.width !== canvas.width || dialogCanvas.height !== canvas.height) {
+      dialogCanvas.width = canvas.width;
+      dialogCanvas.height = canvas.height;
+      dialogMaterial.map?.dispose();
+      dialogMaterial.map = hudTexture(dialogCanvas);
+    }
+    const ctx = dialogCanvas.getContext('2d')!;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    if (!dialog) ui?.draw(ctx, items);
+    sheet?.paint(ctx);
+    dialogMaterial.map!.needsUpdate = true;
+  }
   const blocked = new Set<HTMLElement>();
   function unblock() {
     for (const el of blocked) el.inert = false;
     blocked.clear();
   }
+  let sheet: DialogLayer | undefined;
+  let focusBeforeDialog: HTMLElement | null = null;
+  let dialogKey = '';
   let dialog: HTMLElement | null = null;
+  let native: { root: HTMLElement; spec: Sheet; theme: Theme } | undefined;
+  function closeDialog() {
+    if (!native) return;
+    native.root.remove();
+    native = undefined;
+    syncDialog();
+    invalidate();
+  }
+  function showDialog(spec: Sheet, theme: Theme) {
+    native?.root.remove();
+    const root = document.createElement('div');
+    root.style.cssText = 'position:fixed;inset:0;z-index:2147483598';
+    document.body.append(root);
+    native = { root, spec, theme };
+    syncDialog();
+    invalidate();
+  }
   function syncDialog() {
-    const root = presentation.layout;
-    if (!root || !presentation.modalSelector) return;
-    const next = root.querySelectorAll<HTMLElement>(presentation.modalSelector);
-    const visible = next.item(next.length - 1);
-    if (visible === dialog) return;
+    const root = presentation.layout ?? document.body;
+    const next = presentation.modalSelector
+      ? root.querySelectorAll<HTMLElement>(presentation.modalSelector)
+      : undefined;
+    const visible = native?.root ?? next?.item(next.length - 1) ?? null;
+    const key = visible?.dataset.screen ?? visible?.id ?? '';
+    if (visible === dialog && key === dialogKey) return;
+    if (
+      visible &&
+      !dialog &&
+      document.activeElement instanceof HTMLElement &&
+      !visible.contains(document.activeElement)
+    ) {
+      focusBeforeDialog = document.activeElement;
+    }
+    fx?.timeline.cancel('dialog');
+    sheet?.dispose();
+    sheet = undefined;
+    dialogKey = key;
     unblock();
     dialog = visible;
-    if (!dialog) return;
-    for (const child of root.children) {
+    if (ui) ui.host.hidden = !!dialog;
+    dialogMaterial.opacity = 1;
+    modalPlane.position.y = 0;
+    if (!dialog) {
+      if (focusBeforeDialog?.isConnected) focusBeforeDialog.focus({ preventScroll: true });
+      focusBeforeDialog = null;
+      return;
+    }
+    for (const child of [...root.children, ...(ui ? [ui.host] : [])]) {
       if (child instanceof HTMLElement && child !== canvas && !child.contains(dialog) && !child.inert) {
         child.inert = true;
         blocked.add(child);
       }
     }
+    const spec = native?.spec ?? presentation.dialogs?.read(key);
+    const theme = native?.theme ?? presentation.dialogs?.theme;
+    if (spec && theme) sheet = new DialogLayer(dialog, spec, theme);
+    if (sheet)
+      fx?.timeline.play('dialog', [
+        {
+          ms: 200,
+          ease: easeOut,
+          apply: (p) => {
+            dialogMaterial.opacity = 0.45 + 0.55 * p;
+            modalPlane.position.y = (p - 1) * 0.025;
+          },
+        },
+      ]);
     if (!dialog.contains(document.activeElement)) {
       dialog
         .querySelector<HTMLElement>('button:not(:disabled),[tabindex="0"]')
@@ -102,12 +216,22 @@ export function mount(presentation: Presentation, driver?: Driver) {
   }
   syncDialog();
   const mutations = new MutationObserver((records) => {
-    if (records.some((r) => r.target !== canvas)) {
+    if (
+      records.some(
+        (r) => r.target !== canvas && !(r.target instanceof Element && r.target.closest('#engine-input')),
+      )
+    ) {
       syncDialog();
       invalidate();
     }
   });
-  mutations.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  if (presentation.layout)
+    mutations.observe(presentation.layout, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
   for (const event of [
     'input',
     'change',
@@ -118,13 +242,22 @@ export function mount(presentation: Presentation, driver?: Driver) {
     'pointerout',
     'resize',
   ])
-    window.addEventListener(event, invalidate, { capture: true, signal: listeners.signal });
+    window.addEventListener(
+      event,
+      (e) => {
+        const target = e.target;
+        if (target instanceof Element && target.closest('#engine-input,[data-engine-dialog]')) invalidateUI();
+        else invalidate();
+      },
+      { capture: true, signal: listeners.signal },
+    );
   document.fonts.ready.then(invalidate);
+  let previous = performance.now();
   function draw(now: number) {
     if (!active) return;
     frame = requestAnimationFrame(draw);
     if (driver && 'onFrame' in driver) driver.onFrame(now);
-    if (!presentation.layout) dirty = true;
+
     const dpr = Math.min(devicePixelRatio, 2);
     if (width !== innerWidth || height !== innerHeight || ratio !== dpr) {
       width = innerWidth;
@@ -134,9 +267,17 @@ export function mount(presentation: Presentation, driver?: Driver) {
       renderer.setSize(width, height, false);
       dirty = true;
     }
-    if (!dirty) return;
+    const delta = Math.min(100, Math.max(0, now - previous));
+    previous = now;
+    const paused = presentation.paused?.() ?? false;
+    if (!dirty && !uiDirty && !moving && !fx?.timeline.canAdvance(paused)) return;
+    const animating = fx?.timeline.advance(delta, paused, fx.reduced) ?? false;
+    const start = performance.now();
+    renderer.info.reset();
+    const repaint = dirty;
     dirty = false;
-    presentation.update?.(now);
+    if (repaint) presentation.update?.(now);
+    moving = (presentation.animate?.(now) ?? false) || animating;
     const surfaces = presentation.surfaces();
     renderer.setScissorTest(false);
     renderer.setClearColor(0x142027, 1);
@@ -150,27 +291,54 @@ export function mount(presentation: Presentation, driver?: Driver) {
       renderer.clearDepth();
       renderer.render(scene, camera);
     }
-    const previousWidth = hud.canvas.width,
-      previousHeight = hud.canvas.height;
-    hud.paint(
-      presentation.layout,
-      presentation.holes?.() ?? new Set(surfaces.map((s) => s.element)),
-      dpr,
-      presentation.slots?.(),
-    );
-    if (previousWidth !== hud.canvas.width || previousHeight !== hud.canvas.height) {
-      material.map!.dispose();
-      material.map = hudTexture();
+    if (repaint && basePlane.visible) {
+      metrics.hudPaints++;
+      const previousWidth = hud.canvas.width,
+        previousHeight = hud.canvas.height;
+      hud.paint(
+        presentation.layout,
+        presentation.holes?.() ?? new Set(surfaces.map((s) => s.element)),
+        dpr,
+        presentation.slots?.(),
+        sheet?.root,
+      );
+      if (previousWidth !== hud.canvas.width || previousHeight !== hud.canvas.height) {
+        material.map!.dispose();
+        material.map = hudTexture();
+      }
+      if (presentation.paintEffects?.(hud.context, now)) dirty = true;
+
+      material.map!.needsUpdate = true;
     }
-    if (presentation.paintEffects?.(hud.context, now)) dirty = true;
-    if (ui) ui.draw(hud.context, dialog ? [] : presentation.widgets!());
-    material.map!.needsUpdate = true;
+    if (repaint || uiDirty || (!sheet && ui)) {
+      uiDirty = false;
+      paintInterface();
+    }
     renderer.setViewport(0, 0, width, height);
     renderer.setScissorTest(false);
     renderer.render(overlay, screen);
     for (const layer of presentation.foreground?.() ?? []) {
       renderer.clearDepth();
       renderer.render(layer.scene, layer.camera);
+    }
+    if (fx && fx.scene.children.length && !dialog) {
+      fx.resize();
+      renderer.render(fx.scene, fx.camera);
+    }
+    metrics.frames++;
+    metrics.cpuMs = performance.now() - start;
+    metrics.drawCalls = renderer.info.render.calls;
+    metrics.triangles = renderer.info.render.triangles;
+    metrics.textures = renderer.info.memory.textures;
+    metrics.geometries = renderer.info.memory.geometries;
+    canvas.dataset.frames = String(metrics.frames);
+    canvas.dataset.hudPaints = String(metrics.hudPaints);
+    if (profile) {
+      canvas.dataset.drawCalls = String(metrics.drawCalls);
+      canvas.dataset.cpuMs = metrics.cpuMs.toFixed(2);
+      canvas.dataset.triangles = String(metrics.triangles);
+      canvas.dataset.textures = String(metrics.textures);
+      canvas.dataset.geometries = String(metrics.geometries);
     }
   }
   let warning: HTMLDialogElement | undefined;
@@ -206,6 +374,8 @@ export function mount(presentation: Presentation, driver?: Driver) {
     listeners.abort();
     mutations.disconnect();
     unblock();
+    sheet?.dispose();
+    native?.root.remove();
     ui?.dispose();
     warning?.remove();
     const resources = new Set<{ dispose: () => void }>();
@@ -223,6 +393,10 @@ export function mount(presentation: Presentation, driver?: Driver) {
     for (const item of resources) item.dispose();
     material.map!.dispose();
     material.dispose();
+    fx?.dispose();
+    dialogMaterial.map?.dispose();
+    dialogMaterial.dispose();
+    presentation.dispose?.();
     renderer.dispose();
     canvas.remove();
   }
@@ -234,7 +408,7 @@ export function mount(presentation: Presentation, driver?: Driver) {
     { signal: listeners.signal },
   );
   frame = requestAnimationFrame(draw);
-  return { invalidate, dispose };
+  return { invalidate, invalidateUI, showDialog, closeDialog, dispose, metrics };
 }
 function recovery(message: string) {
   const dialog = document.createElement('dialog');

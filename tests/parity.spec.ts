@@ -23,7 +23,9 @@ async function fixture(page: Page, game: Game, original: boolean) {
   const hooks =
     game === 'expedition'
       ? 'window.probe={ state:()=>G, tick:(dt)=>{step(dt);render()}, tutorial:()=>tut?.i, choice:()=>ui, draft:()=>draft };'
-      : 'window.probe={ state:()=>state, tick:(dt)=>{if(!state.paused)stepGame(dt)}, practice:startPractice };';
+      : 'window.probe={ state:()=>state, tick:(dt)=>{if(!state.paused)stepGame(dt)}, practice:' +
+        (original ? 'startPractice' : 'simulation.startPractice,colors:lastColors') +
+        ' };';
   if (original) {
     const html = execFileSync('git', ['show', reference + ':' + pageName(game) + '.html'], {
       encoding: 'utf8',
@@ -32,7 +34,7 @@ async function fixture(page: Page, game: Game, original: boolean) {
       r.fulfill({ contentType: 'text/html', body: html.replace('</script>', hooks + '</script>') }),
     );
   } else {
-    await page.route('**/games/' + game + '/game.js*', async (r) => {
+    await page.route('**/games/' + game + '/game.ts*', async (r) => {
       const response = await r.fetch();
       await r.fulfill({ response, body: (await response.text()) + '\n' + hooks });
     });
@@ -86,7 +88,11 @@ async function factory(page: Page) {
       await page.evaluate(() => {
         for (let i = 0; i < 81; i++) window.probe.tick(0.1);
         const { orders, shelf, modules, lines, stats, turnCash, mode } = window.probe.state();
-        return { orders, shelf, modules, lines, stats, turnCash, mode };
+        // The port keeps the same colors outside the simulation.
+        const snapshot = lines.map((line: unknown, i: number) =>
+          window.probe.colors?.[i] ? { ...(line as object), liqColor: window.probe.colors[i] } : line,
+        );
+        return { orders, shelf, modules, lines: snapshot, stats, turnCash, mode };
       }),
     );
   }
@@ -108,8 +114,10 @@ for (const game of ['expedition', 'factory'] as const) {
     }
     expect(runs[1]).toEqual(runs[0]);
     if (game === 'expedition') {
-      expect(runs[1].at(-1).phase).toBe('checkpoint');
-      expect(runs[1].at(-1).metrics.sent).toBeGreaterThan(0);
+      const last = runs[1].at(-1);
+      if (!last || !('phase' in last)) throw new Error('Faltou o estado final do Expedition');
+      expect(last.phase).toBe('checkpoint');
+      expect(last.metrics.sent).toBeGreaterThan(0);
     }
   });
 }
@@ -189,6 +197,7 @@ test('Fábrica: tutorial por ponteiro, entrega e fim do turno real', async ({ pa
   expect(await page.evaluate(() => window.probe.state().shelf[0].id)).toBe(id);
   await page.locator('#orders-body .btn-deliver').click();
   await page.clock.fastForward(500);
+  expect(await page.evaluate(() => window.probe.state().tutStep)).toBe(9);
   await page.locator('#slot-0 .pour').click();
   expect(await page.evaluate(() => window.probe.state().lines[1].base.id)).toBe(id);
   await page.keyboard.press('2');
@@ -199,7 +208,9 @@ test('Fábrica: tutorial por ponteiro, entrega e fim do turno real', async ({ pa
   await page.keyboard.press('e');
   expect(await page.evaluate(() => window.probe.state().tutStep)).toBe(12);
   await page.locator('#tut-next-btn').click();
+  expect(await page.locator('#toast-stack').textContent()).toContain('Extrato do Mestre');
   await page.locator('#practice-banner button').click();
+  expect(await page.locator('#toast-stack').textContent()).toBe('');
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => window.probe.state().mode)).toBe('real');
   await page.evaluate(() => {
@@ -213,6 +224,25 @@ test('Fábrica: tutorial por ponteiro, entrega e fim do turno real', async ({ pa
   await page.evaluate(() => {
     for (let i = 0; i < 901; i++) window.probe.tick(0.1);
   });
-  await expect(page.locator('#modal-gameover')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Despejo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Nova Partida' }).click();
+  expect(await page.evaluate(() => window.probe.state().timeLeft)).toBe(90);
   expect(errors).toEqual([]);
+});
+
+test('Expedition pausado deixa o HUD e o mapa em repouso', async ({ page }) => {
+  await fixture(page, 'expedition', false);
+  await click(page, '[data-act=start]');
+  await click(page, '[data-act=begin]');
+  await page.keyboard.press('p');
+  await page.clock.runFor(500);
+  await page.waitForTimeout(400);
+  await page.clock.runFor(80);
+  await expect(page.locator('#notice')).toContainText('Pausado');
+  const frames = () =>
+    page.evaluate(() => Number(document.querySelector('#game-canvas')?.getAttribute('data-frames')));
+  const start = await frames();
+  expect(start).toBeGreaterThan(0);
+  await page.clock.runFor(1500);
+  expect(await frames()).toBe(start);
 });

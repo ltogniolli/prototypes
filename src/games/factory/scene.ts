@@ -1,3 +1,5 @@
+import { smooth } from '../../engine/animation';
+import type { Effects } from '../../engine/effects';
 import {
   AmbientLight,
   BoxGeometry,
@@ -15,12 +17,26 @@ import type { UiItem } from '../../engine/interface';
 import type { Presentation } from '../../engine/stage';
 
 import type { Bottle } from './simulation';
-type Line = { id: number; readyBatch: Bottle | null };
+import type { Line } from './simulation';
+export function bottleColor(b: Bottle) {
+  let c = '#d49a5a';
+  if (b.spoiled) c = '#5c4b37';
+  else if (b.isRaw) c = '#b77cff';
+  else if (b.tags.includes('Cristalizado')) c = '#4fd1c5';
+  else if (b.tags.includes('Elixir Volátil')) c = '#e63956';
+  else if (b.tags.includes('Caramelizado')) c = '#e67e22';
+  else if (b.tags.includes('Safra Rara')) c = '#f5b942';
+  else if (b.temp <= -2) c = '#5fd4e3';
+
+  return c;
+}
 type Workshop = { lines: Line[]; shelf: (Bottle | null)[] };
-type Transfer = { id: number; from: DOMRect; start: number };
+type Transfer = { from: DOMRect; target?: DOMRect; progress: number };
 
 export function workshopView(
   read: () => Workshop,
+  fx: Effects,
+  colorOf: (index: number) => string | undefined,
 ): Presentation & { transfer(line: number, slot: number): void } {
   const scene = new Scene(),
     foreground = new Scene();
@@ -44,7 +60,18 @@ export function workshopView(
   const objects = new Map<string, Group>();
   const holes = new Set<Element>();
   const used = new Set<string>();
-  let motion: Transfer | undefined;
+  const transfers = new Map<number, Transfer>();
+  const motionKey = (id: number) => 'transfer-' + id;
+  function slide(id: number, motion: Transfer) {
+    const model = objects.get('batch-' + id);
+    if (!model || !motion.target) return;
+    const p = motion.progress,
+      origin = motion.from;
+    position(model, motion.target);
+    model.position.x += (origin.x + origin.width / 2 - model.position.x) * (1 - p);
+    model.position.y +=
+      (innerHeight - origin.y - origin.height / 2 - model.position.y) * (1 - p) + 38 * Math.sin(Math.PI * p);
+  }
   function entity(key: string, build: () => Group) {
     let model = objects.get(key);
     if (!model) {
@@ -76,31 +103,21 @@ export function workshopView(
     const model = bottleModel(batch),
       rect = el.getBoundingClientRect();
     const body = model.children[0] as Mesh;
-    const fill = el.querySelector('path:last-child')?.getAttribute('fill');
-    body.material = partMaterial(fill && fill.startsWith('#') ? fill : batch.isRaw ? '#b77cff' : '#d49a5a');
+    body.material = partMaterial(bottleColor(batch));
     position(model, rect);
     holes.add(el);
-    if (model.parent === foreground && motion?.id !== batch.id) scene.add(model);
-    if (motion?.id === batch.id) {
-      const p = Math.min(1, (performance.now() - motion.start) / 440);
-      if (p >= 1 || document.querySelector('.overlay:not(.hidden)')) {
-        scene.add(model);
-        motion = undefined;
-      } else {
-        foreground.add(model);
-        const origin = motion.from;
-        model.position.x += (origin.x + origin.width / 2 - model.position.x) * (1 - p);
-        model.position.y +=
-          (innerHeight - origin.y - origin.height / 2 - model.position.y) * (1 - p) +
-          38 * Math.sin(Math.PI * p);
-      }
+    const transfer = transfers.get(batch.id);
+    if (transfer) {
+      transfer.target = rect;
+      foreground.add(model);
+      slide(batch.id, transfer);
     }
   }
   function partMaterial(color: string) {
     if (!materials.has(color)) materials.set(color, new MeshLambertMaterial({ color }));
     return materials.get(color)!;
   }
-  function lineModel(el: HTMLElement) {
+  function lineModel(el: HTMLElement, line: Line) {
     const id = el.parentElement!.id;
     const group = entity(id, () => {
       const model = new Group();
@@ -114,13 +131,22 @@ export function workshopView(
     });
     position(group, el.getBoundingClientRect());
     holes.add(el);
-    const source = el.firstElementChild as HTMLElement;
-    const amount = Math.max(0.001, Math.min(1, parseFloat(source.style.width || '0') / 100));
+    const progress =
+      line.status === 'running'
+        ? line.prog / line.dur
+        : line.status === 'draining'
+          ? line.drainLeft / line.drainMax
+          : line.status === 'ready'
+            ? 1
+            : Math.max(line.base ? 0.14 : 0, line.queue.length / 4);
+    const amount = Math.max(0.001, Math.min(1, progress));
     const fill = group.children[1] as Mesh;
     fill.scale.x = amount;
     fill.position.x = (amount - 1) / 2;
-    const rgb = getComputedStyle(source).backgroundColor.match(/[\d.]+/g);
-    if (rgb) fill.material = partMaterial(new Color('rgb(' + rgb.slice(0, 3).join(',') + ')').getStyle());
+    const rgb = colorOf(line.id)?.match(/[0-9.]+/g);
+    fill.material = partMaterial(
+      rgb ? new Color('rgb(' + rgb.slice(0, 3).join(',') + ')').getStyle() : '#c98a4b',
+    );
   }
   function moduleModel(el: HTMLElement) {
     const group = entity(el.closest('.mod-card')!.id, () => {
@@ -175,16 +201,44 @@ export function workshopView(
     transfer(line, slot) {
       const source = document.getElementById('pipe-' + line);
       const batch = read().shelf[slot];
-      if (source && batch)
-        motion = { id: batch.id, from: source.getBoundingClientRect(), start: performance.now() };
+      if (!source || !batch || fx.reduced) return;
+      const id = batch.id;
+      fx.timeline.cancel(motionKey(id));
+      const motion: Transfer = { from: source.getBoundingClientRect(), progress: 0 };
+      transfers.set(id, motion);
+      fx.timeline.play(
+        motionKey(id),
+        [
+          {
+            ms: 440,
+            ease: smooth,
+            apply: (p) => {
+              motion.progress = p;
+              slide(id, motion);
+            },
+          },
+        ],
+        'ui',
+        () => {
+          transfers.delete(id);
+          const model = objects.get('batch-' + id);
+          if (model) scene.add(model);
+        },
+      );
     },
+    effects: fx,
     update() {
       used.clear();
       holes.clear();
       camera.right = innerWidth;
       camera.top = innerHeight;
       camera.updateProjectionMatrix();
-      for (const el of document.querySelectorAll<HTMLElement>('.pipe-tube')) lineModel(el);
+      if (document.querySelector('.overlay:not(.hidden)'))
+        for (const id of transfers.keys()) fx.timeline.cancel(motionKey(id));
+      for (const line of read().lines) {
+        const el = document.querySelector<HTMLElement>('#pipe-' + line.id + ' .pipe-tube');
+        if (el) lineModel(el, line);
+      }
       for (const el of document.querySelectorAll<HTMLElement>('.mod-name > svg')) moduleModel(el);
       const state = read();
       for (const line of state.lines) {
@@ -200,13 +254,13 @@ export function workshopView(
           obj.removeFromParent();
           objects.delete(key);
         }
-      if (motion && !objects.has('batch-' + motion.id)) motion = undefined;
+      for (const id of transfers.keys()) if (!objects.has('batch-' + id)) fx.timeline.cancel(motionKey(id));
     },
     holes: () => holes,
     surfaces: () => [
       { element: document.body, scene, camera, viewport: () => new DOMRect(0, 0, innerWidth, innerHeight) },
     ],
-    paintEffects: () => !!motion,
-    foreground: () => (motion ? [{ element: document.body, scene: foreground, camera }] : []),
+
+    foreground: () => (transfers.size ? [{ element: document.body, scene: foreground, camera }] : []),
   };
 }
