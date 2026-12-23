@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-static>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>War Profiteers</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./main.js"></script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div id="floats"></div>
+
+<div id="hud" hidden>
+  <header id="top">
+    <div id="ranks"></div>
+    <div id="clock">10:00</div>
+    <div id="shock" hidden></div>
+  </header>
+  <aside id="left"><h2>Suppliers</h2><div id="rivals"></div></aside>
+  <aside id="right">
+    <h2>The Exchange</h2><div id="exchange"></div>
+    <h2>Army <span id="army"></span></h2>
+    <div id="war">
+      <div id="target">Click a province on the map.</div>
+      <div id="kit"></div>
+      <button id="march"><b>March</b><span id="marchCost"></span><kbd>F</kbd></button><button id="disband" title="Frees a place in your army. The province stays yours, unguarded." hidden>Disband a regiment here</button>
+    </div>
+  </aside>
+  <div id="feed"></div>
+  <form id="chat"><input id="chatIn" maxlength="120" placeholder="Enter to negotiate" autocomplete="off" aria-label="Chat message"></form>
+  <div id="toast" role="status"></div>
+  <footer id="factory">
+    <div id="advice" role="status"></div>
+    <div id="floor">
+      <section id="mine"></section>
+      <section id="line"></section>
+      <section id="store"></section>
+    </div>
+  </footer>
+  <div id="tools"><button id="help" title="Controls (H)">?</button><button id="mute" title="Sound (M)">♪</button></div>
+</div>
+
+<main id="menu">
+  <div class="card" id="title">
+    <h1>War Profiteers</h1>
+    <p>Buy from your enemies. Arm yourself. Be the richest when the guns stop.</p>
+    <label>Your name <input id="name" maxlength="16" autocomplete="off" spellcheck="false"></label>
+    <button id="solo" class="big">Play against bots</button>
+    <div class="row" id="rooms"><button id="create">Create a room</button><span>or</span><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="join">Join</button></div>
+    <p id="err" role="alert"></p>
+  </div>
+  <div class="card" id="lobby" hidden>
+    <h1>Room <span id="roomCode"></span></h1>
+    <p id="invite"></p>
+    <div id="seats"></div>
+    <div class="row"><button id="copy">Copy invite link</button><button id="start" class="big">Start the war</button></div>
+    <p id="wait"></p>
+  </div>
+  <div class="card wide" id="end" hidden>
+    <h1 id="endTitle"></h1><p id="endLine"></p>
+    <table id="ledger"></table>
+    <div class="row"><button id="again" class="big">Play again</button><button id="leave">Leave</button></div>
+  </div>
+</main>
+
+<div id="helpBox" hidden><div class="card">
+  <h1>How to profit</h1>
+  <ol>
+    <li><b>Buy parts.</b> Your line needs parts only your rivals make. Order just enough: the warehouse holds six crates, and a truck that finds it full dumps its load.</li>
+    <li><b>Set your price.</b> Everyone needs your part too. Raise it when orders queue up and drop it when the dock is full.</li>
+    <li><b>Sell or fight.</b> Send finished crates to the Exchange, or arm a regiment with them. Provinces pay income and tolls on rival trucks.</li>
+    <li><b>Mind the roads.</b> A battle holds every truck that has to pass through it, including yours.</li>
+  </ol>
+  <table>
+    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Order from a rival. With <kbd>Shift</kbd>: from the smuggler</td></tr>
+    <tr><td><kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd></td><td>Line makes weapons, armor or medicine</td></tr>
+    <tr><td><kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd></td><td>Sell a crate. With <kbd>Shift</kbd>: buy one</td></tr>
+    <tr><td><kbd>-</kbd> <kbd>=</kbd></td><td>Lower or raise your price</td></tr>
+    <tr><td>Click, then <kbd>F</kbd></td><td>Choose a province, then march (or right-click it)</td></tr>
+    <tr><td>Drag, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Move the camera. Wheel zooms, <kbd>Q</kbd> <kbd>E</kbd> or middle-drag turn, <kbd>Space</kbd> goes home</td></tr>
+  </table>
+  <button id="helpClose" class="big">Back to business</button>
+</div></div>
+</body>
+</html>
