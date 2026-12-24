@@ -1,0 +1,64 @@
+{
+  "title": "Monster Parts Incorporated",
+  "tagline": {
+    "pt-BR": "Crie monstros, corte e venda as partes valiosas, que crescem de novo, e faça lobby no senado contra a lei que os protege.",
+    "en": "Breed monsters, snip and sell the valuable parts, which grow back, and lobby the senate against the law that protects them."
+  },
+  "description": {
+    "pt-BR": [
+      "Chifres, espinhos e caudas voltam a crescer. O corte pede precisão: erre a hora e o monstro se irrita, o preço cai e a opinião pública piora.",
+      "Cruze os melhores para criar peças mais caras, recapture os fujões e pague almoços a senadores antes de cada votação. Chegue a US$ 27.500 antes que a lei passe pela terceira vez."
+    ],
+    "en": [
+      "Horns, spines and tails grow back. Snipping takes timing: miss it and the monster gets grumpy, prices drop and the public gets angrier.",
+      "Breed the best ones for pricier parts, catch the runaways and buy senators lunch before each vote. Reach $27,500 before the law passes for the third time."
+    ]
+  },
+  "genre": {
+    "pt-BR": "Gestão",
+    "en": "Management"
+  },
+  "minutes": [10, 15],
+  "players": { "min": 1, "max": 1 },
+  "controls": ["mouse", "keyboard", "touch"],
+  "languages": ["en"],
+  "colors": { "ground": "#24324f", "accent": "#ff9ccb" },
+  "gallery": [
+    {
+      "src": "media/01-snip.webp",
+      "caption": {
+        "pt-BR": "Corte com o ponteiro no verde",
+        "en": "Snip while the needle is in the green"
+      }
+    },
+    {
+      "src": "media/02-protest.webp",
+      "caption": {
+        "pt-BR": "Um monstro à solta e um protesto na esteira",
+        "en": "A monster on the loose and a protest on the belt"
+      }
+    },
+    {
+      "src": "media/03-breed.webp",
+      "caption": {
+        "pt-BR": "Escolha o par e veja o que o filhote pode herdar",
+        "en": "Pick a pair and see what the baby could inherit"
+      }
+    },
+    {
+      "src": "media/04-senate.webp",
+      "caption": {
+        "pt-BR": "Um almoço muda muitas opiniões",
+        "en": "Lunch changes a lot of minds"
+      }
+    },
+    {
+      "src": "media/05-sunset.webp",
+      "caption": {
+        "pt-BR": "O expediente continua ao pôr do sol",
+        "en": "The working day goes on at sunset"
+      }
+    }
+  ],
+  "order": 40
+}

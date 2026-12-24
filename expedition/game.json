@@ -1,0 +1,52 @@
+{
+  "title": "Expedition",
+  "tagline": {
+    "pt-BR": "Monte sua equipe, atravesse o vale e decida qual descoberta vale uma corrida contra duas ligas rivais.",
+    "en": "Build a team, cross the valley and decide which discovery is worth racing two rival leagues for."
+  },
+  "description": {
+    "pt-BR": [
+      "O mapa começa coberto e se abre conforme suas equipes chegam. Cada sinal pede habilidades diferentes, dura pouco tempo e também interessa às ligas Âmbar e Índigo.",
+      "Entre uma operação e outra o relógio para. É a hora de contratar guias, escolher um tesouro e treinar alguém. No fim, só uma grande obra pode ser concluída."
+    ],
+    "en": [
+      "The map starts hidden and opens up as your teams arrive. Each signal needs different skills, lasts a short time and also interests the Amber and Indigo leagues.",
+      "The clock stops between operations, so you can hire guides, choose a treasure and train someone. In the end, only one great work can be finished."
+    ]
+  },
+  "genre": {
+    "pt-BR": "Exploração",
+    "en": "Exploration"
+  },
+  "minutes": [8, 60],
+  "players": { "min": 1, "max": 1 },
+  "controls": ["mouse", "keyboard", "touch", "gamepad"],
+  "languages": ["pt-BR", "en"],
+  "colors": { "ground": "#123c37", "accent": "#f4bd6a" },
+  "gallery": [
+    {
+      "src": "media/01-valley.webp",
+      "caption": {
+        "pt-BR": "Três ligas disputam o mesmo vale",
+        "en": "Three leagues race across the same valley"
+      }
+    },
+    {
+      "src": "media/02-map.webp",
+      "caption": {
+        "pt-BR": "A vista frontal mostra rotas e rivais",
+        "en": "The front view shows routes and rivals"
+      }
+    },
+    {
+      "src": "media/03-interval.webp",
+      "caption": {
+        "pt-BR": "Entre operações, escolha guias e tesouros",
+        "en": "Between operations, choose guides and treasures"
+      }
+    }
+  ],
+  "order": 10,
+  "daily": true,
+  "progressKey": "expedition-journal-v1"
+}

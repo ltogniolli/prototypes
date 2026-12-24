@@ -1,0 +1,57 @@
+{
+  "title": "Hearth & Hex",
+  "tagline": {
+    "pt-BR": "Leve uma aldeia medieval por um ano, decida o destino da bruxa e tenha uma resposta pronta para a Inquisição.",
+    "en": "Lead a medieval village through a year, decide the fate of the witch and have an answer ready for the Inquisition."
+  },
+  "description": {
+    "pt-BR": [
+      "Oito pessoas, uma fogueira e um bosque onde as histórias antigas são verdade. Cada tora vira parede ou uma noite quente, e o inverno chega em dezoito dias.",
+      "Construa cabanas, roças e uma capela, ou dê abrigo a quem sabe outros caminhos. São cinco vales, do mais gentil ao mais difícil."
+    ],
+    "en": [
+      "Eight people, one fire and a wood where the old stories are true. Every log is a wall or a warm night, and winter is eighteen days away.",
+      "Build cottages, farms and a chapel, or shelter someone who knows other ways. There are five valleys, from gentle to hard."
+    ]
+  },
+  "genre": {
+    "pt-BR": "Construção de aldeia",
+    "en": "Village building"
+  },
+  "minutes": 15,
+  "players": { "min": 1, "max": 1 },
+  "controls": ["mouse", "keyboard", "touch"],
+  "languages": ["en"],
+  "colors": { "ground": "#1d2145", "accent": "#f5a86c" },
+  "gallery": [
+    {
+      "src": "media/01-autumn.webp",
+      "caption": {
+        "pt-BR": "O outono avisa: falta lenha",
+        "en": "Autumn is a warning: there is not enough wood"
+      }
+    },
+    {
+      "src": "media/02-inquisitor.webp",
+      "caption": {
+        "pt-BR": "O inquisidor ouviu falar de uma mulher que entende de plantas",
+        "en": "The Inquisitor has heard of a woman who knows plants"
+      }
+    },
+    {
+      "src": "media/03-dusk.webp",
+      "caption": {
+        "pt-BR": "Annot não voltou para casa",
+        "en": "Annot did not come home"
+      }
+    },
+    {
+      "src": "media/04-winter.webp",
+      "caption": {
+        "pt-BR": "No inverno, só resta o que você juntou",
+        "en": "In winter you have only what you gathered"
+      }
+    }
+  ],
+  "order": 60
+}

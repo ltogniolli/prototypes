@@ -1,0 +1,82 @@
+# Game Workshop
+
+The home page and the published games. Each game lives in its own folder and describes itself, so the library needs no edit when a game is added or changed.
+
+## Add a game
+
+1. Create a folder with the game's `index.html`.
+2. Add a `game.json`.
+3. Add a `media` folder with a cover and screenshots.
+
+Push to `main`, and the game appears in the library.
+
+```
+my-game/
+  index.html
+  game.json
+  media/
+    cover.svg          the picture for the library, twice as wide as it is tall
+    01-start.webp      screenshots, 1920x1080
+    trailer.mp4        optional video
+    trailer.webp       the picture shown before the video plays
+```
+
+## game.json
+
+Only `title` and `tagline` are required. The page leaves out any fact that is missing.
+
+```json
+{
+  "title": { "pt-BR": "Meu jogo", "en": "My Game" },
+  "tagline": { "pt-BR": "Uma frase que explica o jogo.", "en": "One sentence that explains the game." },
+  "description": { "pt-BR": ["Primeiro parágrafo.", "Segundo."], "en": ["First paragraph.", "Second."] },
+  "genre": { "pt-BR": "Estratégia", "en": "Strategy" },
+  "minutes": [10, 15],
+  "players": { "min": 1, "max": 2, "online": true },
+  "controls": ["mouse", "keyboard", "touch", "gamepad"],
+  "languages": ["pt-BR", "en"],
+  "notes": { "pt-BR": "Avisos ou requisitos.", "en": "Warnings or requirements." },
+  "colors": { "ground": "#24324f", "accent": "#ffc247" },
+  "gallery": [
+    { "src": "media/trailer.mp4", "poster": "media/trailer.webp" },
+    { "src": "media/01-start.webp", "caption": { "pt-BR": "O começo", "en": "The start" } }
+  ],
+  "order": 50
+}
+```
+
+| Field | Details |
+|---|---|
+| Text fields | One text for both languages, or an object with `pt-BR` and `en`. |
+| `minutes` | How long a game takes: one number, or `[shortest, longest]`. |
+| `colors` | `ground` is a dark color from the cover. It fills the page behind white text. `accent` is a bright one, for the Play button. The build warns when they are hard to read. |
+| `gallery` | Images (`webp`, `avif`, `png`, `jpg`, `gif`, `svg`) and videos (`mp4`, `webm`), in order. Without it, the page shows everything in `media` except the cover, sorted by name. |
+| `cover` | Only needed when the cover isn't `media/cover.svg`, `.webp`, `.avif`, `.png` or `.jpg`. |
+| `order` | Smaller numbers come first. Games without it come last, by title. |
+| `daily` | `true` shows today's date (UTC) as the daily challenge. |
+| `progressKey` | The `localStorage` key where the game saves its run. The page then offers Resume. It reads `label` from `<key>-save` or `<key>-daily`, and `history[0].title` from `<key>`. |
+
+## Publish from a game's own repository
+
+A game can keep `game.json` and `media` in its own repository and copy them here with each build. In its publishing workflow, next to the line that copies `index.html`:
+
+```sh
+cp game.json "$SITE/my-game/"
+rm -rf "$SITE/my-game/media" && cp -R media "$SITE/my-game/"
+```
+
+`$SITE` is the checkout of this repository. The commit must include the new files, for example with `git add my-game`. Push with a deploy key or a personal token, because GitHub doesn't start workflows for pushes made with the default `GITHUB_TOKEN`.
+
+A game that doesn't copy these files keeps the ones that are already here.
+
+## Work on the home page
+
+```sh
+node tools/build.mjs --serve
+```
+
+This opens the site on http://localhost:8000 and rebuilds it on every change. It needs Node 22 or later and no packages. The page is in `site`, and the result goes to `_site`, which isn't committed.
+
+If a `game.json` has a mistake, that game is left out, the other games are still published, and the workflow fails with the reason.
+
+The page uses the [Archivo](https://github.com/Omnibus-Type/Archivo) typeface, under the license in `site/fonts/LICENSE.txt`.

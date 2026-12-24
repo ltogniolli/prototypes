@@ -1,0 +1,63 @@
+{
+  "title": "Anavi World",
+  "tagline": {
+    "pt-BR": "Crie sua família, construa a casa e passeie pela cidade. Sem objetivos, para brincar sozinho ou em dois.",
+    "en": "Create your family, build the house and explore the town. No goals, just play alone or with someone."
+  },
+  "description": {
+    "pt-BR": [
+      "Escolha rosto, cabelo, roupa e fantasia de cada pessoa da família. Depois levante paredes, pinte os quartos e encha a casa de móveis, ou comece com cômodos prontos.",
+      "A cidade tem escola, supermercado, parque, praia e uma vizinha para visitar, de manhã até a noite. Para brincar a dois, cada um no seu aparelho, basta enviar um convite."
+    ],
+    "en": [
+      "Choose a face, hair, clothes and costume for everyone in the family. Then put up walls, paint the rooms and fill the house with furniture, or start with ready-made rooms.",
+      "The town has a school, a supermarket, a park, a beach and a neighbor to visit, from morning to night. To play with someone on another device, just send an invite."
+    ]
+  },
+  "genre": {
+    "pt-BR": "Casinha",
+    "en": "Playhouse"
+  },
+  "players": { "min": 1, "max": 2, "online": true },
+  "controls": ["mouse", "keyboard", "touch"],
+  "languages": ["pt-BR", "en"],
+  "colors": { "ground": "#0f5566", "accent": "#ffd75e" },
+  "gallery": [
+    {
+      "src": "media/01-build.webp",
+      "caption": {
+        "pt-BR": "Monte a casa cômodo por cômodo",
+        "en": "Build the house room by room"
+      }
+    },
+    {
+      "src": "media/02-family.webp",
+      "caption": {
+        "pt-BR": "Quem mora aqui?",
+        "en": "Who lives here?"
+      }
+    },
+    {
+      "src": "media/03-beach.webp",
+      "caption": {
+        "pt-BR": "Um dia na praia",
+        "en": "A day at the beach"
+      }
+    },
+    {
+      "src": "media/04-park.webp",
+      "caption": {
+        "pt-BR": "O parque, com chafariz e piquenique",
+        "en": "The park, with a fountain and a picnic"
+      }
+    },
+    {
+      "src": "media/05-night.webp",
+      "caption": {
+        "pt-BR": "A rua de casa à noite",
+        "en": "Home at night"
+      }
+    }
+  ],
+  "order": 80
+}

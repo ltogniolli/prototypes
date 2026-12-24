@@ -1,0 +1,57 @@
+{
+  "title": "War Is Good Business",
+  "tagline": {
+    "pt-BR": "Venda pão, espadas e pólvora a dois reinos em guerra. Se alguém vencer, acabou o negócio.",
+    "en": "Sell bread, swords and gunpowder to two kingdoms at war. If anyone wins, business is over."
+  },
+  "description": {
+    "pt-BR": [
+      "Quem está ganhando paga mais, então a tentação é ajudar o lado errado. Mande carroças para os dois castelos e mantenha a linha de frente longe dos portões.",
+      "Entre um dia e outro, invista em mais carroças e eixos melhores. Cartas de bispos e astrólogos trazem propostas, e uma ordem de retirada falsa pode salvar o dia. A guerra acaba quando um castelo cai, e o que conta é o lucro que você fez até lá."
+    ],
+    "en": [
+      "The winning side pays more, so it is tempting to help the wrong one. Send wagons to both castles and keep the front line away from the gates.",
+      "Between days, invest in more wagons and better axles. Letters from bishops and astrologers bring offers, and a forged retreat order can save the day. The war ends when a castle falls, and what counts is the profit you made until then."
+    ]
+  },
+  "genre": {
+    "pt-BR": "Estratégia",
+    "en": "Strategy"
+  },
+  "minutes": [5, 10],
+  "players": { "min": 1, "max": 1 },
+  "controls": ["mouse", "keyboard", "touch"],
+  "languages": ["en"],
+  "colors": { "ground": "#3f2417", "accent": "#c3dc6a" },
+  "gallery": [
+    {
+      "src": "media/01-battle.webp",
+      "caption": {
+        "pt-BR": "A pólvora chegou aos dois lados",
+        "en": "The gunpowder reached both sides"
+      }
+    },
+    {
+      "src": "media/02-night.webp",
+      "caption": {
+        "pt-BR": "À noite, o bispo pede uma trégua",
+        "en": "At night, the Bishop asks for a truce"
+      }
+    },
+    {
+      "src": "media/03-letter.webp",
+      "caption": {
+        "pt-BR": "O astrólogo deixa você escolher o presságio",
+        "en": "The astrologer lets you choose the omen"
+      }
+    },
+    {
+      "src": "media/04-upgrades.webp",
+      "caption": {
+        "pt-BR": "Fim do dia: hora de reinvestir",
+        "en": "End of the day: time to reinvest"
+      }
+    }
+  ],
+  "order": 70
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 298" width="1200" height="596">
+<defs><linearGradient id="wg-table" x2="0" y2="1"><stop stop-color="#3a2219"/><stop offset="1" stop-color="#6d402a"/></linearGradient>
+<g id="wg-castle"><path fill="#a89b8a" d="M-62 0V-58H-50V-50H-38V-58H-26V-50H26V-58H38V-50H50V-58H62V0Z"/><path fill="#c4b7a3" d="M-70 0V-76H-40V0ZM40 0V-76H70V0ZM-22 0V-98H22V0Z"/><path fill="currentColor" d="M-76 -76L-55 -112 -34 -76ZM34 -76L55 -112 76 -76ZM-29 -98L0 -142 29 -98Z"/><path fill="#3b2b26" d="M-11 0V-20Q0 -34 11 -20V0Z"/><path fill="#ffd27a" d="M-5 -74H5V-60H-5ZM-59 -56H-51V-44H-59ZM51 -56H59V-44H51Z"/></g>
+<g id="wg-men"><path fill="currentColor" d="M-6 0V-17H6V0ZM12 0V-17H24V0ZM30 0V-17H42V0Z"/><g fill="#f0c9a0"><circle cy="-22" r="5"/><circle cx="18" cy="-22" r="5"/><circle cx="36" cy="-22" r="5"/></g><path stroke="#5b3a22" stroke-width="2.5" d="M8 2V-38M26 2V-38M44 2V-38"/></g>
+<g id="wg-pine"><path fill="#234f33" d="M-15 0L0 -44 15 0Z"/><path fill="#357045" d="M-12 -14L0 -52 12 -14Z"/></g></defs>
+<path fill="url(#wg-table)" d="M0 0H600V298H0Z"/><path stroke="#0003" stroke-width="3" d="M0 62H600M0 150H600M0 238H600"/>
+<path fill="#4a2a18" d="M74 40H526L584 268H16Z"/><path fill="#9db34a" d="M84 46H300L316 104 292 168 304 256H30Z"/><path fill="#5f9a55" d="M300 46H516L570 256H304L292 168 316 104Z"/>
+<path fill="#4aa3bd" d="M79 66Q200 48 300 70T521 66L526 88Q410 104 300 90T73 90Z"/><path stroke="#c9f0ee" stroke-width="3" d="M150 72H190M250 80H284M372 88H414M460 80H492"/>
+<path fill="none" stroke="#f6e2a4" stroke-width="5" stroke-dasharray="9 7" d="M306 94L292 168 304 256"/>
+<path fill="none" stroke="#c9a468" stroke-width="16" d="M104 214Q300 282 496 214"/>
+<use href="#wg-castle" color="#cf3d34" transform="translate(130 206) scale(.86)"/><use href="#wg-castle" color="#2f7ccc" transform="translate(470 206) scale(.86)"/>
+<use href="#wg-men" color="#cf3d34" transform="translate(222 140)"/><use href="#wg-men" color="#cf3d34" transform="translate(212 188)"/><use href="#wg-men" color="#2f7ccc" transform="translate(334 140)"/><use href="#wg-men" color="#2f7ccc" transform="translate(342 188)"/>
+<use href="#wg-pine" x="62" y="238"/><use href="#wg-pine" x="92" y="250"/><use href="#wg-pine" x="540" y="238"/><use href="#wg-pine" x="508" y="250"/><use href="#wg-pine" x="228" y="60"/><use href="#wg-pine" x="380" y="62"/>
+<path fill="#7a4a28" d="M262 224H338L330 248H270Z"/><path fill="#f3e6c6" d="M264 224Q266 190 300 190T336 224Z"/><path fill="none" stroke="#c9b283" stroke-width="3" d="M284 193Q278 208 280 224M316 193Q322 208 320 224"/>
+<g fill="#5b3a22" stroke="#d9a24a" stroke-width="4"><circle cx="280" cy="251" r="11"/><circle cx="320" cy="251" r="11"/></g>
+<g fill="#dd9c25" stroke="#8a5a12" stroke-width="2"><ellipse cx="548" cy="284" rx="22" ry="7"/><ellipse cx="548" cy="277" rx="22" ry="7"/><ellipse cx="548" cy="270" rx="22" ry="7"/><ellipse cx="548" cy="263" rx="22" ry="7" fill="#ffd76a"/></g>
+</svg>

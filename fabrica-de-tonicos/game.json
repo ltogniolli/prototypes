@@ -1,0 +1,55 @@
+{
+  "title": {
+    "pt-BR": "Fábrica de Tônicos",
+    "en": "Tonic Factory"
+  },
+  "tagline": {
+    "pt-BR": "Combine máquinas, invente bebidas e conquiste a escritura da sua oficina em oito turnos no porto.",
+    "en": "Combine machines, invent drinks and earn the deed to your workshop in eight shifts at the harbor."
+  },
+  "description": {
+    "pt-BR": [
+      "Cada máquina muda temperatura, pressão, concentração ou instabilidade. A ordem delas nos tubos decide o que sai na garrafa e qual pedido do quadro ela atende.",
+      "Você cuida de duas linhas ao mesmo tempo enquanto três rivais levam os mesmos pedidos. Pague o aluguel no fim do turno e gaste o que sobrar em módulos novos."
+    ],
+    "en": [
+      "Each machine changes temperature, pressure, concentration or instability. Their order in the pipes decides what goes in the bottle and which order on the board it fills.",
+      "You run two lines at once while three rivals go after the same orders. Pay the rent at the end of the shift and spend what is left on new modules."
+    ]
+  },
+  "genre": {
+    "pt-BR": "Gestão",
+    "en": "Management"
+  },
+  "minutes": [12, 24],
+  "players": { "min": 1, "max": 1 },
+  "controls": ["mouse", "keyboard", "touch", "gamepad"],
+  "languages": ["pt-BR", "en"],
+  "colors": { "ground": "#3b2b30", "accent": "#ffc377" },
+  "gallery": [
+    {
+      "src": "media/01-workshop.webp",
+      "caption": {
+        "pt-BR": "Duas linhas, quatro manômetros e pedidos com pressa",
+        "en": "Two lines, four gauges and orders in a hurry"
+      }
+    },
+    {
+      "src": "media/02-shelf.webp",
+      "caption": {
+        "pt-BR": "Garrafas na prateleira podem ser entregues ou reprocessadas",
+        "en": "Bottles on the shelf can be delivered or reprocessed"
+      }
+    },
+    {
+      "src": "media/03-interval.webp",
+      "caption": {
+        "pt-BR": "Pago o aluguel, o resto vira melhoria",
+        "en": "Once the rent is paid, the rest buys upgrades"
+      }
+    }
+  ],
+  "order": 20,
+  "daily": true,
+  "progressKey": "tonics-journal-v1"
+}

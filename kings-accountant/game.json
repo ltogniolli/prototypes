@@ -1,0 +1,64 @@
+{
+  "title": "The King's Accountant",
+  "tagline": {
+    "pt-BR": "Mantenha dois livros de contas para um rei que só lê um deles e sobreviva a doze meses com a diferença.",
+    "en": "Keep two sets of books for a king who only reads one, and survive twelve months with the difference."
+  },
+  "description": {
+    "pt-BR": [
+      "O cofre guarda a verdade. O livro guarda o que o rei lê. Invente impostos, conte a prata duas vezes e agrade ao povo, aos nobres e à coroa sem levantar suspeitas.",
+      "Todo mês alguém bate à porta com uma proposta. A cada três, vem o auditor. O reino em cima da mesa muda com as estações e com as suas decisões, e há dez finais para descobrir."
+    ],
+    "en": [
+      "The vault holds what is true. The book holds what the King reads. Invent taxes, count the silver twice and please the people, the nobles and the crown without raising suspicion.",
+      "Every month someone turns up with a proposal. Every third month, it is the auditor. The kingdom on your desk changes with the seasons and with your decisions, and there are ten endings to find."
+    ]
+  },
+  "genre": {
+    "pt-BR": "Gestão",
+    "en": "Management"
+  },
+  "minutes": [10, 15],
+  "players": { "min": 1, "max": 1 },
+  "controls": ["mouse", "keyboard", "touch"],
+  "languages": ["en"],
+  "colors": { "ground": "#4a1822", "accent": "#ffd87a" },
+  "gallery": [
+    {
+      "src": "media/01-statue.webp",
+      "caption": {
+        "pt-BR": "O rei pediu uma estátua de ouro",
+        "en": "The King asked for a golden statue"
+      }
+    },
+    {
+      "src": "media/02-ledger.webp",
+      "caption": {
+        "pt-BR": "O livro que o rei vai ler",
+        "en": "The book the King will read"
+      }
+    },
+    {
+      "src": "media/03-auditor.webp",
+      "caption": {
+        "pt-BR": "O auditor trouxe a própria lanterna",
+        "en": "The auditor brought his own lantern"
+      }
+    },
+    {
+      "src": "media/04-winter.webp",
+      "caption": {
+        "pt-BR": "Fevereiro, neve e uma torta muito tributável",
+        "en": "February, snow and a very taxable pie"
+      }
+    },
+    {
+      "src": "media/05-ending.webp",
+      "caption": {
+        "pt-BR": "Um dos dez finais",
+        "en": "One of ten endings"
+      }
+    }
+  ],
+  "order": 50
+}

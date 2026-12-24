@@ -1,0 +1,40 @@
+# Builds the library from the game folders and publishes the site.
+# Settings > Pages > Source must be "GitHub Actions".
+name: Publish site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+# Several games can publish at once. The newest push always includes the earlier ones.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: build
+        run: node tools/build.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      # The good games are live by now. This only reports the ones that were left out.
+      - name: Check that every game was included
+        if: steps.build.outputs.skipped != '0'
+        run: |
+          echo "Some games were left out. The build step says why."
+          exit 1

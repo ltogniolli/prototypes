@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 298" width="1200" height="596">
+<defs><linearGradient id="copper" x2="0" y2="1"><stop stop-color="#ffd091"/><stop offset=".48" stop-color="#bd6e3a"/><stop offset="1" stop-color="#6d362b"/></linearGradient>
+<g id="bottle"><path fill="currentColor" stroke="#ffdfa7" stroke-width="3" d="M-15 -168H15V-128Q45 -113 45 -87V-12Q45 0 33 0H-33Q-45 0 -45 -12V-87Q-45 -113 -15 -128Z"/><path fill="#fff3db99" d="M-32 -91Q-34 -105 -19 -112L-26 -92V-70H-32Z"/><path fill="#282131" d="M-45 -68H45V-22H-45Z"/><path fill="#ffcb77" d="M0 -62L17 -45 0 -28 -17 -45Z"/><path fill="url(#copper)" d="M-21 -180H21V-160H-21Z"/></g>
+<g id="g"><circle r="75" fill="#67392a" stroke="#c77b45" stroke-width="13" stroke-dasharray="16 9"/><circle r="63" fill="#17272b" stroke="#ffd292" stroke-width="6"/><circle r="50" fill="none" stroke="#ebca8a" stroke-width="10" stroke-dasharray="3 9"/><path stroke="#f68156" stroke-width="6" d="M0 0L-30 -28"/><circle r="9" fill="#ffd990"/></g></defs>
+<path fill="#3b2b30" d="M0 0H600V298H0Z"/><path stroke="#754535" stroke-width="3" d="M0 40H600M0 90H600M0 140H600M0 190H600M0 240H600M130 40V90M403 40V90M270 90V140M470 90V140"/>
+<path stroke="#a75d35" stroke-width="34" fill="none" d="M-30 104H54V0M600 154H530V0M0 35H600"/><path stroke="#ffc377" stroke-width="5" d="M0 26H600M44 0V105M520 0V158"/>
+<use href="#g" x="67" y="192"/><use href="#g" transform="translate(537 171) scale(-1 1)"/>
+<use href="#bottle" color="#d58538" transform="translate(165 261) scale(.9)"/><use href="#bottle" color="#558fc1" transform="translate(436 261) scale(.98)"/><use href="#bottle" color="#3cae9c" transform="translate(248 261) scale(1.2)"/><use href="#bottle" color="#925da5" transform="translate(348 261) scale(.84)"/>
+<path fill="url(#copper)" d="M0 261H600V298H0Z"/><path fill="#ffe3ab" d="M0 261H600V266H0Z"/>
+</svg>

@@ -1,0 +1,57 @@
+{
+  "title": "War Profiteers",
+  "tagline": {
+    "pt-BR": "Compre peças dos inimigos, venda armas a quem atira em você e termine a guerra como o mais rico.",
+    "en": "Buy parts from your enemies, sell weapons to the people shooting at you and end the war as the richest of all."
+  },
+  "description": {
+    "pt-BR": [
+      "Quatro fábricas, uma guerra, dez minutos. Só você produz aço, e tudo o mais vem dos rivais, pelo preço que eles quiserem cobrar.",
+      "Monte armas, armaduras e remédios, venda na bolsa quando faltar e mande regimentos tomar províncias que pagam por segundo. Uma batalha fecha a estrada para todos os caminhões, inclusive os seus."
+    ],
+    "en": [
+      "Four factories, one war, ten minutes. Only you make steel, and everything else comes from your rivals at whatever price they set.",
+      "Build weapons, armor and medicine, sell at the Exchange when there is a shortage, and send regiments to take provinces that pay by the second. A battle closes the road to every truck, including yours."
+    ]
+  },
+  "genre": {
+    "pt-BR": "Estratégia",
+    "en": "Strategy"
+  },
+  "minutes": 10,
+  "players": { "min": 1, "max": 1 },
+  "controls": ["mouse", "keyboard", "touch"],
+  "languages": ["en"],
+  "colors": { "ground": "#3b2f4a", "accent": "#ffb648" },
+  "gallery": [
+    {
+      "src": "media/01-war.webp",
+      "caption": {
+        "pt-BR": "Seu aço, os preços deles",
+        "en": "Your steel, their prices"
+      }
+    },
+    {
+      "src": "media/02-troops.webp",
+      "caption": {
+        "pt-BR": "Seus regimentos seguram uma encruzilhada",
+        "en": "Your regiments hold a crossroads"
+      }
+    },
+    {
+      "src": "media/03-table.webp",
+      "caption": {
+        "pt-BR": "A guerra inteira cabe na mesa",
+        "en": "The whole war fits on the table"
+      }
+    },
+    {
+      "src": "media/04-peace.webp",
+      "caption": {
+        "pt-BR": "Quem lucrou mais compra a paz",
+        "en": "Whoever profited most buys the peace"
+      }
+    }
+  ],
+  "order": 30
+}

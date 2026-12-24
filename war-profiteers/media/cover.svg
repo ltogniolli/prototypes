@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 298" width="1200" height="596">
+<defs><linearGradient id="wp-dusk" x2="0" y2="1"><stop stop-color="#3b2f4a"/><stop offset=".55" stop-color="#b4553a"/><stop offset="1" stop-color="#f7b566"/></linearGradient><g id="wp-truck"><path fill="#d9573b" d="M44 -34H64L74 -18V0H44Z"/><path fill="#ffe0a0" d="M50 -29H61L68 -18H50Z"/><path fill="#3a2a24" d="M-12 -8H74V2H-12Z"/><path fill="#e8c26a" d="M-8 -36H16V-8H-8Z"/><path fill="#8fb8d8" d="M18 -32H40V-8H18Z"/><circle cx="6" cy="4" r="9" fill="#1b1412"/><circle cx="58" cy="4" r="9" fill="#1b1412"/></g></defs>
+<path fill="url(#wp-dusk)" d="M0 0H600V298H0Z"/><circle cx="430" cy="150" r="46" fill="#ffdc94"/>
+<path fill="#6d3f3c" d="M0 190L90 140 190 186 310 128 420 184 520 146 600 180V298H0Z"/>
+<path fill="#241a1c" d="M60 236V150L104 122V150L148 122V150L192 122V150L236 122V236ZM250 236V62H282L288 236ZM298 236V90H324L330 236Z"/>
+<path fill="#ffb648" d="M76 172H98V192H76ZM112 172H134V192H112ZM148 172H170V192H148ZM184 172H206V192H184Z"/><path fill="#ff8a3c" d="M250 62H282V70H250ZM298 90H324V97H298Z"/>
+<g fill="#4a3a44" opacity=".8"><circle cx="276" cy="42" r="18"/><circle cx="304" cy="26" r="24"/><circle cx="342" cy="16" r="28"/><circle cx="322" cy="72" r="14"/></g>
+<path fill="#3a2623" d="M0 234H600V298H0Z"/><path stroke="#a4744e" stroke-width="3" stroke-dasharray="26 18" d="M0 280H600"/>
+<use href="#wp-truck" transform="translate(150 262)"/><use href="#wp-truck" transform="translate(390 262)"/>
+</svg>

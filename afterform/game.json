@@ -1,0 +1,60 @@
+{
+  "title": "Afterform",
+  "tagline": {
+    "pt-BR": "Você é um corpo com encaixes. Arranque funções dos inimigos e instale-as como implantes.",
+    "en": "You are a body with sockets. Tear functions out of your enemies and install them as implants."
+  },
+  "description": {
+    "pt-BR": [
+      "Cada implante é uma habilidade: um tendão que agarra e puxa, uma carapaça que devolve o golpe. O que você instala em cada parte do corpo muda a forma de lutar.",
+      "São cinco profundidades, e o objetivo é chegar ao núcleo de pesquisa. Use os poços para se livrar de quem você puxar, guarde soro para quando a vida baixar e procure os diários cirúrgicos perdidos."
+    ],
+    "en": [
+      "Every implant is an ability: a tendon that grabs and pulls, a carapace that turns the blow back. What you install in each part of the body changes how you fight.",
+      "There are five depths, and the goal is to reach the research core. Use the pits to get rid of whoever you pull, save serum for when your life runs low and look for the lost surgical journals."
+    ]
+  },
+  "genre": {
+    "pt-BR": "Ação",
+    "en": "Action"
+  },
+  "players": { "min": 1, "max": 1 },
+  "controls": ["mouse", "keyboard"],
+  "languages": ["pt-BR", "en"],
+  "notes": {
+    "pt-BR": "Tem sangue e vísceras. Feito para computador com mouse e placa de vídeo dedicada.",
+    "en": "Contains blood and gore. Made for a computer with a mouse and a dedicated graphics card."
+  },
+  "colors": { "ground": "#14211f", "accent": "#ff7d68" },
+  "gallery": [
+    {
+      "src": "media/01-fight.webp",
+      "caption": {
+        "pt-BR": "Puxe o inimigo e termine o serviço",
+        "en": "Pull the enemy in and finish the job"
+      }
+    },
+    {
+      "src": "media/02-sector.webp",
+      "caption": {
+        "pt-BR": "Complexo Arterial, Setor C-4",
+        "en": "Arterial Complex, Sector C-4"
+      }
+    },
+    {
+      "src": "media/03-implants.webp",
+      "caption": {
+        "pt-BR": "Seis partes do corpo, seis encaixes",
+        "en": "Six parts of the body, six sockets"
+      }
+    },
+    {
+      "src": "media/04-tanks.webp",
+      "caption": {
+        "pt-BR": "O laboratório ainda cultiva alguma coisa",
+        "en": "The laboratory is still growing something"
+      }
+    }
+  ],
+  "order": 100
+}

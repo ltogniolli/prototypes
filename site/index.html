@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Oficina de jogos</title>
+<meta name="description" content="Jogos de estratégia, gestão, ação e faz de conta que rodam no navegador, sem instalar nada.">
+<meta name="theme-color" content="#1c2b33">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23123c37'/%3E%3Cpath d='M11 8v16l14-8z' fill='%23f4bd6a'/%3E%3C/svg%3E">
+<!-- tools/build.mjs fills in the marked places. Games come from each folder's game.json, never from this file. -->
+<style>/*CSS*/</style>
+</head>
+<body>
+<header class="bar">
+  <h1 id="site"></h1>
+  <button id="language" type="button"></button>
+  <button id="about-open" type="button"></button>
+</header>
+
+<main id="app" hidden>
+  <section class="stage" id="stage" aria-live="polite">
+    <div class="art"><img id="art" alt=""></div>
+    <div class="pitch">
+      <h2 id="title"><span></span></h2>
+      <p id="tagline"></p>
+      <ul id="summary"></ul>
+      <div class="actions">
+        <a class="play" id="play"></a>
+        <a class="more" id="more" href="#details"></a>
+      </div>
+    </div>
+    <nav class="strip" id="strip"></nav>
+  </section>
+
+  <section class="details" id="details" tabindex="-1">
+    <div class="gallery" id="gallery" role="group">
+      <figure><div class="frame" id="frame"></div><figcaption id="caption"></figcaption></figure>
+      <div class="shots" id="shots"></div>
+    </div>
+    <div class="about">
+      <div id="description"></div>
+      <p id="notes"></p>
+      <dl id="facts"></dl>
+      <a class="play" id="play-again"></a>
+    </div>
+  </section>
+</main>
+
+<p id="empty" hidden></p>
+<noscript><ul class="plain">
+<!--LINKS-->
+</ul></noscript>
+
+<dialog id="viewer">
+  <div id="viewer-frame"></div>
+  <p id="viewer-caption"></p>
+  <form method="dialog">
+    <button type="button" id="viewer-back"></button>
+    <button type="button" id="viewer-next"></button>
+    <button id="viewer-close"></button>
+  </form>
+</dialog>
+<dialog id="about">
+  <h2 id="about-title"></h2>
+  <div id="about-text"></div>
+  <form method="dialog"><button id="about-close"></button></form>
+</dialog>
+
+<script type="application/json" id="games">/*GAMES*/</script>
+<script>/*JS*/</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{
+  "title": "Dungeon Liquidators",
+  "tagline": {
+    "pt-BR": "Compre masmorras falidas, desmonte as armadilhas sem disparar nenhuma e venda as peças a aventureiros.",
+    "en": "Buy bankrupt dungeons, take the traps apart without setting them off and sell the parts to adventurers."
+  },
+  "description": {
+    "pt-BR": [
+      "O mal também tem despesas. Quando uma masmorra quebra, você arremata o lote no leilão, atravessa o portal e tira as armadilhas da parede em primeira pessoa.",
+      "Siga os cabos que brilham para achar de onde vem a força. Solte os parafusos, prenda os pesos e só então corte. Depois conserte as peças na bancada e venda tudo no balcão, porque o empréstimo vence no terceiro dia."
+    ],
+    "en": [
+      "Evil has overheads. When a dungeon goes under, you win the lot at auction, step through the portal and take the traps off the walls in first person.",
+      "Follow the glowing cables to find where the force comes from. Undo the bolts, clamp the weights and only then cut. Then fix up the parts at the bench and sell them over the counter, because the loan is due on day three."
+    ]
+  },
+  "genre": {
+    "pt-BR": "Desmonte em primeira pessoa",
+    "en": "First-person dismantling"
+  },
+  "minutes": [20, 30],
+  "players": { "min": 1, "max": 1 },
+  "controls": ["mouse", "keyboard", "touch", "gamepad"],
+  "languages": ["en"],
+  "colors": { "ground": "#2f2620", "accent": "#ffae57" },
+  "gallery": [
+    {
+      "src": "media/01-trap.webp",
+      "caption": {
+        "pt-BR": "Todo cabo começa em uma peça. Ache qual.",
+        "en": "Every cable starts at one part. Find it."
+      }
+    },
+    {
+      "src": "media/02-entrance.webp",
+      "caption": {
+        "pt-BR": "A Nona Sala das Caldeiras, visitas com hora marcada",
+        "en": "The Ninth Boiler Room, visitors by appointment only"
+      }
+    },
+    {
+      "src": "media/03-loan.webp",
+      "caption": {
+        "pt-BR": "O credor tem cinco contratos para você escolher",
+        "en": "The lender has five contracts to choose from"
+      }
+    },
+    {
+      "src": "media/04-corridor.webp",
+      "caption": {
+        "pt-BR": "O pêndulo ainda está ligado",
+        "en": "The pendulum is still running"
+      }
+    },
+    {
+      "src": "media/05-auction.webp",
+      "caption": {
+        "pt-BR": "Três masmorras falidas no leilão do dia",
+        "en": "Three bankrupt dungeons in today’s auction"
+      }
+    }
+  ],
+  "order": 90
+}
