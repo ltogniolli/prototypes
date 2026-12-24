@@ -24,27 +24,9 @@
   "languages": ["pt-BR", "en"],
   "colors": { "ground": "#123c37", "accent": "#f4bd6a" },
   "gallery": [
-    {
-      "src": "media/01-valley.webp",
-      "caption": {
-        "pt-BR": "Três ligas disputam o mesmo vale",
-        "en": "Three leagues race across the same valley"
-      }
-    },
-    {
-      "src": "media/02-map.webp",
-      "caption": {
-        "pt-BR": "A vista frontal mostra rotas e rivais",
-        "en": "The front view shows routes and rivals"
-      }
-    },
-    {
-      "src": "media/03-interval.webp",
-      "caption": {
-        "pt-BR": "Entre operações, escolha guias e tesouros",
-        "en": "Between operations, choose guides and treasures"
-      }
-    }
+    "media/01-valley.webp",
+    "media/02-map.webp",
+    "media/03-interval.webp"
   ],
   "order": 10,
   "daily": true,

@@ -39,7 +39,7 @@ Only `title` and `tagline` are required. The page leaves out any fact that is mi
   "colors": { "ground": "#24324f", "accent": "#ffc247" },
   "gallery": [
     { "src": "media/trailer.mp4", "poster": "media/trailer.webp" },
-    { "src": "media/01-start.webp", "caption": { "pt-BR": "O começo", "en": "The start" } }
+    "media/01-start.webp"
   ],
   "order": 50
 }

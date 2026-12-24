@@ -23,41 +23,11 @@
   "languages": ["pt-BR", "en"],
   "colors": { "ground": "#0f5566", "accent": "#ffd75e" },
   "gallery": [
-    {
-      "src": "media/01-build.webp",
-      "caption": {
-        "pt-BR": "Monte a casa cômodo por cômodo",
-        "en": "Build the house room by room"
-      }
-    },
-    {
-      "src": "media/02-family.webp",
-      "caption": {
-        "pt-BR": "Quem mora aqui?",
-        "en": "Who lives here?"
-      }
-    },
-    {
-      "src": "media/03-beach.webp",
-      "caption": {
-        "pt-BR": "Um dia na praia",
-        "en": "A day at the beach"
-      }
-    },
-    {
-      "src": "media/04-park.webp",
-      "caption": {
-        "pt-BR": "O parque, com chafariz e piquenique",
-        "en": "The park, with a fountain and a picnic"
-      }
-    },
-    {
-      "src": "media/05-night.webp",
-      "caption": {
-        "pt-BR": "A rua de casa à noite",
-        "en": "Home at night"
-      }
-    }
+    "media/01-build.webp",
+    "media/02-family.webp",
+    "media/03-beach.webp",
+    "media/04-park.webp",
+    "media/05-night.webp"
   ],
   "order": 80
 }

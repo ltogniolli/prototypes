@@ -24,34 +24,10 @@
   "languages": ["en"],
   "colors": { "ground": "#3f2417", "accent": "#c3dc6a" },
   "gallery": [
-    {
-      "src": "media/01-battle.webp",
-      "caption": {
-        "pt-BR": "A pólvora chegou aos dois lados",
-        "en": "The gunpowder reached both sides"
-      }
-    },
-    {
-      "src": "media/02-night.webp",
-      "caption": {
-        "pt-BR": "À noite, o bispo pede uma trégua",
-        "en": "At night, the Bishop asks for a truce"
-      }
-    },
-    {
-      "src": "media/03-letter.webp",
-      "caption": {
-        "pt-BR": "O astrólogo deixa você escolher o presságio",
-        "en": "The astrologer lets you choose the omen"
-      }
-    },
-    {
-      "src": "media/04-upgrades.webp",
-      "caption": {
-        "pt-BR": "Fim do dia: hora de reinvestir",
-        "en": "End of the day: time to reinvest"
-      }
-    }
+    "media/01-battle.webp",
+    "media/02-night.webp",
+    "media/03-letter.webp",
+    "media/04-upgrades.webp"
   ],
   "order": 70
 }

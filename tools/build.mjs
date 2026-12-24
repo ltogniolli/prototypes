@@ -70,7 +70,6 @@ function readGallery(id, list) {
     return {
       src, type: kind(item.src),
       poster: item.poster === undefined ? undefined : mediaFile(id, item.poster, `${name}.poster`, 'image'),
-      caption: item.caption === undefined ? undefined : text(item.caption, `${name}.caption`),
     };
   });
 }

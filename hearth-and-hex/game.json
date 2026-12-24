@@ -24,34 +24,10 @@
   "languages": ["en"],
   "colors": { "ground": "#1d2145", "accent": "#f5a86c" },
   "gallery": [
-    {
-      "src": "media/01-autumn.webp",
-      "caption": {
-        "pt-BR": "O outono avisa: falta lenha",
-        "en": "Autumn is a warning: there is not enough wood"
-      }
-    },
-    {
-      "src": "media/02-inquisitor.webp",
-      "caption": {
-        "pt-BR": "O inquisidor ouviu falar de uma mulher que entende de plantas",
-        "en": "The Inquisitor has heard of a woman who knows plants"
-      }
-    },
-    {
-      "src": "media/03-dusk.webp",
-      "caption": {
-        "pt-BR": "Annot não voltou para casa",
-        "en": "Annot did not come home"
-      }
-    },
-    {
-      "src": "media/04-winter.webp",
-      "caption": {
-        "pt-BR": "No inverno, só resta o que você juntou",
-        "en": "In winter you have only what you gathered"
-      }
-    }
+    "media/01-autumn.webp",
+    "media/02-inquisitor.webp",
+    "media/03-dusk.webp",
+    "media/04-winter.webp"
   ],
   "order": 60
 }

@@ -27,27 +27,9 @@
   "languages": ["pt-BR", "en"],
   "colors": { "ground": "#3b2b30", "accent": "#ffc377" },
   "gallery": [
-    {
-      "src": "media/01-workshop.webp",
-      "caption": {
-        "pt-BR": "Duas linhas, quatro manômetros e pedidos com pressa",
-        "en": "Two lines, four gauges and orders in a hurry"
-      }
-    },
-    {
-      "src": "media/02-shelf.webp",
-      "caption": {
-        "pt-BR": "Garrafas na prateleira podem ser entregues ou reprocessadas",
-        "en": "Bottles on the shelf can be delivered or reprocessed"
-      }
-    },
-    {
-      "src": "media/03-interval.webp",
-      "caption": {
-        "pt-BR": "Pago o aluguel, o resto vira melhoria",
-        "en": "Once the rent is paid, the rest buys upgrades"
-      }
-    }
+    "media/01-workshop.webp",
+    "media/02-shelf.webp",
+    "media/03-interval.webp"
   ],
   "order": 20,
   "daily": true,

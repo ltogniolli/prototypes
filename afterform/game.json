@@ -27,34 +27,10 @@
   },
   "colors": { "ground": "#14211f", "accent": "#ff7d68" },
   "gallery": [
-    {
-      "src": "media/01-fight.webp",
-      "caption": {
-        "pt-BR": "Puxe o inimigo e termine o serviço",
-        "en": "Pull the enemy in and finish the job"
-      }
-    },
-    {
-      "src": "media/02-sector.webp",
-      "caption": {
-        "pt-BR": "Complexo Arterial, Setor C-4",
-        "en": "Arterial Complex, Sector C-4"
-      }
-    },
-    {
-      "src": "media/03-implants.webp",
-      "caption": {
-        "pt-BR": "Seis partes do corpo, seis encaixes",
-        "en": "Six parts of the body, six sockets"
-      }
-    },
-    {
-      "src": "media/04-tanks.webp",
-      "caption": {
-        "pt-BR": "O laboratório ainda cultiva alguma coisa",
-        "en": "The laboratory is still growing something"
-      }
-    }
+    "media/01-fight.webp",
+    "media/02-sector.webp",
+    "media/03-implants.webp",
+    "media/04-tanks.webp"
   ],
   "order": 100
 }

@@ -3,9 +3,9 @@ const games = JSON.parse(document.getElementById('games').textContent);
 const $ = id => document.getElementById(id);
 const words = {
   'pt-BR': {
-    site: 'Oficina de jogos', other: 'English', about: 'Sobre', close: 'Fechar', games: 'Jogos', empty: 'Nenhum jogo foi publicado ainda.',
-    play: 'Jogar', resume: 'Continuar', more: 'Ver imagens e detalhes', moreText: 'Ver detalhes', gallery: 'Imagens do jogo',
-    shot: (n, all) => `Imagem ${n} de ${all}`, video: (n, all) => `Vídeo, item ${n} de ${all}`, enlarge: 'Ampliar imagem', back: 'Anterior', next: 'Próxima',
+    site: 'Oficina de jogos', other: 'English', about: 'Sobre', close: 'Fechar', count: n => (n === 1 ? '1 jogo' : `${n} jogos`), empty: 'Nenhum jogo foi publicado ainda.',
+    play: 'Jogar', resume: 'Continuar', more: 'Sobre este jogo', gallery: 'Imagens do jogo',
+    shot: (n, all) => `Imagem ${n} de ${all}`, video: (n, all) => `Vídeo, item ${n} de ${all}`, back: 'Anterior', next: 'Próxima',
     genre: 'Gênero', players: 'Jogadores', time: 'Duração', controls: 'Controles', languages: 'Idiomas', daily: 'Desafio diário', saved: 'Partida salva', last: 'Última partida',
     one: 'Um jogador', many: (a, b) => (a === b ? `${a} jogadores` : b - a === 1 ? `${a} ou ${b} jogadores` : `${a} a ${b} jogadores`), online: 'online',
     minutes: (a, b) => (a === b ? `${a} min` : `${a} a ${b} min`),
@@ -13,9 +13,9 @@ const words = {
     text: ['Jogos de estratégia, gestão, ação e faz de conta que rodam no navegador, sem instalar nada.', 'Seu progresso fica salvo neste navegador. Os desafios diários seguem a data UTC.', 'Em Expedition e Fábrica de Tônicos, F2 abre opções e partidas.'],
   },
   en: {
-    site: 'Game Workshop', other: 'Português', about: 'About', close: 'Close', games: 'Games', empty: 'No games have been published yet.',
-    play: 'Play', resume: 'Resume', more: 'See screenshots and details', moreText: 'See details', gallery: 'Game screenshots',
-    shot: (n, all) => `Screenshot ${n} of ${all}`, video: (n, all) => `Video, item ${n} of ${all}`, enlarge: 'Enlarge image', back: 'Previous', next: 'Next',
+    site: 'Game Workshop', other: 'Português', about: 'About', close: 'Close', count: n => (n === 1 ? '1 game' : `${n} games`), empty: 'No games have been published yet.',
+    play: 'Play', resume: 'Resume', more: 'About this game', gallery: 'Game screenshots',
+    shot: (n, all) => `Screenshot ${n} of ${all}`, video: (n, all) => `Video, item ${n} of ${all}`, back: 'Previous', next: 'Next',
     genre: 'Genre', players: 'Players', time: 'Length', controls: 'Controls', languages: 'Languages', daily: 'Daily challenge', saved: 'Saved game', last: 'Last game',
     one: 'Single player', many: (a, b) => (a === b ? `${a} players` : b - a === 1 ? `${a} or ${b} players` : `${a} to ${b} players`), online: 'online',
     minutes: (a, b) => (a === b ? `${a} min` : `${a} to ${b} min`),
@@ -30,8 +30,8 @@ if (!words[query]) query = null;
 let lang = query;
 if (!lang) try { lang = localStorage.getItem('oficina-language') === 'en' ? 'en' : 'pt-BR'; } catch { lang = 'pt-BR'; }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-// "chosen" changes at once. "current" follows when the page has drawn that game.
-let chosen = null, current = null, slide = 0, transition = null;
+const wide = matchMedia('(min-width: 901px)');
+let current = null, slide = 0;
 
 const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const capital = text => text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
@@ -71,51 +71,56 @@ function progress(game) {
 function fitTitle() {
   const box = $('title'), span = box.firstElementChild, room = box.clientWidth;
   if (!room || !span.textContent) return;
+  span.getAnimations().forEach(a => a.cancel());
+  box.classList.remove('wrap');
   const width = (size, stretch) => { span.style.fontSize = `${size}px`; span.style.fontStretch = `${stretch}%`; return span.getBoundingClientRect().width; };
-  const narrow = width(100, 62) / 100, wide = width(100, 125) / 100;
-  const tallest = Math.min(innerHeight * .175, innerWidth * .16, 150);
-  const size = Math.min(tallest, Math.max(room / wide, Math.min(room / narrow, tallest * .72)));
+  const narrow = width(100, 62) / 100, broad = width(100, 125) / 100;
+  const tallest = Math.min(innerHeight * .15, innerWidth * .16, 140);
+  const size = Math.min(tallest, Math.max(room / broad, Math.min(room / narrow, tallest * .72)));
+  // A very long name wraps, because one line would be too small to read as a title.
+  if (size < 32) { box.classList.add('wrap'); width(32, 80); return; }
   let low = 62, high = 125;
   for (let i = 0; i < 9; i++) { const mid = (low + high) / 2; if (width(size, mid) > room) high = mid; else low = mid; }
   width(size, low);
 }
 
-function show(item, zoom) {
-  const label = item.caption?.[lang] || (item.type === 'video' ? words[lang].video : words[lang].shot)(slide + 1, current.gallery.length);
-  if (item.type === 'video') return make('video', { src: item.src, poster: item.poster || '', controls: true, preload: item.poster ? 'none' : 'metadata', playsInline: true, ariaLabel: label });
-  const image = make('img', { src: item.src, alt: label });
-  return zoom ? make('button', { type: 'button', title: words[lang].enlarge, onclick: openViewer }, image) : image;
+/** Shows the cover behind the text. "by" is the direction the player moved in the list, or 0 for no motion. */
+function setArt(game, by) {
+  const art = $('art');
+  if (!game.cover) return art.replaceChildren();
+  const image = make('img', { src: game.cover, alt: '' });
+  art.append(image);
+  const clear = () => { while (art.firstChild !== image && image.parentNode) art.firstChild.remove(); };
+  if (!by || calm.matches) return clear();
+  // The list is a column on wide screens and a row on small ones. The art moves the same way.
+  const from = `translate${wide.matches ? 'Y' : 'X'}(${by > 0 ? 100 : -100}%)`, timing = { duration: 380, easing: 'cubic-bezier(.2,.75,.15,1)' };
+  image.animate([{ transform: from }, { transform: 'none' }], timing).onfinish = clear;
+  const title = $('title').firstElementChild;
+  title.animate([{ fontStretch: '62%' }, { fontStretch: title.style.fontStretch }], timing);
 }
 
-function setSlide(index) {
-  const items = current.gallery;
-  slide = (index + items.length) % items.length;
-  $('frame').replaceChildren(show(items[slide], true));
-  $('caption').textContent = items[slide].caption?.[lang] || '';
-  [...$('shots').children].forEach((b, i) => (i === slide ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
-  if ($('viewer').open) fillViewer();
-}
 function fillViewer() {
-  $('viewer-frame').replaceChildren(show(current.gallery[slide], false));
-  $('viewer-caption').textContent = $('caption').textContent;
+  const item = current.gallery[slide], label = shotLabel(current, item, slide);
+  $('viewer-frame').replaceChildren(item.type === 'video'
+    ? make('video', { src: item.src, poster: item.poster || '', controls: true, preload: item.poster ? 'none' : 'metadata', playsInline: true, ariaLabel: label })
+    : make('img', { src: item.src, alt: label }));
 }
-function openViewer() { fillViewer(); $('viewer').showModal(); }
-/** Moves to the next image. In the full-screen view, videos are skipped. */
-function step(by) {
-  const items = current.gallery;
-  let next = slide;
-  do next = (next + by + items.length) % items.length; while ($('viewer').open && items[next].type === 'video' && next !== slide);
-  setSlide(next);
+const shotLabel = (game, item, i) => `${game.title[lang]}. ${(item.type === 'video' ? words[lang].video : words[lang].shot)(i + 1, game.gallery.length)}`;
+function openViewer(index) {
+  slide = index;
+  fillViewer();
+  $('viewer-back').hidden = $('viewer-next').hidden = current.gallery.length < 2;
+  $('viewer').showModal();
 }
+function step(by) { slide = (slide + by + current.gallery.length) % current.gallery.length; fillViewer(); }
 
-function render(game) {
+function render(game, by = 0) {
   const t = words[lang], fact = facts(game), saved = progress(game);
   current = game;
   const root = document.documentElement;
   for (const name of ['ground', 'accent']) game.colors ? root.style.setProperty(`--${name}`, game.colors[name]) : root.style.removeProperty(`--${name}`);
   document.querySelector('meta[name=theme-color]').content = game.colors?.ground || '#1c2b33';
 
-  if (game.cover) $('art').src = game.cover; else $('art').removeAttribute('src');
   $('title').firstElementChild.textContent = game.title[lang];
   $('tagline').textContent = game.tagline[lang];
   $('summary').replaceChildren(...['genre', 'players', 'time', 'controls'].filter(k => fact[k]).map(k => make('li', { textContent: fact[k] })));
@@ -127,45 +132,48 @@ function render(game) {
   if (saved) fact[saved.saved ? 'saved' : 'last'] = saved.label;
   $('facts').replaceChildren(...Object.entries(fact).flatMap(([k, v]) => [make('dt', { textContent: t[k] }), make('dd', { textContent: v })]));
 
-  const any = game.gallery.length > 0;
-  $('more').textContent = any ? t.more : t.moreText;
-  $('gallery').hidden = !any;
-  $('details').classList.toggle('no-gallery', !any);
-  $('shots').hidden = game.gallery.length < 2;
+  $('more').textContent = t.more;
+  if ($('shots').contains(document.activeElement)) $('play').focus({ preventScroll: true });
+  $('shots').hidden = !game.gallery.length;
+  $('shots').scrollLeft = 0;
   $('shots').replaceChildren(...game.gallery.map((item, i) => {
     const thumb = item.type === 'image' ? item.src : item.poster;
-    const label = item.caption?.[lang] || (item.type === 'video' ? t.video : t.shot)(i + 1, game.gallery.length);
-    return make('button', { type: 'button', className: item.type, ariaLabel: label, onclick: () => setSlide(i) }, ...(thumb ? [make('img', { src: thumb, alt: '', loading: 'lazy' })] : []));
+    return make('button', { type: 'button', className: item.type, ariaLabel: shotLabel(game, item, i), onclick: () => openViewer(i) }, ...(thumb ? [make('img', { src: thumb, alt: '' })] : []));
   }));
-  if (any) setSlide(0);
 
-  for (const link of $('strip').children) {
-    if (link.dataset.id !== game.id) { link.removeAttribute('aria-current'); continue; }
-    link.setAttribute('aria-current', 'true');
-    const strip = $('strip'), a = link.getBoundingClientRect(), b = strip.getBoundingClientRect();
-    if (a.left < b.left + 20 || a.right > b.right - 20) strip.scrollBy({ left: a.left - b.left - (b.width - a.width) / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+  for (const row of $('list').children) {
+    if (row.dataset.id !== game.id) { row.removeAttribute('aria-current'); continue; }
+    row.setAttribute('aria-current', 'true');
+    // Only the list scrolls here, never the page.
+    const list = $('list'), a = row.getBoundingClientRect(), b = list.getBoundingClientRect();
+    if (a.left < b.left || a.right > b.right - 20 || a.top < b.top || a.bottom > b.bottom) {
+      const left = a.left - b.left - (b.width - a.width) / 2, top = a.top - b.top - (b.height - a.height) / 2;
+      const near = Math.abs(left) < 2 * b.width && Math.abs(top) < 2 * b.height;
+      list.scrollBy({ left, top, behavior: by && near && !calm.matches ? 'smooth' : 'instant' });
+    }
   }
   fitTitle();
+  setArt(game, by);
 }
 
 /** Selects a game. "push" adds a step for the Back button. Arrow keys and swipes use "replace". */
-function select(game, history_) {
-  if (!game || game === chosen) return;
-  chosen = game;
-  if (history_) history[`${history_}State`](null, '', `#${encodeURIComponent(game.id)}`);
-  transition?.skipTransition();
-  const cover = [...$('strip').children].find(a => a.dataset.id === game.id)?.querySelector('img');
-  if (!document.startViewTransition || calm.matches || !cover || scrollY > innerHeight / 2) return render(game);
-  cover.style.viewTransitionName = 'art';
-  $('art').style.viewTransitionName = 'none';
-  transition = document.startViewTransition(async () => {
-    cover.style.viewTransitionName = $('art').style.viewTransitionName = '';
-    render(game);
-    await $('art').decode().catch(() => {});
-  });
-  transition.ready.catch(() => {});
+function select(game, how, by) {
+  if (!game || game === current) return;
+  if (how) {
+    history[`${how}State`](null, '', `#${encodeURIComponent(game.id)}`);
+    // The change happens at the top of the page, so make sure the player sees it.
+    scrollTo({ top: 0, behavior: 'instant' });
+  }
+  render(game, by || games.indexOf(game) - games.indexOf(current));
 }
-const move = by => select(games[(games.indexOf(chosen) + by + games.length) % games.length], 'replace');
+const move = by => select(games[(games.indexOf(current) + by + games.length) % games.length], 'replace', by);
+
+/** Fades the ends of the list where more games are out of view. */
+function listEnds() {
+  const l = $('list'), before = l.scrollTop + l.scrollLeft, after = l.scrollHeight - l.clientHeight + l.scrollWidth - l.clientWidth - before;
+  l.style.setProperty('--before', before > 4 ? '44px' : '0px');
+  l.style.setProperty('--after', after > 4 ? '44px' : '0px');
+}
 
 function labels() {
   const t = words[lang];
@@ -178,19 +186,22 @@ function labels() {
   $('about-close').textContent = $('viewer-close').textContent = t.close;
   $('viewer-back').textContent = t.back;
   $('viewer-next').textContent = t.next;
-  $('viewer').ariaLabel = $('gallery').ariaLabel = t.gallery;
-  $('strip').ariaLabel = t.games;
+  $('viewer').ariaLabel = $('shots').ariaLabel = t.gallery;
+  $('count').textContent = t.count(games.length);
   $('empty').textContent = t.empty;
-  $('strip').replaceChildren(...games.map(g => {
-    const link = make('a', { href: `#${encodeURIComponent(g.id)}`, title: g.title[lang] }, make('img', { src: g.cover || '', alt: g.title[lang], draggable: false }));
-    link.dataset.id = g.id;
-    link.onclick = event => {
+  $('list').replaceChildren(...games.map(g => {
+    const name = make('span', {}, make('b', { textContent: g.title[lang] }), ...(g.genre ? [make('small', { textContent: g.genre[lang] })] : []));
+    const row = make('a', { href: `#${encodeURIComponent(g.id)}`, draggable: false }, ...(g.cover ? [make('img', { loading: 'lazy', src: g.cover, alt: '', draggable: false })] : []), name);
+    row.dataset.id = g.id;
+    // Screenshots start loading when the player points at a game, so they are ready on the click.
+    row.onpointerenter = () => { for (const item of g.gallery) if (item.type === 'image') new Image().src = item.src; };
+    row.onclick = event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
-      // Enter on the cover that is already selected starts the game.
-      if (g === chosen && event.detail === 0) location.href = address(g); else select(g, 'push');
+      // Enter on the game that is already selected starts it.
+      if (g === current && event.detail === 0) location.href = address(g); else select(g, 'push');
     };
-    return link;
+    return row;
   }));
 }
 
@@ -201,30 +212,28 @@ $('language').onclick = () => {
   url.searchParams.set('lang', lang);
   history.replaceState(null, '', url);
   labels();
-  if (current) { const at = slide; render(current); if (current.gallery.length) setSlide(at); }
+  if (current) render(current);
 };
 $('about-open').onclick = () => $('about').showModal();
 $('viewer-back').onclick = () => step(-1);
 $('viewer-next').onclick = () => step(1);
+$('viewer').onclose = () => $('viewer-frame').replaceChildren();
 $('more').onclick = event => { event.preventDefault(); $('details').scrollIntoView(); $('details').focus({ preventScroll: true }); };
 
 addEventListener('keydown', event => {
   if (!current || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || $('about').open || event.target.matches('video')) return;
-  const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  const inList = $('list').contains(document.activeElement);
+  const by = { ArrowLeft: -1, ArrowRight: 1, ...(inList && { ArrowUp: -1, ArrowDown: 1 }) }[event.key];
   if (by) {
     event.preventDefault();
-    // Arrows change the image while the gallery is in use, and the game everywhere else.
-    if ($('viewer').open || $('gallery').contains(document.activeElement)) { if (current.gallery.length > 1) step(by); }
-    else {
-      const inStrip = $('strip').contains(document.activeElement);
-      move(by);
-      if (inStrip) [...$('strip').children].find(a => a.dataset.id === chosen.id)?.focus({ preventScroll: true });
-    }
+    if ($('viewer').open) return step(by);
+    move(by);
+    if (inList) $('list').querySelector('[aria-current]').focus({ preventScroll: true });
   } else if (event.key === 'Enter' && document.activeElement === document.body) location.href = address(current);
 });
 
 let start = null;
-$('stage').addEventListener('touchstart', e => { start = e.touches.length === 1 && !e.target.closest('#strip') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+$('stage').addEventListener('touchstart', e => { start = e.touches.length === 1 && !e.target.closest('#shots') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
 $('stage').addEventListener('touchend', e => {
   if (!start) return;
   const x = e.changedTouches[0].clientX - start[0], y = e.changedTouches[0].clientY - start[1];
@@ -233,14 +242,15 @@ $('stage').addEventListener('touchend', e => {
 }, { passive: true });
 
 addEventListener('popstate', () => select(fromHash() || games[0]));
-addEventListener('resize', fitTitle);
+addEventListener('resize', () => { fitTitle(); listEnds(); });
+$('list').onscroll = listEnds;
 // A saved game can change while the player is away in a game.
 addEventListener('pageshow', event => { if (event.persisted && current) render(current); });
 
 labels();
 $('app').hidden = !games.length;
 $('empty').hidden = games.length > 0;
-if (games.length) render(chosen = fromHash() || games[0]);
-document.fonts.ready.then(fitTitle);
+if (games.length) render(fromHash() || games[0]);
+document.fonts.ready.then(() => { fitTitle(); listEnds(); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./offline.js').catch(() => {});
 })();

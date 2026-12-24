@@ -24,41 +24,11 @@
   "languages": ["en"],
   "colors": { "ground": "#4a1822", "accent": "#ffd87a" },
   "gallery": [
-    {
-      "src": "media/01-statue.webp",
-      "caption": {
-        "pt-BR": "O rei pediu uma estátua de ouro",
-        "en": "The King asked for a golden statue"
-      }
-    },
-    {
-      "src": "media/02-ledger.webp",
-      "caption": {
-        "pt-BR": "O livro que o rei vai ler",
-        "en": "The book the King will read"
-      }
-    },
-    {
-      "src": "media/03-auditor.webp",
-      "caption": {
-        "pt-BR": "O auditor trouxe a própria lanterna",
-        "en": "The auditor brought his own lantern"
-      }
-    },
-    {
-      "src": "media/04-winter.webp",
-      "caption": {
-        "pt-BR": "Fevereiro, neve e uma torta muito tributável",
-        "en": "February, snow and a very taxable pie"
-      }
-    },
-    {
-      "src": "media/05-ending.webp",
-      "caption": {
-        "pt-BR": "Um dos dez finais",
-        "en": "One of ten endings"
-      }
-    }
+    "media/01-statue.webp",
+    "media/02-ledger.webp",
+    "media/03-auditor.webp",
+    "media/04-winter.webp",
+    "media/05-ending.webp"
   ],
   "order": 50
 }

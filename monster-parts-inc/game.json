@@ -24,41 +24,11 @@
   "languages": ["en"],
   "colors": { "ground": "#24324f", "accent": "#ff9ccb" },
   "gallery": [
-    {
-      "src": "media/01-snip.webp",
-      "caption": {
-        "pt-BR": "Corte com o ponteiro no verde",
-        "en": "Snip while the needle is in the green"
-      }
-    },
-    {
-      "src": "media/02-protest.webp",
-      "caption": {
-        "pt-BR": "Um monstro à solta e um protesto na esteira",
-        "en": "A monster on the loose and a protest on the belt"
-      }
-    },
-    {
-      "src": "media/03-breed.webp",
-      "caption": {
-        "pt-BR": "Escolha o par e veja o que o filhote pode herdar",
-        "en": "Pick a pair and see what the baby could inherit"
-      }
-    },
-    {
-      "src": "media/04-senate.webp",
-      "caption": {
-        "pt-BR": "Um almoço muda muitas opiniões",
-        "en": "Lunch changes a lot of minds"
-      }
-    },
-    {
-      "src": "media/05-sunset.webp",
-      "caption": {
-        "pt-BR": "O expediente continua ao pôr do sol",
-        "en": "The working day goes on at sunset"
-      }
-    }
+    "media/01-snip.webp",
+    "media/02-protest.webp",
+    "media/03-breed.webp",
+    "media/04-senate.webp",
+    "media/05-sunset.webp"
   ],
   "order": 40
 }

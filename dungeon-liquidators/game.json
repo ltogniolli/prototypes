@@ -24,41 +24,11 @@
   "languages": ["en"],
   "colors": { "ground": "#2f2620", "accent": "#ffae57" },
   "gallery": [
-    {
-      "src": "media/01-trap.webp",
-      "caption": {
-        "pt-BR": "Todo cabo começa em uma peça. Ache qual.",
-        "en": "Every cable starts at one part. Find it."
-      }
-    },
-    {
-      "src": "media/02-entrance.webp",
-      "caption": {
-        "pt-BR": "A Nona Sala das Caldeiras, visitas com hora marcada",
-        "en": "The Ninth Boiler Room, visitors by appointment only"
-      }
-    },
-    {
-      "src": "media/03-loan.webp",
-      "caption": {
-        "pt-BR": "O credor tem cinco contratos para você escolher",
-        "en": "The lender has five contracts to choose from"
-      }
-    },
-    {
-      "src": "media/04-corridor.webp",
-      "caption": {
-        "pt-BR": "O pêndulo ainda está ligado",
-        "en": "The pendulum is still running"
-      }
-    },
-    {
-      "src": "media/05-auction.webp",
-      "caption": {
-        "pt-BR": "Três masmorras falidas no leilão do dia",
-        "en": "Three bankrupt dungeons in today’s auction"
-      }
-    }
+    "media/01-trap.webp",
+    "media/02-entrance.webp",
+    "media/03-loan.webp",
+    "media/04-corridor.webp",
+    "media/05-auction.webp"
   ],
   "order": 90
 }
