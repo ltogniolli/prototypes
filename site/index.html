@@ -54,11 +54,10 @@
 
 <dialog id="viewer">
   <div id="viewer-frame"></div>
-  <form method="dialog">
-    <button type="button" id="viewer-back"></button>
-    <button type="button" id="viewer-next"></button>
-    <button id="viewer-close"></button>
-  </form>
+  <form method="dialog"><button id="viewer-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></form>
+  <button type="button" id="viewer-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <button type="button" id="viewer-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+  <div id="viewer-shots" role="group"></div>
 </dialog>
 <dialog id="about">
   <h2 id="about-title"></h2>

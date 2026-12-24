@@ -104,13 +104,24 @@ function fillViewer() {
   $('viewer-frame').replaceChildren(item.type === 'video'
     ? make('video', { src: item.src, poster: item.poster || '', controls: true, preload: item.poster ? 'none' : 'metadata', playsInline: true, ariaLabel: label })
     : make('img', { src: item.src, alt: label }));
+  [...$('viewer-shots').children].forEach((shot, i) => {
+    if (i !== slide) return shot.removeAttribute('aria-current');
+    shot.setAttribute('aria-current', 'true');
+    shot.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'instant' : 'smooth' });
+  });
 }
+/** Makes one small button per screenshot or video. */
+const thumbs = (game, onclick) => game.gallery.map((item, i) => {
+  const thumb = item.type === 'image' ? item.src : item.poster;
+  return make('button', { type: 'button', className: `shot ${item.type}`, ariaLabel: shotLabel(game, item, i), onclick: () => onclick(i) }, ...(thumb ? [make('img', { src: thumb, alt: '' })] : []));
+});
 const shotLabel = (game, item, i) => `${game.title[lang]}. ${(item.type === 'video' ? words[lang].video : words[lang].shot)(i + 1, game.gallery.length)}`;
 function openViewer(index) {
   slide = index;
-  fillViewer();
-  $('viewer-back').hidden = $('viewer-next').hidden = current.gallery.length < 2;
+  $('viewer-back').hidden = $('viewer-next').hidden = $('viewer-shots').hidden = current.gallery.length < 2;
+  $('viewer-shots').replaceChildren(...thumbs(current, i => { slide = i; fillViewer(); }));
   $('viewer').showModal();
+  fillViewer();
 }
 function step(by) { slide = (slide + by + current.gallery.length) % current.gallery.length; fillViewer(); }
 
@@ -136,10 +147,7 @@ function render(game, by = 0) {
   if ($('shots').contains(document.activeElement)) $('play').focus({ preventScroll: true });
   $('shots').hidden = !game.gallery.length;
   $('shots').scrollLeft = 0;
-  $('shots').replaceChildren(...game.gallery.map((item, i) => {
-    const thumb = item.type === 'image' ? item.src : item.poster;
-    return make('button', { type: 'button', className: item.type, ariaLabel: shotLabel(game, item, i), onclick: () => openViewer(i) }, ...(thumb ? [make('img', { src: thumb, alt: '' })] : []));
-  }));
+  $('shots').replaceChildren(...thumbs(game, openViewer));
 
   for (const row of $('list').children) {
     if (row.dataset.id !== game.id) { row.removeAttribute('aria-current'); continue; }
@@ -183,10 +191,10 @@ function labels() {
   $('language').lang = lang === 'en' ? 'pt-BR' : 'en';
   $('about-open').textContent = t.about;
   $('about-text').replaceChildren(...t.text.map(p => make('p', { textContent: p })));
-  $('about-close').textContent = $('viewer-close').textContent = t.close;
-  $('viewer-back').textContent = t.back;
-  $('viewer-next').textContent = t.next;
-  $('viewer').ariaLabel = $('shots').ariaLabel = t.gallery;
+  $('about-close').textContent = $('viewer-close').ariaLabel = $('viewer-close').title = t.close;
+  $('viewer-back').ariaLabel = $('viewer-back').title = t.back;
+  $('viewer-next').ariaLabel = $('viewer-next').title = t.next;
+  $('viewer').ariaLabel = $('shots').ariaLabel = $('viewer-shots').ariaLabel = t.gallery;
   $('count').textContent = t.count(games.length);
   $('empty').textContent = t.empty;
   $('list').replaceChildren(...games.map(g => {
@@ -232,14 +240,19 @@ addEventListener('keydown', event => {
   } else if (event.key === 'Enter' && document.activeElement === document.body) location.href = address(current);
 });
 
-let start = null;
-$('stage').addEventListener('touchstart', e => { start = e.touches.length === 1 && !e.target.closest('#shots') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
-$('stage').addEventListener('touchend', e => {
-  if (!start) return;
-  const x = e.changedTouches[0].clientX - start[0], y = e.changedTouches[0].clientY - start[1];
-  start = null;
-  if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) move(x < 0 ? 1 : -1);
-}, { passive: true });
+/** Calls "go" with 1 or -1 after a sideways swipe. Parts that scroll sideways themselves are left alone. */
+function onSwipe(area, go) {
+  let start = null;
+  area.addEventListener('touchstart', e => { start = e.touches.length === 1 && !e.target.closest('#shots, #viewer-shots, video') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  area.addEventListener('touchend', e => {
+    if (!start) return;
+    const x = e.changedTouches[0].clientX - start[0], y = e.changedTouches[0].clientY - start[1];
+    start = null;
+    if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) go(x < 0 ? 1 : -1);
+  }, { passive: true });
+}
+onSwipe($('stage'), move);
+onSwipe($('viewer'), by => { if (current.gallery.length > 1) step(by); });
 
 addEventListener('popstate', () => select(fromHash() || games[0]));
 addEventListener('resize', () => { fitTitle(); listEnds(); });
