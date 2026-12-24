@@ -1,6 +1,6 @@
 const files=["index.html","studio.html","expedition.html","fabrica-de-tonicos.html","published/expedition.js","published/fabrica-de-tonicos.js","published/index.js","published/locale.js","published/random.js","published/save.js","published/save2.js","published/stage.js","published/studio.js"];
 const prefix='oficina:'+self.registration.scope;
-const cacheId=prefix+'5e05dc4ac11fccc5';
+const cacheId=prefix+'6e1913e10cb5e4ce';
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(cacheId).then(cache=>cache.addAll(files.map(file=>new Request(file,{cache:'reload'})))));
 });
