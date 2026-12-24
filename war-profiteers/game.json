@@ -23,11 +23,5 @@
   "controls": ["mouse", "keyboard", "touch"],
   "languages": ["en"],
   "colors": { "ground": "#3b2f4a", "accent": "#ffb648" },
-  "gallery": [
-    "media/01-war.webp",
-    "media/02-troops.webp",
-    "media/03-table.webp",
-    "media/04-peace.webp"
-  ],
   "order": 30
 }

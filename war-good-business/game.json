@@ -23,11 +23,5 @@
   "controls": ["mouse", "keyboard", "touch"],
   "languages": ["en"],
   "colors": { "ground": "#3f2417", "accent": "#c3dc6a" },
-  "gallery": [
-    "media/01-battle.webp",
-    "media/02-night.webp",
-    "media/03-letter.webp",
-    "media/04-upgrades.webp"
-  ],
   "order": 70
 }

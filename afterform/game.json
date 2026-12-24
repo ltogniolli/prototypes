@@ -26,11 +26,5 @@
     "en": "Contains blood and gore. Made for a computer with a mouse and a dedicated graphics card."
   },
   "colors": { "ground": "#14211f", "accent": "#ff7d68" },
-  "gallery": [
-    "media/01-fight.webp",
-    "media/02-sector.webp",
-    "media/03-implants.webp",
-    "media/04-tanks.webp"
-  ],
   "order": 100
 }

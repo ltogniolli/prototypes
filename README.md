@@ -58,16 +58,28 @@ Only `title` and `tagline` are required. The page leaves out any fact that is mi
 
 ## Publish from a game's own repository
 
-A game can keep `game.json` and `media` in its own repository and copy them here with each build. In its publishing workflow, next to the line that copies `index.html`:
+A game can keep its page here up to date from its own repository, in a `library` folder:
 
-```sh
-cp game.json "$SITE/my-game/"
-rm -rf "$SITE/my-game/media" && cp -R media "$SITE/my-game/"
+```
+library/
+  game.json              optional, replaces the one here
+  media/
+    cover.svg            optional, like every file in this folder
+    00-trailer.mp4       a video, first in the gallery because of its name
+    00-trailer.jpg       optional, the picture shown before the video plays
+    01-start.webp
 ```
 
-`$SITE` is the checkout of this repository. The commit must include the new files, for example with `git add my-game`. Push with a deploy key or a personal token, because GitHub doesn't start workflows for pushes made with the default `GITHUB_TOKEN`.
+In its publishing workflow, next to the line that copies `index.html`:
 
-A game that doesn't copy these files keeps the ones that are already here.
+```sh
+if [ -f library/game.json ]; then cp library/game.json "prototypes/$FOLDER/game.json"; fi
+if [ -d library/media ]; then mkdir -p "prototypes/$FOLDER/media" && cp -R library/media/. "prototypes/$FOLDER/media/"; fi
+```
+
+`prototypes` is the checkout of this repository and `$FOLDER` is the game's folder. The commit must include the new files, for example with `git add -- "$FOLDER"`. Push with a deploy key or a personal token, because GitHub doesn't start workflows for pushes made with the default `GITHUB_TOKEN`.
+
+Files with the same name are replaced, and the others stay. To take a file off the page, delete it here too. If `game.json` has a `gallery` list, only the files in that list are shown.
 
 ## Player feedback
 

@@ -23,11 +23,5 @@
   "controls": ["mouse", "keyboard", "touch"],
   "languages": ["en"],
   "colors": { "ground": "#1d2145", "accent": "#f5a86c" },
-  "gallery": [
-    "media/01-autumn.webp",
-    "media/02-inquisitor.webp",
-    "media/03-dusk.webp",
-    "media/04-winter.webp"
-  ],
   "order": 60
 }
