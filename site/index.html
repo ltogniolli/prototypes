@@ -25,6 +25,11 @@
 
   <section class="stage" id="stage">
     <div class="art" id="art"></div>
+    <div class="ask" id="ask" aria-live="polite" hidden>
+      <p id="ask-text"></p>
+      <button class="play" type="button" id="ask-yes"></button>
+      <button class="more" type="button" id="ask-no"></button>
+    </div>
     <div class="pitch">
       <h2 id="title" aria-live="polite"><span></span></h2>
       <p id="tagline"></p>
@@ -33,6 +38,7 @@
       <div class="actions">
         <a class="play" id="play"></a>
         <a class="more" id="more" href="#details"></a>
+        <a class="more" id="feedback" target="_blank" rel="noopener"></a>
       </div>
       <div class="shots" id="shots" role="group"></div>
     </div>

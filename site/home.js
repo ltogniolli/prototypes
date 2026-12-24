@@ -4,23 +4,23 @@ const $ = id => document.getElementById(id);
 const words = {
   'pt-BR': {
     site: 'Oficina de jogos', other: 'English', about: 'Sobre', close: 'Fechar', count: n => (n === 1 ? '1 jogo' : `${n} jogos`), empty: 'Nenhum jogo foi publicado ainda.',
-    play: 'Jogar', resume: 'Continuar', more: 'Sobre este jogo', gallery: 'Imagens do jogo',
+    play: 'Jogar', resume: 'Continuar', more: 'Sobre este jogo', feedback: 'Dar opinião', ask: name => `Gostou de ${name}?`, later: 'Agora não', gallery: 'Imagens do jogo',
     shot: (n, all) => `Imagem ${n} de ${all}`, video: (n, all) => `Vídeo, item ${n} de ${all}`, back: 'Anterior', next: 'Próxima',
     genre: 'Gênero', players: 'Jogadores', time: 'Duração', controls: 'Controles', languages: 'Idiomas', daily: 'Desafio diário', saved: 'Partida salva', last: 'Última partida',
     one: 'Um jogador', many: (a, b) => (a === b ? `${a} jogadores` : b - a === 1 ? `${a} ou ${b} jogadores` : `${a} a ${b} jogadores`), online: 'online',
     minutes: (a, b) => (a === b ? `${a} min` : `${a} a ${b} min`),
     mouse: 'mouse', keyboard: 'teclado', touch: 'toque', gamepad: 'controle',
-    text: ['Jogos de estratégia, gestão, ação e faz de conta que rodam no navegador, sem instalar nada.', 'Seu progresso fica salvo neste navegador. Os desafios diários seguem a data UTC.', 'Em Expedition e Fábrica de Tônicos, F2 abre opções e partidas.'],
+    text: ['Jogos de estratégia, gestão, ação e faz de conta que rodam no navegador, sem instalar nada.', 'Seu progresso fica salvo neste navegador. Os desafios diários seguem a data UTC.', 'Dar opinião abre um formulário do Tally. Ele envia sua resposta, o nome do jogo e o idioma, sem pedir nome nem e-mail.', 'Em Expedition e Fábrica de Tônicos, F2 abre opções e partidas.'],
   },
   en: {
     site: 'Game Workshop', other: 'Português', about: 'About', close: 'Close', count: n => (n === 1 ? '1 game' : `${n} games`), empty: 'No games have been published yet.',
-    play: 'Play', resume: 'Resume', more: 'About this game', gallery: 'Game screenshots',
+    play: 'Play', resume: 'Resume', more: 'About this game', feedback: 'Give feedback', ask: name => `Did you like ${name}?`, later: 'Not now', gallery: 'Game screenshots',
     shot: (n, all) => `Screenshot ${n} of ${all}`, video: (n, all) => `Video, item ${n} of ${all}`, back: 'Previous', next: 'Next',
     genre: 'Genre', players: 'Players', time: 'Length', controls: 'Controls', languages: 'Languages', daily: 'Daily challenge', saved: 'Saved game', last: 'Last game',
     one: 'Single player', many: (a, b) => (a === b ? `${a} players` : b - a === 1 ? `${a} or ${b} players` : `${a} to ${b} players`), online: 'online',
     minutes: (a, b) => (a === b ? `${a} min` : `${a} to ${b} min`),
     mouse: 'mouse', keyboard: 'keyboard', touch: 'touch', gamepad: 'gamepad',
-    text: ['Strategy, management, action and make-believe games that run in the browser, with nothing to install.', 'Your progress is saved in this browser. Daily challenges follow the UTC date.', 'In Expedition and Tonic Factory, F2 opens settings and saves.'],
+    text: ['Strategy, management, action and make-believe games that run in the browser, with nothing to install.', 'Your progress is saved in this browser. Daily challenges follow the UTC date.', 'Give feedback opens a Tally form. It sends your answer, the name of the game and the language, and never asks for your name or email.', 'In Expedition and Tonic Factory, F2 opens settings and saves.'],
   },
 };
 
@@ -32,6 +32,9 @@ if (!lang) try { lang = localStorage.getItem('oficina-language') === 'en' ? 'en'
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const wide = matchMedia('(min-width: 901px)');
 let current = null, slide = 0;
+
+// Answers go to this Tally form, which has the hidden fields "game" and "lang".
+const form = 'dbPpvD';
 
 const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const capital = text => text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
@@ -99,6 +102,41 @@ function setArt(game, by) {
   title.animate([{ fontStretch: '62%' }, { fontStretch: title.style.fontStretch }], timing);
 }
 
+// Remembers, in this browser only, when each game was started and which games were already asked about.
+const visits = () => { try { return { played: {}, asked: {}, ...JSON.parse(localStorage.getItem('oficina-feedback')) }; } catch { return { played: {}, asked: {} }; } };
+function remember(kind, id) {
+  const all = visits();
+  all[kind][id] = Date.now();
+  try { localStorage.setItem('oficina-feedback', JSON.stringify(all)); } catch {}
+}
+const start = game => { remember('played', game.id); location.href = address(game); };
+
+const formAddress = game => `https://tally.so/r/${form}?${new URLSearchParams({ game: game.id, lang })}`;
+let tally = null;
+/** Opens the form over the page. Tally's code loads only now, so a visit without feedback never contacts Tally. */
+async function openForm(game) {
+  remember('asked', game.id);
+  $('ask').hidden = true;
+  tally ||= new Promise((done, failed) => document.head.append(make('script', { src: 'https://tally.so/widgets/embed.js', onload: done, onerror: failed })));
+  try {
+    await tally;
+    window.Tally.openPopup(form, { layout: 'modal', width: 460, hideTitle: true, autoClose: 2500, hiddenFields: { game: game.id, lang } });
+  } catch { tally = null; location.href = formAddress(game); }
+}
+
+/** Asks once per game, when the player is back after at least a minute away. */
+let asking = null;
+function askAfterPlaying() {
+  if (document.visibilityState !== 'visible' || !$('ask').hidden || $('viewer').open || $('about').open) return;
+  const { played, asked } = visits();
+  const last = games.filter(g => played[g.id] && !asked[g.id] && Date.now() - played[g.id] > 60000).sort((a, b) => played[b.id] - played[a.id])[0];
+  if (!last) return;
+  remember('asked', last.id);
+  asking = last;
+  $('ask-text').textContent = words[lang].ask(last.title[lang]);
+  $('ask').hidden = false;
+}
+
 function fillViewer() {
   const item = current.gallery[slide], label = shotLabel(current, item, slide);
   $('viewer-frame').replaceChildren(item.type === 'video'
@@ -144,6 +182,7 @@ function render(game, by = 0) {
   $('facts').replaceChildren(...Object.entries(fact).flatMap(([k, v]) => [make('dt', { textContent: t[k] }), make('dd', { textContent: v })]));
 
   $('more').textContent = t.more;
+  $('feedback').href = formAddress(game);
   if ($('shots').contains(document.activeElement)) $('play').focus({ preventScroll: true });
   $('shots').hidden = !game.gallery.length;
   $('shots').scrollLeft = 0;
@@ -190,6 +229,9 @@ function labels() {
   $('language').textContent = t.other;
   $('language').lang = lang === 'en' ? 'pt-BR' : 'en';
   $('about-open').textContent = t.about;
+  $('feedback').textContent = $('ask-yes').textContent = t.feedback;
+  $('ask-no').textContent = t.later;
+  if (asking) $('ask-text').textContent = t.ask(asking.title[lang]);
   $('about-text').replaceChildren(...t.text.map(p => make('p', { textContent: p })));
   $('about-close').textContent = $('viewer-close').ariaLabel = $('viewer-close').title = t.close;
   $('viewer-back').ariaLabel = $('viewer-back').title = t.back;
@@ -207,7 +249,7 @@ function labels() {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
       // Enter on the game that is already selected starts it.
-      if (g === current && event.detail === 0) location.href = address(g); else select(g, 'push');
+      if (g === current && event.detail === 0) start(g); else select(g, 'push');
     };
     return row;
   }));
@@ -222,6 +264,10 @@ $('language').onclick = () => {
   labels();
   if (current) render(current);
 };
+for (const id of ['play', 'play-again']) $(id).addEventListener('click', () => remember('played', current.id));
+$('feedback').onclick = event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); openForm(current); };
+$('ask-yes').onclick = () => openForm(asking);
+$('ask-no').onclick = () => { $('ask').hidden = true; };
 $('about-open').onclick = () => $('about').showModal();
 $('viewer-back').onclick = () => step(-1);
 $('viewer-next').onclick = () => step(1);
@@ -237,7 +283,7 @@ addEventListener('keydown', event => {
     if ($('viewer').open) return step(by);
     move(by);
     if (inList) $('list').querySelector('[aria-current]').focus({ preventScroll: true });
-  } else if (event.key === 'Enter' && document.activeElement === document.body) location.href = address(current);
+  } else if (event.key === 'Enter' && document.activeElement === document.body) start(current);
 });
 
 /** Calls "go" with 1 or -1 after a sideways swipe. Parts that scroll sideways themselves are left alone. */
@@ -258,7 +304,8 @@ addEventListener('popstate', () => select(fromHash() || games[0]));
 addEventListener('resize', () => { fitTitle(); listEnds(); });
 $('list').onscroll = listEnds;
 // A saved game can change while the player is away in a game.
-addEventListener('pageshow', event => { if (event.persisted && current) render(current); });
+addEventListener('pageshow', event => { if (event.persisted && current) render(current); askAfterPlaying(); });
+document.addEventListener('visibilitychange', askAfterPlaying);
 
 labels();
 $('app').hidden = !games.length;

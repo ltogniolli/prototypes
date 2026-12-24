@@ -69,6 +69,10 @@ rm -rf "$SITE/my-game/media" && cp -R media "$SITE/my-game/"
 
 A game that doesn't copy these files keeps the ones that are already here.
 
+## Player feedback
+
+**Give feedback** opens a [Tally](https://tally.so) form, and the page asks once per game after someone plays. Answers appear only in the Tally account that owns the form. The page fills in two hidden fields: `game`, with the folder name, and `lang`. To use another form, add the same two fields to it and change `form` in `site/home.js`.
+
 ## Work on the home page
 
 ```sh
