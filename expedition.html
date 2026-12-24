@@ -113,5 +113,19 @@ main #side.open[data-view=mission]{padding-bottom:0}
 <div id="overlay" class="overlay" hidden></div>
 
 <script type="module" src="./published/expedition.js"></script>
+<script>
+if('serviceWorker' in navigator&&!document.querySelector('script[src*="@vite/client"]')&&location.protocol!=='file:'){
+ navigator.serviceWorker.register('./offline.js').then(reg=>{
+  const notify=()=>{if(!navigator.serviceWorker.controller)return;
+    const message=document.createElement('div');
+    message.style.cssText='position:fixed;z-index:2147483640;bottom:12px;right:12px;color:white;padding:12px;background:#21474b;border-radius:8px';
+    message.textContent='Atualização pronta. Feche as abas dos jogos para instalar. ';
+    const close=document.createElement('button');close.textContent='OK';close.onclick=()=>message.remove();message.append(close);document.body.append(message);
+  };
+  if(reg.waiting)notify();
+  reg.onupdatefound=()=>{const sw=reg.installing;if(sw)sw.onstatechange=()=>{if(sw.state==='installed')notify()}};
+ }).catch(()=>{});
+}
+</script>
 </body>
 </html>

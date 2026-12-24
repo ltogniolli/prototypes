@@ -1,41 +1,88 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Protótipos de jogos</title>
-  <style>
-    :root { color-scheme: dark; }
-    body {
-      margin: 0;
-      background: #141b1a;
-      color: #f1f4f2;
-      font: 1rem/1.5 system-ui, sans-serif;
-    }
-    main { max-width: 36rem; margin: 10vh auto; padding: 1.5rem; }
-    h1 { margin: 0 0 1.5rem; }
-    ul { display: grid; gap: 0.75rem; padding: 0; list-style: none; }
-    a {
-      display: block;
-      padding: 1rem;
-      border: 1px solid #57756b;
-      border-radius: 0.5rem;
-      color: #e2ffed;
-      background: #22332d;
-    }
-    a:hover, a:focus-visible { background: #304b41; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oficina de jogos · Expedition e Fábrica de Tônicos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a171d;color:#f7f0dc;font:16px/1.5 system-ui,sans-serif}main{max-width:1220px;margin:auto;padding:6vh 40px}header,footer,.details,nav{display:flex;gap:20px;align-items:center;justify-content:space-between}header,footer{border-bottom:1px solid #405255;padding:16px 0;color:#bacdc7}small,.kicker{font:bold 12px/1.6 system-ui;letter-spacing:2px;text-transform:uppercase;color:#f6cc83}h1,h2{font:normal clamp(38px,5vw,72px)/1.07 Georgia;margin:.35em 0 .7em;letter-spacing:-.035em}h2{font-size:clamp(30px,3vw,45px);margin:.3em 0}nav{align-items:stretch}a{width:50%;text-decoration:none;color:inherit;overflow:hidden;background:#132b31;border:1px solid #36575b;border-radius:17px;display:flex;flex-direction:column}a+a{background:#292329;border-color:#594438}a:is(:hover,:focus-visible){outline:2px solid #f9ce86;outline-offset:4px}svg{width:100%;display:block}section{padding:26px;display:flex;flex-direction:column;flex:1}p{margin:4px 0 24px;color:#c7d5d1;max-width:50ch}.details{margin-top:auto;align-items:center;color:#b6cbc8;font-size:14px}strong{border-radius:7px;padding:10px 16px;background:#aee5cb;color:#0a2426;white-space:nowrap}a+a strong{background:#f7c17d;color:#321e16}footer a{width:auto;background:none;border:0;color:#ace7d4;text-decoration:underline}footer{font-size:14px;margin-top:26px;border:0;flex-wrap:wrap}select{background:#132b31;color:#f7f0dc;border:1px solid #36575b;border-radius:7px;padding:8px}button{background:none;color:#f5d19b;border:1px solid #826644;padding:9px 16px;border-radius:6px;cursor:pointer}dialog{background:#152730;color:#eee7d5;max-width:500px;border:1px solid #50716c;border-radius:12px;padding:28px}dialog::backdrop{background:#0009}@media(max-width:820px){nav{flex-wrap:wrap}a{width:100%}main{padding:24px}}
+</style>
 </head>
-<body>
-  <main>
-    <h1>Protótipos de jogos</h1>
-    <nav aria-label="Jogos">
-      <ul>
-        <li><a href="expedition.html">Expedition</a></li>
-        <li><a href="fabrica-de-tonicos.html">Fábrica de Tônicos</a></li>
-        <li><a href="war-profiteers/index.html" lang="en">War Profiteers</a></li>
-      </ul>
-    </nav>
-  </main>
-</body>
-</html>
+<body><main>
+<header><small>✦　 Oficina de jogos</small><span id="daily"></span><select id="language" aria-label="Idioma" translate="no"><option value="pt-BR">Português</option><option value="en">English</option></select></header>
+<h1>Escolha sua próxima partida</h1>
+<nav aria-label="Jogos">
+<a href="expedition.html">
+<svg viewBox="0 0 600 298" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#487988"/><stop offset=".8" stop-color="#ffd597"/></linearGradient>
+<g id="pine"><path fill="#123c37" d="M-28 0L-12 -27H-21L-9 -54H-14L0 -94 15 -54H10L22 -27H14L30 0Z"/><path fill="#265749" d="M0 -94V0H-28L-12 -27H-21L-9 -54H-14Z"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H600V298H0Z"/><circle cx="405" cy="96" r="58" fill="#ffe4a3"/>
+<path fill="#526e73" d="M0 94L58 136 171 30 270 130 310 96 397 177 535 60 600 145V232H0Z"/>
+<path fill="#b4c4af" d="M171 30L115 83 150 72 173 96 183 65 210 71ZM535 60L487 100 512 90 536 108 549 93 564 99Z"/>
+<path fill="#2e5e5d" d="M0 138Q158 91 301 194Q460 179 600 118V251H0Z"/>
+<path fill="#69a6a2" d="M0 194H600V298H0Z"/><path fill="#dbd495" d="M318 199H472L340 203ZM352 210H526L393 214ZM396 222H501L410 226Z"/>
+<path fill="#21443b" d="M0 163L208 214 378 245 600 220V298H0Z"/>
+<path fill="#5e8054" d="M100 293Q270 170 455 263L576 298Z"/>
+<path fill="#e6ad58" d="M187 249L263 163 330 251Z"/><path fill="#a96034" d="M263 163L313 171 380 247 330 251Z"/><path fill="#3e3929" d="M240 249L263 188 288 251Z"/>
+<path stroke="#4f3425" stroke-width="4" d="M335 195V109"/><path fill="#e77442" d="M337 109H389L374 120 389 133H337Z"/>
+<use href="#pine" transform="translate(18 238) scale(2.3)"/><use href="#pine" transform="translate(80 236) scale(1.25)"/><use href="#pine" transform="translate(140 223) scale(.8)"/><use href="#pine" transform="translate(555 248) scale(1.9)"/><use href="#pine" transform="translate(491 256) scale(.9)"/>
+<path fill="#0d302f" d="M0 210L210 298H0ZM600 197L411 298H600Z"/>
+<path stroke="#193c3e" stroke-width="3" fill="none" d="M281 61l9 5 9 -5M311 46l11 6 11 -6M345 71l7 4 7 -4"/>
+</svg>
+<section><small>Exploração　 /　 8 a 60 min</small><h2>Expedition</h2><p>Monte sua equipe, atravesse o vale e decida qual descoberta vale uma corrida contra duas ligas rivais.</p><div class="details"><span id="expedition">Campanha e desafio diário</span><strong>Abrir atlas　→</strong></div></section></a>
+<a href="fabrica-de-tonicos.html">
+<svg viewBox="0 0 600 298" aria-hidden="true">
+<defs><linearGradient id="copper" x2="0" y2="1"><stop stop-color="#ffd091"/><stop offset=".48" stop-color="#bd6e3a"/><stop offset="1" stop-color="#6d362b"/></linearGradient>
+<g id="bottle"><path fill="currentColor" stroke="#ffdfa7" stroke-width="3" d="M-15 -168H15V-128Q45 -113 45 -87V-12Q45 0 33 0H-33Q-45 0 -45 -12V-87Q-45 -113 -15 -128Z"/><path fill="#fff3db99" d="M-32 -91Q-34 -105 -19 -112L-26 -92V-70H-32Z"/><path fill="#282131" d="M-45 -68H45V-22H-45Z"/><path fill="#ffcb77" d="M0 -62L17 -45 0 -28 -17 -45Z"/><path fill="url(#copper)" d="M-21 -180H21V-160H-21Z"/></g>
+<g id="g"><circle r="75" fill="#67392a" stroke="#c77b45" stroke-width="13" stroke-dasharray="16 9"/><circle r="63" fill="#17272b" stroke="#ffd292" stroke-width="6"/><circle r="50" fill="none" stroke="#ebca8a" stroke-width="10" stroke-dasharray="3 9"/><path stroke="#f68156" stroke-width="6" d="M0 0L-30 -28"/><circle r="9" fill="#ffd990"/></g></defs>
+<path fill="#3b2b30" d="M0 0H600V298H0Z"/><path stroke="#754535" stroke-width="3" d="M0 40H600M0 90H600M0 140H600M0 190H600M0 240H600M130 40V90M403 40V90M270 90V140M470 90V140"/>
+<path stroke="#a75d35" stroke-width="34" fill="none" d="M-30 104H54V0M600 154H530V0M0 35H600"/><path stroke="#ffc377" stroke-width="5" d="M0 26H600M44 0V105M520 0V158"/>
+<use href="#g" x="67" y="192"/><use href="#g" transform="translate(537 171) scale(-1 1)"/>
+<use href="#bottle" color="#d58538" transform="translate(165 261) scale(.9)"/><use href="#bottle" color="#558fc1" transform="translate(436 261) scale(.98)"/><use href="#bottle" color="#3cae9c" transform="translate(248 261) scale(1.2)"/><use href="#bottle" color="#925da5" transform="translate(348 261) scale(.84)"/>
+<path fill="url(#copper)" d="M0 261H600V298H0Z"/><path fill="#ffe3ab" d="M0 261H600V266H0Z"/>
+</svg>
+<section><small>Gestão　 /　 12 a 24 min</small><h2>Fábrica de Tônicos</h2><p>Combine máquinas, invente bebidas e conquiste a escritura da sua oficina em oito turnos no porto.</p><div class="details"><span id="tonics">Temporada e laboratório</span><strong>Abrir oficina　→</strong></div></section></a>
+<a href="war-profiteers/index.html">
+<svg viewBox="0 0 600 298" aria-hidden="true">
+<defs><linearGradient id="wp-dusk" x2="0" y2="1"><stop stop-color="#3b2f4a"/><stop offset=".55" stop-color="#b4553a"/><stop offset="1" stop-color="#f7b566"/></linearGradient><g id="wp-truck"><path fill="#d9573b" d="M44 -34H64L74 -18V0H44Z"/><path fill="#ffe0a0" d="M50 -29H61L68 -18H50Z"/><path fill="#3a2a24" d="M-12 -8H74V2H-12Z"/><path fill="#e8c26a" d="M-8 -36H16V-8H-8Z"/><path fill="#8fb8d8" d="M18 -32H40V-8H18Z"/><circle cx="6" cy="4" r="9" fill="#1b1412"/><circle cx="58" cy="4" r="9" fill="#1b1412"/></g></defs>
+<path fill="url(#wp-dusk)" d="M0 0H600V298H0Z"/><circle cx="430" cy="150" r="46" fill="#ffdc94"/>
+<path fill="#6d3f3c" d="M0 190L90 140 190 186 310 128 420 184 520 146 600 180V298H0Z"/>
+<path fill="#241a1c" d="M60 236V150L104 122V150L148 122V150L192 122V150L236 122V236ZM250 236V62H282L288 236ZM298 236V90H324L330 236Z"/>
+<path fill="#ffb648" d="M76 172H98V192H76ZM112 172H134V192H112ZM148 172H170V192H148ZM184 172H206V192H184Z"/><path fill="#ff8a3c" d="M250 62H282V70H250ZM298 90H324V97H298Z"/>
+<g fill="#4a3a44" opacity=".8"><circle cx="276" cy="42" r="18"/><circle cx="304" cy="26" r="24"/><circle cx="342" cy="16" r="28"/><circle cx="322" cy="72" r="14"/></g>
+<path fill="#3a2623" d="M0 234H600V298H0Z"/><path stroke="#a4744e" stroke-width="3" stroke-dasharray="26 18" d="M0 280H600"/>
+<use href="#wp-truck" transform="translate(150 262)"/><use href="#wp-truck" transform="translate(390 262)"/>
+</svg>
+<section><small>Estratégia　 /　 10 min</small><h2>War Profiteers</h2><p>Compre peças dos inimigos, venda armas a quem atira em você e termine a guerra como o mais rico. Em inglês.</p><div class="details"><span>Contra três rivais</span><strong>Abrir guerra　→</strong></div></section></a>
+</nav>
+<footer>Progresso neste navegador · F2 abre opções e partidas dentro dos jogos.<a href="studio.html">Estúdio de cenários</a><button onclick="document.querySelector('dialog').showModal()">Sobre a edição</button></footer>
+<dialog><h2>Oficina de jogos</h2><p>Dois jogos de estratégia em tempo real, com ilustrações originais e áudio sintetizado. Feitos com TypeScript e Three.js.</p><p>Explore novas regiões, compare rotas ou pratique receitas sem aluguel. As partidas diárias usam a data UTC. As cópias e as coleções ficam neste navegador.</p><form method="dialog"><button>Fechar</button></form></dialog>
+</main>
+<script>
+document.getElementById('daily').textContent='Desafio diário · '+new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',timeZone:'UTC'});
+for(const game of ['expedition','tonics']){
+ try{
+ const key=game+'-journal-v1',run=JSON.parse(localStorage.getItem(key+'-save')||localStorage.getItem(key+'-daily')),record=JSON.parse(localStorage.getItem(key));
+ const progress=run?.label||record?.history?.[0]?.title;
+ if(progress)document.getElementById(game).textContent=(run?'Retomar · ':'Última · ')+progress;
+ }catch{}
+}
+</script>
+<script>
+if('serviceWorker' in navigator&&!document.querySelector('script[src*="@vite/client"]')&&location.protocol!=='file:'){
+ navigator.serviceWorker.register('./offline.js').then(reg=>{
+  const notify=()=>{if(!navigator.serviceWorker.controller)return;
+    const message=document.createElement('div');
+    message.style.cssText='position:fixed;z-index:2147483640;bottom:12px;right:12px;color:white;padding:12px;background:#21474b;border-radius:8px';
+    message.textContent='Atualização pronta. Feche as abas dos jogos para instalar. ';
+    const close=document.createElement('button');close.textContent='OK';close.onclick=()=>message.remove();message.append(close);document.body.append(message);
+  };
+  if(reg.waiting)notify();
+  reg.onupdatefound=()=>{const sw=reg.installing;if(sw)sw.onstatechange=()=>{if(sw.state==='installed')notify()}};
+ }).catch(()=>{});
+}
+</script>
+<script type="module" src="./published/index.js"></script>
+</body></html>
