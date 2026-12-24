@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Oficina de jogos · Expedition e Fábrica de Tônicos</title>
+<title data-en="Game Workshop">Oficina de jogos</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0a171d;color:#f7f0dc;font:16px/1.5 system-ui,sans-serif}main{max-width:1220px;margin:auto;padding:6vh 40px}header,footer,.details,nav{display:flex;gap:20px;align-items:center;justify-content:space-between}header,footer{border-bottom:1px solid #405255;padding:16px 0;color:#bacdc7}small,.kicker{font:bold 12px/1.6 system-ui;letter-spacing:2px;text-transform:uppercase;color:#f6cc83}h1,h2{font:normal clamp(38px,5vw,72px)/1.07 Georgia;margin:.35em 0 .7em;letter-spacing:-.035em}h2{font-size:clamp(30px,3vw,45px);margin:.3em 0}nav{align-items:stretch;flex-wrap:wrap}a{width:calc(50% - 10px);text-decoration:none;color:inherit;overflow:hidden;background:#132b31;border:1px solid #36575b;border-radius:17px;display:flex;flex-direction:column}a+a{background:#292329;border-color:#594438}a:is(:hover,:focus-visible){outline:2px solid #f9ce86;outline-offset:4px}svg{width:100%;display:block}section{padding:26px;display:flex;flex-direction:column;flex:1}p{margin:4px 0 24px;color:#c7d5d1;max-width:50ch}.details{margin-top:auto;align-items:center;color:#b6cbc8;font-size:14px}strong{border-radius:7px;padding:10px 16px;background:#aee5cb;color:#0a2426;white-space:nowrap}a+a strong{background:#f7c17d;color:#321e16}footer a{width:auto;background:none;border:0;color:#ace7d4;text-decoration:underline}footer{font-size:14px;margin-top:26px;border:0;flex-wrap:wrap}select{background:#132b31;color:#f7f0dc;border:1px solid #36575b;border-radius:7px;padding:8px}button{background:none;color:#f5d19b;border:1px solid #826644;padding:9px 16px;border-radius:6px;cursor:pointer}dialog{background:#152730;color:#eee7d5;max-width:500px;border:1px solid #50716c;border-radius:12px;padding:28px}dialog::backdrop{background:#0009}@media(max-width:820px){nav{flex-wrap:wrap}a{width:100%}main{padding:24px}}
 </style>
 </head>
 <body><main>
-<header><small>✦　 Oficina de jogos</small><span id="daily"></span><select id="language" aria-label="Idioma" translate="no"><option value="pt-BR">Português</option><option value="en">English</option></select></header>
-<h1>Escolha sua próxima partida</h1>
+<header><small data-en="✦　 Game Workshop">✦　 Oficina de jogos</small><span id="daily"></span><select id="language" aria-label="Idioma" translate="no"><option value="pt-BR">Português</option><option value="en">English</option></select></header>
+<h1 data-en="Choose your next game">Escolha sua próxima partida</h1>
 <nav aria-label="Jogos">
 <a href="expedition.html">
 <svg viewBox="0 0 600 298" aria-hidden="true">
@@ -31,7 +31,7 @@
 <path fill="#0d302f" d="M0 210L210 298H0ZM600 197L411 298H600Z"/>
 <path stroke="#193c3e" stroke-width="3" fill="none" d="M281 61l9 5 9 -5M311 46l11 6 11 -6M345 71l7 4 7 -4"/>
 </svg>
-<section><small>Exploração　 /　 8 a 60 min</small><h2>Expedition</h2><p>Monte sua equipe, atravesse o vale e decida qual descoberta vale uma corrida contra duas ligas rivais.</p><div class="details"><span id="expedition">Campanha e desafio diário</span><strong>Abrir atlas　→</strong></div></section></a>
+<section><small data-en="Exploration　 /　 8 to 60 min">Exploração　 /　 8 a 60 min</small><h2>Expedition</h2><p data-en="Build a team, cross the valley and decide which discovery is worth racing two rival leagues for.">Monte sua equipe, atravesse o vale e decida qual descoberta vale uma corrida contra duas ligas rivais.</p><div class="details"><span id="expedition" data-en="Campaign and daily challenge">Campanha e desafio diário</span><strong data-en="Open atlas　→">Abrir atlas　→</strong></div></section></a>
 <a href="fabrica-de-tonicos.html">
 <svg viewBox="0 0 600 298" aria-hidden="true">
 <defs><linearGradient id="copper" x2="0" y2="1"><stop stop-color="#ffd091"/><stop offset=".48" stop-color="#bd6e3a"/><stop offset="1" stop-color="#6d362b"/></linearGradient>
@@ -43,7 +43,7 @@
 <use href="#bottle" color="#d58538" transform="translate(165 261) scale(.9)"/><use href="#bottle" color="#558fc1" transform="translate(436 261) scale(.98)"/><use href="#bottle" color="#3cae9c" transform="translate(248 261) scale(1.2)"/><use href="#bottle" color="#925da5" transform="translate(348 261) scale(.84)"/>
 <path fill="url(#copper)" d="M0 261H600V298H0Z"/><path fill="#ffe3ab" d="M0 261H600V266H0Z"/>
 </svg>
-<section><small>Gestão　 /　 12 a 24 min</small><h2>Fábrica de Tônicos</h2><p>Combine máquinas, invente bebidas e conquiste a escritura da sua oficina em oito turnos no porto.</p><div class="details"><span id="tonics">Temporada e laboratório</span><strong>Abrir oficina　→</strong></div></section></a>
+<section><small data-en="Management　 /　 12 to 24 min">Gestão　 /　 12 a 24 min</small><h2 data-en="Tonic Factory">Fábrica de Tônicos</h2><p data-en="Combine machines, invent drinks and earn the deed to your workshop in eight shifts at the harbor.">Combine máquinas, invente bebidas e conquiste a escritura da sua oficina em oito turnos no porto.</p><div class="details"><span id="tonics" data-en="Season and lab">Temporada e laboratório</span><strong data-en="Open workshop　→">Abrir oficina　→</strong></div></section></a>
 <a href="war-profiteers/index.html">
 <svg viewBox="0 0 600 298" aria-hidden="true">
 <defs><linearGradient id="wp-dusk" x2="0" y2="1"><stop stop-color="#3b2f4a"/><stop offset=".55" stop-color="#b4553a"/><stop offset="1" stop-color="#f7b566"/></linearGradient><g id="wp-truck"><path fill="#d9573b" d="M44 -34H64L74 -18V0H44Z"/><path fill="#ffe0a0" d="M50 -29H61L68 -18H50Z"/><path fill="#3a2a24" d="M-12 -8H74V2H-12Z"/><path fill="#e8c26a" d="M-8 -36H16V-8H-8Z"/><path fill="#8fb8d8" d="M18 -32H40V-8H18Z"/><circle cx="6" cy="4" r="9" fill="#1b1412"/><circle cx="58" cy="4" r="9" fill="#1b1412"/></g></defs>
@@ -55,7 +55,7 @@
 <path fill="#3a2623" d="M0 234H600V298H0Z"/><path stroke="#a4744e" stroke-width="3" stroke-dasharray="26 18" d="M0 280H600"/>
 <use href="#wp-truck" transform="translate(150 262)"/><use href="#wp-truck" transform="translate(390 262)"/>
 </svg>
-<section><small>Estratégia　 /　 10 min</small><h2>War Profiteers</h2><p>Compre peças dos inimigos, venda armas a quem atira em você e termine a guerra como o mais rico. Em inglês.</p><div class="details"><span>Contra três rivais</span><strong>Abrir guerra　→</strong></div></section></a>
+<section><small data-en="Strategy　 /　 10 min">Estratégia　 /　 10 min</small><h2>War Profiteers</h2><p data-en="Buy parts from your enemies, sell weapons to the people shooting at you and end the war as the richest of all.">Compre peças dos inimigos, venda armas a quem atira em você e termine a guerra como o mais rico. Em inglês.</p><div class="details"><span data-en="Against three rivals">Contra três rivais</span><strong data-en="Open war　→">Abrir guerra　→</strong></div></section></a>
 <a href="monster-parts-inc/index.html">
 <svg viewBox="0 0 600 298" aria-hidden="true">
 <defs><linearGradient id="mp-sky" x2="0" y2="1"><stop stop-color="#2f8f9f"/><stop offset="1" stop-color="#bfe6cf"/></linearGradient><linearGradient id="mp-fur" x2="0" y2="1"><stop stop-color="#e8559a"/><stop offset="1" stop-color="#a42c6c"/></linearGradient>
@@ -75,7 +75,7 @@
 <g fill="none" stroke="#24324f" stroke-width="7"><circle cx="478" cy="256" r="14"/><circle cx="508" cy="234" r="14"/></g><path fill="#e6edf0" stroke="#24324f" stroke-width="2" d="M489 246L426 206 420 196 432 198 496 240ZM497 228L446 268 434 272 438 260 488 222Z"/>
 <path fill="#24324f" d="M0 284H600V298H0Z"/><path stroke="#ffc247" stroke-width="4" stroke-dasharray="16 14" d="M0 291H600"/>
 </svg>
-<section><small>Gestão　 /　 10 a 15 min</small><h2>Monster Parts Incorporated</h2><p>Crie monstros, corte e venda as partes valiosas, que crescem de novo, e faça lobby no senado contra a lei que os protege. Em inglês.</p><div class="details"><span>Três votos perdidos e acabou</span><strong>Abrir fazenda　→</strong></div></section></a>
+<section><small data-en="Management　 /　 10 to 15 min">Gestão　 /　 10 a 15 min</small><h2>Monster Parts Incorporated</h2><p data-en="Breed monsters, snip and sell the valuable parts, which grow back, and lobby the senate against the law that protects them.">Crie monstros, corte e venda as partes valiosas, que crescem de novo, e faça lobby no senado contra a lei que os protege. Em inglês.</p><div class="details"><span data-en="Lose three votes and it is over">Três votos perdidos e acabou</span><strong data-en="Open farm　→">Abrir fazenda　→</strong></div></section></a>
 <a href="kings-accountant/index.html">
 <svg viewBox="0 0 600 298" aria-hidden="true">
 <defs><radialGradient id="ka-glow" cx=".2" cy=".34" r=".85"><stop stop-color="#e08a35"/><stop offset=".32" stop-color="#7a3b1c"/><stop offset="1" stop-color="#1a0f12"/></radialGradient><linearGradient id="ka-gold" x2="0" y2="1"><stop stop-color="#ffe08a"/><stop offset="1" stop-color="#c17f22"/></linearGradient><linearGradient id="ka-page" x2="0" y2="1"><stop stop-color="#fbeecb"/><stop offset="1" stop-color="#e2c78f"/></linearGradient>
@@ -93,7 +93,7 @@
 <path fill="#f3e9d2" d="M452 250Q470 176 532 120 552 172 498 214L464 246Z"/><path stroke="#a89468" stroke-width="3" fill="none" d="M438 268L460 240Q486 184 530 124"/>
 <use href="#ka-coin" transform="translate(520 270)"/><use href="#ka-coin" transform="translate(523 259)"/><use href="#ka-coin" transform="translate(519 248)"/><use href="#ka-coin" transform="translate(521 237)"/><use href="#ka-coin" transform="translate(570 276)"/><use href="#ka-coin" transform="translate(568 265)"/><use href="#ka-coin" transform="translate(36 280)"/><use href="#ka-coin" transform="translate(96 284)"/>
 </svg>
-<section><small>Gestão　 /　 10 a 15 min</small><h2>The King's Accountant</h2><p>Mantenha dois livros de contas para um rei que só lê um deles. Invente impostos, esconda o rombo do auditor e sobreviva a doze meses. Em inglês.</p><div class="details"><span>Quatro auditorias por ano</span><strong>Abrir o livro　→</strong></div></section></a>
+<section><small data-en="Management　 /　 10 to 15 min">Gestão　 /　 10 a 15 min</small><h2>The King's Accountant</h2><p data-en="Keep two sets of books for a king who only reads one. Invent taxes, hide the shortfall from the auditor and survive twelve months.">Mantenha dois livros de contas para um rei que só lê um deles. Invente impostos, esconda o rombo do auditor e sobreviva a doze meses. Em inglês.</p><div class="details"><span data-en="Four audits a year">Quatro auditorias por ano</span><strong data-en="Open the book　→">Abrir o livro　→</strong></div></section></a>
 <a href="hearth-and-hex/index.html">
 <svg viewBox="0 0 600 298" aria-hidden="true">
 <defs><linearGradient id="hh-sky" x2="0" y2="1"><stop stop-color="#1d2145"/><stop offset=".6" stop-color="#6b4668"/><stop offset="1" stop-color="#e08a55"/></linearGradient><linearGradient id="hh-thatch" x2="0" y2="1"><stop stop-color="#e2bd6c"/><stop offset="1" stop-color="#9c7436"/></linearGradient><radialGradient id="hh-glow"><stop stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb14a" stop-opacity="0"/></radialGradient>
@@ -111,7 +111,7 @@
 <path fill="#17101f" d="M306 268L314 226Q302 224 296 219L314 214 326 178Q336 190 332 214L350 219Q343 225 334 226L344 268Z"/><path fill="#d9b48f" d="M316 220H331V231Q324 238 316 231Z"/><path fill="#7a5bb0" d="M314 209L333 209 334 215 312 216Z"/><path stroke="#6b4423" stroke-width="4" stroke-linecap="round" d="M352 270L356 212"/><circle cx="356" cy="208" r="6" fill="#b58cff"/>
 <path fill="#101a18" d="M0 268Q150 252 300 270T600 262V298H0Z"/><path stroke="#c8332b" stroke-width="3" d="M112 268V222"/><path fill="#c8332b" d="M112 222L138 229 112 238Z"/>
 </svg>
-<section><small>Aldeia　 /　 15 min</small><h2>Hearth &amp; Hex</h2><p>Leve uma aldeia medieval por um ano. Junte lenha para o inverno, decida o destino da bruxa e tenha uma resposta pronta para a Inquisição. Em inglês.</p><div class="details"><span>Um ano, uma fogueira</span><strong>Abrir aldeia　→</strong></div></section></a>
+<section><small data-en="Village　 /　 15 min">Aldeia　 /　 15 min</small><h2>Hearth &amp; Hex</h2><p data-en="Lead a medieval village through a year. Gather firewood for winter, decide the fate of the witch and have an answer ready for the Inquisition.">Leve uma aldeia medieval por um ano. Junte lenha para o inverno, decida o destino da bruxa e tenha uma resposta pronta para a Inquisição. Em inglês.</p><div class="details"><span data-en="One year, one fire">Um ano, uma fogueira</span><strong data-en="Open village　→">Abrir aldeia　→</strong></div></section></a>
 <a href="war-good-business/index.html">
 <svg viewBox="0 0 600 298" aria-hidden="true">
 <defs><linearGradient id="wg-table" x2="0" y2="1"><stop stop-color="#3a2219"/><stop offset="1" stop-color="#6d402a"/></linearGradient>
@@ -130,7 +130,7 @@
 <g fill="#5b3a22" stroke="#d9a24a" stroke-width="4"><circle cx="280" cy="251" r="11"/><circle cx="320" cy="251" r="11"/></g>
 <g fill="#dd9c25" stroke="#8a5a12" stroke-width="2"><ellipse cx="548" cy="284" rx="22" ry="7"/><ellipse cx="548" cy="277" rx="22" ry="7"/><ellipse cx="548" cy="270" rx="22" ry="7"/><ellipse cx="548" cy="263" rx="22" ry="7" fill="#ffd76a"/></g>
 </svg>
-<section><small>Estratégia　 /　 5 a 10 min</small><h2>War Is Good Business</h2><p>Venda pão, espadas e pólvora a dois reinos em guerra. Quem está ganhando paga mais, mas se alguém vencer, acabou o negócio. Em inglês.</p><div class="details"><span>Sem fim: some o maior lucro</span><strong>Abrir negócio　→</strong></div></section></a>
+<section><small data-en="Strategy　 /　 5 to 10 min">Estratégia　 /　 5 a 10 min</small><h2>War Is Good Business</h2><p data-en="Sell bread, swords and gunpowder to two kingdoms at war. The winning side pays more, but if anyone wins, business is over.">Venda pão, espadas e pólvora a dois reinos em guerra. Quem está ganhando paga mais, mas se alguém vencer, acabou o negócio. Em inglês.</p><div class="details"><span data-en="Endless: highest profit counts">Sem fim: some o maior lucro</span><strong data-en="Open for business　→">Abrir negócio　→</strong></div></section></a>
 <a href="anavi-world/index.html">
 <svg viewBox="0 0 600 298" aria-hidden="true">
 <defs><linearGradient id="aw-sky" x2="0" y2="1"><stop stop-color="#5ec4e8"/><stop offset="1" stop-color="#d9f4f2"/></linearGradient><linearGradient id="aw-sea" x2="0" y2="1"><stop stop-color="#1f8fc4"/><stop offset="1" stop-color="#4fd0cf"/></linearGradient>
@@ -149,34 +149,40 @@
 <g><path fill="#4a6cd4" d="M401 262H409V284H401ZM413 262H421V284H413Z"/><path fill="#ff9ec2" d="M397 236H425L428 266H394Z"/><circle cx="411" cy="216" r="22" fill="#d99a6c"/><path fill="#5b3122" d="M389 214Q388 190 411 190T433 214Q411 200 389 214Z"/><circle cx="392" cy="194" r="9" fill="#5b3122"/><circle cx="430" cy="194" r="9" fill="#5b3122"/><circle cx="403" cy="218" r="3" fill="#2b2138"/><circle cx="419" cy="218" r="3" fill="#2b2138"/><path fill="none" stroke="#b34a4a" stroke-width="2.500" stroke-linecap="round" d="M405 226Q411 231 417 226"/></g>
 <circle cx="456" cy="278" r="12" fill="#fff"/><path fill="#ff6f59" d="M456 266A12 12 0 0 1 467 273L456 278ZM456 290A12 12 0 0 1 445 283L456 278Z"/>
 </svg>
-<section><small>Casinha　 /　 Sem pressa</small><h2>Anavi World</h2><p>Crie sua família, construa a casa e passeie pela escola, pelo mercado e pela praia. Sem objetivos, para brincar sozinho ou em dois.</p><div class="details"><span>Português e inglês</span><strong>Abrir cidade　→</strong></div></section></a>
+<section><small data-en="Playhouse　 /　 No rush">Casinha　 /　 Sem pressa</small><h2>Anavi World</h2><p data-en="Create your family, build the house and visit the school, the market and the beach. No goals, just play alone or with someone.">Crie sua família, construa a casa e passeie pela escola, pelo mercado e pela praia. Sem objetivos, para brincar sozinho ou em dois.</p><div class="details"><span data-en="Portuguese and English">Português e inglês</span><strong data-en="Open town　→">Abrir cidade　→</strong></div></section></a>
 </nav>
-<footer>Progresso neste navegador · F2 abre opções e partidas dentro dos jogos.<a href="studio.html">Estúdio de cenários</a><button onclick="document.querySelector('dialog').showModal()">Sobre a edição</button></footer>
-<dialog><h2>Oficina de jogos</h2><p>Dois jogos de estratégia em tempo real, com ilustrações originais e áudio sintetizado. Feitos com TypeScript e Three.js.</p><p>Explore novas regiões, compare rotas ou pratique receitas sem aluguel. As partidas diárias usam a data UTC. As cópias e as coleções ficam neste navegador.</p><form method="dialog"><button>Fechar</button></form></dialog>
+<footer><span data-en="Progress stays in this browser. In Expedition and Tonic Factory, F2 opens settings and saves.">Progresso neste navegador. Em Expedition e Fábrica de Tônicos, F2 abre opções e partidas.</span><a href="studio.html" data-en="Scenario studio">Estúdio de cenários</a><button data-en="About this edition" onclick="document.querySelector('dialog').showModal()">Sobre a edição</button></footer>
+<dialog><h2 data-en="Game Workshop">Oficina de jogos</h2><p data-en="Strategy, management and make-believe games that run in the browser, with nothing to install.">Jogos de estratégia, gestão e faz de conta que rodam no navegador, sem instalar nada.</p><p data-en="Expedition and Tonic Factory have daily games, which use UTC dates. Your progress in every game stays in this browser.">Expedition e Fábrica de Tônicos têm partidas diárias, que usam a data UTC. O progresso de todos os jogos fica neste navegador.</p><form method="dialog"><button data-en="Close">Fechar</button></form></dialog>
 </main>
 <script>
-document.getElementById('daily').textContent='Desafio diário · '+new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',timeZone:'UTC'});
+// Portuguese is in the page and English is in data-en. The games read the same saved language.
+const query=new URLSearchParams(location.search).get('lang');
+let english=query==='en';
+if(!english&&query!=='pt-BR')try{english=localStorage.getItem('oficina-language')==='en'}catch{}
+if(english){
+ document.documentElement.lang='en';
+ for(const el of document.querySelectorAll('[data-en]'))el.textContent=el.dataset.en;
+ document.querySelector('nav').ariaLabel='Games';
+ document.getElementById('language').ariaLabel='Language';
+ if(query)for(const link of document.querySelectorAll('main a'))link.href+='?lang=en';
+}
+const language=document.getElementById('language');
+language.value=english?'en':'pt-BR';
+language.onchange=()=>{
+ try{localStorage.setItem('oficina-language',language.value)}catch{}
+ const url=new URL(location.href);url.searchParams.set('lang',language.value);location.assign(url);
+};
+document.getElementById('daily').textContent=(english?'Daily challenge · ':'Desafio diário · ')+new Date().toLocaleDateString(english?'en-US':'pt-BR',{day:'numeric',month:'long',timeZone:'UTC'});
+// Show the last game of Expedition and Fábrica de Tônicos. They save these labels in Portuguese.
+const words={Turno:'Shift','Diária':'Daily','Diário':'Daily',Escritura:'Deed',Despejo:'Eviction'};
+const label=text=>english?text.replace(/Turno|Diária|Diário|Escritura|Despejo/g,word=>words[word]).replace(/(\d+)º/g,'#$1'):text;
 for(const game of ['expedition','tonics']){
  try{
  const key=game+'-journal-v1',run=JSON.parse(localStorage.getItem(key+'-save')||localStorage.getItem(key+'-daily')),record=JSON.parse(localStorage.getItem(key));
  const progress=run?.label||record?.history?.[0]?.title;
- if(progress)document.getElementById(game).textContent=(run?'Retomar · ':'Última · ')+progress;
+ if(progress)document.getElementById(game).textContent=(run?(english?'Resume · ':'Retomar · '):(english?'Last game · ':'Última · '))+label(progress);
  }catch{}
 }
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./offline.js').catch(()=>{});
 </script>
-<script>
-if('serviceWorker' in navigator&&!document.querySelector('script[src*="@vite/client"]')&&location.protocol!=='file:'){
- navigator.serviceWorker.register('./offline.js').then(reg=>{
-  const notify=()=>{if(!navigator.serviceWorker.controller)return;
-    const message=document.createElement('div');
-    message.style.cssText='position:fixed;z-index:2147483640;bottom:12px;right:12px;color:white;padding:12px;background:#21474b;border-radius:8px';
-    message.textContent='Atualização pronta. Feche as abas dos jogos para instalar. ';
-    const close=document.createElement('button');close.textContent='OK';close.onclick=()=>message.remove();message.append(close);document.body.append(message);
-  };
-  if(reg.waiting)notify();
-  reg.onupdatefound=()=>{const sw=reg.installing;if(sw)sw.onstatechange=()=>{if(sw.state==='installed')notify()}};
- }).catch(()=>{});
-}
-</script>
-<script type="module" src="./published/index.js"></script>
 </body></html>

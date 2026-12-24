@@ -1,16 +1,17 @@
-const files=["index.html","studio.html","expedition.html","fabrica-de-tonicos.html","published/expedition.js","published/fabrica-de-tonicos.js","published/index.js","published/locale.js","published/random.js","published/save.js","published/save2.js","published/stage.js","published/studio.js"];
-const prefix='oficina:'+self.registration.scope;
-const cacheId=prefix+'a620f7dac3aeb484';
-self.addEventListener('install',event=>{
- event.waitUntil(caches.open(cacheId).then(cache=>cache.addAll(files.map(file=>new Request(file,{cache:'reload'})))));
-});
-self.addEventListener('activate',event=>{
- event.waitUntil(caches.keys().then(names=>Promise.all(names.filter(n=>n.startsWith(prefix)&&n!==cacheId).map(n=>caches.delete(n)))));
-});
+// Keeps the home page available offline. It always asks the network first, so a page edit needs no change here.
+// Each game folder handles its own files.
+const cacheId='oficina-home:'+self.registration.scope,old='oficina:'+self.registration.scope;
+self.addEventListener('install',event=>event.waitUntil(
+ caches.open(cacheId).then(cache=>cache.add(new Request('./',{cache:'reload'})))));
+// Remove the old root caches, but not the ones that belong to game folders.
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(names=>Promise.all(
+ names.filter(name=>name.startsWith(old)&&!name.slice(old.length).includes('/')).map(name=>caches.delete(name))))));
 self.addEventListener('fetch',event=>{
- if(event.request.method!=='GET')return;
- const url=new URL(event.request.url);url.search='';url.hash='';
- if(!url.href.startsWith(self.registration.scope))return;
- const path=url.href.slice(self.registration.scope.length)||'index.html';
- if(files.includes(path))event.respondWith(caches.open(cacheId).then(async cache=>(await cache.match(path))||fetch(event.request)));
+ const url=new URL(event.request.url),home=self.registration.scope;
+ if(event.request.mode!=='navigate'||![home,home+'index.html'].includes(url.origin+url.pathname))return;
+ // GitHub Pages lets browsers reuse a page for 10 minutes. no-cache checks for a new one every time.
+ event.respondWith(fetch(event.request,{cache:'no-cache'}).then(response=>{
+  if(response.ok){const copy=response.clone();event.waitUntil(caches.open(cacheId).then(cache=>cache.put('./',copy)))}
+  return response;
+ }).catch(async()=>(await caches.match('./',{cacheName:cacheId}))||Response.error()));
 });
