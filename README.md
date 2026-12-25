@@ -21,6 +21,21 @@ my-game/
     trailer.webp       the picture shown before the video plays
 ```
 
+### Videos and screenshots in two languages
+
+Add `.pt` or `.en` before the extension, and players see the file in the language of the page:
+
+```
+media/
+  trailer.pt.mp4
+  trailer.en.mp4
+  trailer.webp         no language, so it is used for both
+  01-start.pt.webp
+  01-start.en.webp
+```
+
+A language without its own file uses the one with no language in its name, and then the other language's. So `trailer.mp4` and `trailer.pt.mp4` are also a pair. This works for videos, their pictures and screenshots, but not for the cover. `.pt-BR` means the same as `.pt`.
+
 ## game.json
 
 Only `title` and `tagline` are required. The page leaves out any fact that is missing.
@@ -38,7 +53,7 @@ Only `title` and `tagline` are required. The page leaves out any fact that is mi
   "notes": { "pt-BR": "Avisos ou requisitos.", "en": "Warnings or requirements." },
   "colors": { "ground": "#24324f", "accent": "#ffc247" },
   "gallery": [
-    { "src": "media/trailer.mp4", "poster": "media/trailer.webp" },
+    { "src": { "pt-BR": "media/trailer.pt.mp4", "en": "media/trailer.en.mp4" }, "poster": "media/trailer.webp" },
     "media/01-start.webp"
   ],
   "order": 50
@@ -50,7 +65,7 @@ Only `title` and `tagline` are required. The page leaves out any fact that is mi
 | Text fields | One text for both languages, or an object with `pt-BR` and `en`. |
 | `minutes` | How long a game takes: one number, or `[shortest, longest]`. |
 | `colors` | `ground` is a dark color from the cover. It fills the page behind white text. `accent` is a bright one, for the Play button. The build warns when they are hard to read. |
-| `gallery` | Images (`webp`, `avif`, `png`, `jpg`, `gif`, `svg`) and videos (`mp4`, `webm`), in order. Without it, the page shows everything in `media` except the cover, sorted by name. |
+| `gallery` | Images (`webp`, `avif`, `png`, `jpg`, `gif`, `svg`) and videos (`mp4`, `webm`), in order. `src` and `poster` take one file, or an object with `pt-BR` and `en`. Without a `gallery`, the page shows everything in `media` except the cover, sorted by name. |
 | `cover` | Only needed when the cover isn't `media/cover.svg`, `.webp`, `.avif`, `.png` or `.jpg`. |
 | `order` | Smaller numbers come first. Games without it come last, by title. |
 | `daily` | `true` shows today's date (UTC) as the daily challenge. |
@@ -66,6 +81,7 @@ library/
   media/
     cover.svg            optional, like every file in this folder
     00-trailer.mp4       a video, first in the gallery because of its name
+    00-trailer.pt.mp4    optional, the same video in Portuguese
     00-trailer.jpg       optional, the picture shown before the video plays
     01-start.webp
 ```

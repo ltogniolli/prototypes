@@ -140,8 +140,8 @@ function askAfterPlaying() {
 function fillViewer() {
   const item = current.gallery[slide], label = shotLabel(current, item, slide);
   $('viewer-frame').replaceChildren(item.type === 'video'
-    ? make('video', { src: item.src, poster: item.poster || '', controls: true, preload: item.poster ? 'none' : 'metadata', playsInline: true, ariaLabel: label })
-    : make('img', { src: item.src, alt: label }));
+    ? make('video', { src: item.src[lang], poster: item.poster?.[lang] || '', controls: true, preload: item.poster ? 'none' : 'metadata', playsInline: true, ariaLabel: label })
+    : make('img', { src: item.src[lang], alt: label }));
   [...$('viewer-shots').children].forEach((shot, i) => {
     if (i !== slide) return shot.removeAttribute('aria-current');
     shot.setAttribute('aria-current', 'true');
@@ -150,7 +150,7 @@ function fillViewer() {
 }
 /** Makes one small button per screenshot or video. */
 const thumbs = (game, onclick) => game.gallery.map((item, i) => {
-  const thumb = item.type === 'image' ? item.src : item.poster;
+  const thumb = (item.type === 'image' ? item.src : item.poster)?.[lang];
   return make('button', { type: 'button', className: `shot ${item.type}`, ariaLabel: shotLabel(game, item, i), onclick: () => onclick(i) }, ...(thumb ? [make('img', { src: thumb, alt: '' })] : []));
 });
 const shotLabel = (game, item, i) => `${game.title[lang]}. ${(item.type === 'video' ? words[lang].video : words[lang].shot)(i + 1, game.gallery.length)}`;
@@ -244,7 +244,7 @@ function labels() {
     const row = make('a', { href: `#${encodeURIComponent(g.id)}`, draggable: false }, ...(g.cover ? [make('img', { loading: 'lazy', src: g.cover, alt: '', draggable: false })] : []), name);
     row.dataset.id = g.id;
     // Screenshots start loading when the player points at a game, so they are ready on the click.
-    row.onpointerenter = () => { for (const item of g.gallery) if (item.type === 'image') new Image().src = item.src; };
+    row.onpointerenter = () => { for (const item of g.gallery) if (item.type === 'image') new Image().src = item.src[lang]; };
     row.onclick = event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();

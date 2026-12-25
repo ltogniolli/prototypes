@@ -27,10 +27,10 @@ const isObject = value => value !== null && typeof value === 'object' && !Array.
 const escapeHtml = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** Turns "text" or { "pt-BR": "text", "en": "text" } into both languages. One missing language uses the other. */
-function bothLanguages(value, name, check) {
+function bothLanguages(value, name, check, wanted = 'text') {
   const pair = isObject(value) ? value : { 'pt-BR': value, en: value };
   const pt = pair['pt-BR'] ?? pair.en, en = pair.en ?? pair['pt-BR'];
-  if (!check(pt) || !check(en)) throw new Error(`"${name}" needs text, or an object with "pt-BR" and "en"`);
+  if (!check(pt) || !check(en)) throw new Error(`"${name}" needs ${wanted}, or an object with "pt-BR" and "en"`);
   return { 'pt-BR': pt, en };
 }
 const isText = value => typeof value === 'string' && value.trim() !== '';
@@ -50,27 +50,42 @@ function mediaFile(id, file, name, wanted) {
   return [id, ...path.relative(folder, full).split(path.sep)].map(encodeURIComponent).join('/');
 }
 
+/**
+ * Puts the language versions of a file together: "a.pt.mp4" and "a.en.mp4" are one video.
+ * "a.mp4" is for any language without its own file. Without it, the missing language uses the other.
+ */
+function sameName(files) {
+  const groups = [];
+  for (const file of files) {
+    const [, name, suffix] = /^(.+?)(?:\.(pt-BR|pt|en))?\.[^.]+$/i.exec(file);
+    const language = !suffix ? 'any' : suffix.toLowerCase() === 'en' ? 'en' : 'pt-BR';
+    let group = groups.find(g => g.name === name && !g[language]);
+    if (!group) groups.push(group = { name, first: file });
+    group[language] = `media/${file}`;
+  }
+  return groups.map(g => ({ name: g.name, first: g.first, files: { 'pt-BR': g['pt-BR'] ?? g.any ?? g.en, en: g.en ?? g.any ?? g['pt-BR'] } }));
+}
+
 function readGallery(id, list) {
   if (list !== undefined && !Array.isArray(list)) throw new Error('"gallery" needs a list');
   const folder = path.join(root, id, 'media');
   if (!list) {
     const files = fs.existsSync(folder) ? fs.readdirSync(folder).filter(f => kind(f) && !/^cover\./i.test(f)).sort() : [];
-    const base = f => f.slice(0, -path.extname(f).length);
-    const videos = new Set(files.filter(f => kind(f) === 'video').map(base));
+    const videos = sameName(files.filter(f => kind(f) === 'video')), images = sameName(files.filter(f => kind(f) === 'image'));
     // An image with the same name as a video is its poster, so it isn't listed on its own.
-    list = files.filter(f => kind(f) === 'video' || !videos.has(base(f))).map(f => ({
-      src: `media/${f}`,
-      poster: kind(f) === 'video' ? files.filter(p => kind(p) === 'image' && base(p) === base(f)).map(p => `media/${p}`)[0] : undefined,
-    }));
+    list = [...videos, ...images.filter(i => !videos.some(v => v.name === i.name))].sort((a, b) => (a.first < b.first ? -1 : 1))
+      .map(item => ({ src: item.files, poster: videos.includes(item) ? images.find(i => i.name === item.name)?.files : undefined }));
   }
   return list.map((entry, i) => {
     const item = typeof entry === 'string' ? { src: entry } : entry, name = `gallery[${i}]`;
     if (!isObject(item)) throw new Error(`"${name}" needs a file path or an object`);
-    const src = mediaFile(id, item.src, `${name}.src`);
-    return {
-      src, type: kind(item.src),
-      poster: item.poster === undefined ? undefined : mediaFile(id, item.poster, `${name}.poster`, 'image'),
+    const files = (value, field, wanted) => {
+      const pair = bothLanguages(value, `${name}.${field}`, isText, 'a file path');
+      return Object.fromEntries(languages.map(l => [l, mediaFile(id, pair[l], `${name}.${field}`, wanted)]));
     };
+    const src = files(item.src, 'src'), type = kind(src.en);
+    if (kind(src['pt-BR']) !== type) throw new Error(`"${name}.src" needs two images or two videos`);
+    return { src, type, poster: item.poster === undefined ? undefined : files(item.poster, 'poster', 'image') };
   });
 }
 
@@ -126,7 +141,7 @@ function readGame(id, warnings) {
     progressKey: optional('progressKey', v => { if (!isText(v)) throw new Error('"progressKey" needs text'); return v; }),
   };
   if (!game.cover) warnings.push(`${id}: no media/cover.svg, so the first screenshot is used`);
-  game.cover ??= game.gallery.map(g => (g.type === 'image' ? g.src : g.poster)).find(Boolean);
+  game.cover ??= game.gallery.map(g => (g.type === 'image' ? g.src : g.poster)?.['pt-BR']).find(Boolean);
   return game;
 }
 
