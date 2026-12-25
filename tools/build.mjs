@@ -1,5 +1,5 @@
 // Builds the site into _site: every public file at its current address, plus the home page.
-// A root folder with index.html and game.json is a game. README.md describes game.json.
+// A root folder with index.html and game.json is a game. tools/README.md describes game.json.
 //   node tools/build.mjs           build once
 //   node tools/build.mjs --serve   build, serve on http://localhost:8000 and rebuild on change
 import fs from 'node:fs';

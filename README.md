@@ -1,114 +1,49 @@
 # Game Workshop
 
-The home page and the published games. Each game lives in its own folder and describes itself, so the library needs no edit when a game is added or changed.
+Ten small games that run in your browser. There is nothing to install, no account to make and nothing to pay.
 
-## Add a game
+### [▶ Play now](https://ltogniolli.github.io/prototypes/?lang=en)
 
-1. Create a folder with the game's `index.html`.
-2. Add a `game.json`.
-3. Add a `media` folder with a cover and screenshots.
+🇧🇷 [Jogue em português](https://ltogniolli.github.io/prototypes/?lang=pt-BR)
 
-Push to `main`, and the game appears in the library.
+## The games
 
-```
-my-game/
-  index.html
-  game.json
-  media/
-    cover.svg          the picture for the library, twice as wide as it is tall
-    01-start.webp      screenshots, 1920x1080
-    trailer.mp4        optional video
-    trailer.webp       the picture shown before the video plays
-```
+Pick one to see its screenshots and start playing.
 
-### Videos and screenshots in two languages
-
-Add `.pt` or `.en` before the extension, and players see the file in the language of the page:
-
-```
-media/
-  trailer.pt.mp4
-  trailer.en.mp4
-  trailer.webp         no language, so it is used for both
-  01-start.pt.webp
-  01-start.en.webp
-```
-
-A language without its own file uses the one with no language in its name, and then the other language's. So `trailer.mp4` and `trailer.pt.mp4` are also a pair. This works for videos, their pictures and screenshots, but not for the cover. `.pt-BR` means the same as `.pt`.
-
-## game.json
-
-Only `title` and `tagline` are required. The page leaves out any fact that is missing.
-
-```json
-{
-  "title": { "pt-BR": "Meu jogo", "en": "My Game" },
-  "tagline": { "pt-BR": "Uma frase que explica o jogo.", "en": "One sentence that explains the game." },
-  "description": { "pt-BR": ["Primeiro parágrafo.", "Segundo."], "en": ["First paragraph.", "Second."] },
-  "genre": { "pt-BR": "Estratégia", "en": "Strategy" },
-  "minutes": [10, 15],
-  "players": { "min": 1, "max": 2, "online": true },
-  "controls": ["mouse", "keyboard", "touch", "gamepad"],
-  "languages": ["pt-BR", "en"],
-  "notes": { "pt-BR": "Avisos ou requisitos.", "en": "Warnings or requirements." },
-  "colors": { "ground": "#24324f", "accent": "#ffc247" },
-  "gallery": [
-    { "src": { "pt-BR": "media/trailer.pt.mp4", "en": "media/trailer.en.mp4" }, "poster": "media/trailer.webp" },
-    "media/01-start.webp"
-  ],
-  "order": 50
-}
-```
-
-| Field | Details |
+| | |
 |---|---|
-| Text fields | One text for both languages, or an object with `pt-BR` and `en`. |
-| `minutes` | How long a game takes: one number, or `[shortest, longest]`. |
-| `colors` | `ground` is a dark color from the cover. It fills the page behind white text. `accent` is a bright one, for the Play button. The build warns when they are hard to read. |
-| `gallery` | Images (`webp`, `avif`, `png`, `jpg`, `gif`, `svg`) and videos (`mp4`, `webm`), in order. `src` and `poster` take one file, or an object with `pt-BR` and `en`. Without a `gallery`, the page shows everything in `media` except the cover, sorted by name. |
-| `cover` | Only needed when the cover isn't `media/cover.svg`, `.webp`, `.avif`, `.png` or `.jpg`. |
-| `order` | Smaller numbers come first. Games without it come last, by title. |
-| `daily` | `true` shows today's date (UTC) as the daily challenge. |
-| `progressKey` | The `localStorage` key where the game saves its run. The page then offers Resume. It reads `label` from `<key>-save` or `<key>-daily`, and `history[0].title` from `<key>`. |
+| <a href="https://ltogniolli.github.io/prototypes/?lang=en#expedition"><img src="expedition/media/cover.svg" width="260" alt=""></a> | **[Expedition](https://ltogniolli.github.io/prototypes/?lang=en#expedition)**<br>Build a team, cross the valley and decide which discovery is worth racing two rival leagues for.<br><sub>Exploration · 8 to 60 min · single player · English and Portuguese</sub> |
+| <a href="https://ltogniolli.github.io/prototypes/?lang=en#fabrica-de-tonicos"><img src="fabrica-de-tonicos/media/cover.svg" width="260" alt=""></a> | **[Tonic Factory](https://ltogniolli.github.io/prototypes/?lang=en#fabrica-de-tonicos)**<br>Combine machines, invent drinks and earn the deed to your workshop in eight shifts at the harbor.<br><sub>Management · 12 to 24 min · single player · English and Portuguese</sub> |
+| <a href="https://ltogniolli.github.io/prototypes/?lang=en#war-profiteers"><img src="war-profiteers/media/cover.svg" width="260" alt=""></a> | **[War Profiteers](https://ltogniolli.github.io/prototypes/?lang=en#war-profiteers)**<br>Buy parts from your enemies, sell weapons to the people shooting at you and end the war as the richest of all.<br><sub>Strategy · 10 min · single player · English only</sub> |
+| <a href="https://ltogniolli.github.io/prototypes/?lang=en#monster-parts-inc"><img src="monster-parts-inc/media/cover.svg" width="260" alt=""></a> | **[Monster Parts Incorporated](https://ltogniolli.github.io/prototypes/?lang=en#monster-parts-inc)**<br>Breed monsters, snip and sell the valuable parts, which grow back, and lobby the senate against the law that protects them.<br><sub>Management · 10 to 15 min · single player · English only</sub> |
+| <a href="https://ltogniolli.github.io/prototypes/?lang=en#kings-accountant"><img src="kings-accountant/media/cover.svg" width="260" alt=""></a> | **[The King's Accountant](https://ltogniolli.github.io/prototypes/?lang=en#kings-accountant)**<br>Keep two sets of books for a king who only reads one, and survive twelve months with the difference.<br><sub>Management · 10 to 15 min · single player · English only</sub> |
+| <a href="https://ltogniolli.github.io/prototypes/?lang=en#hearth-and-hex"><img src="hearth-and-hex/media/cover.svg" width="260" alt=""></a> | **[Hearth & Hex](https://ltogniolli.github.io/prototypes/?lang=en#hearth-and-hex)**<br>Lead a medieval village through a year, decide the fate of the witch and have an answer ready for the Inquisition.<br><sub>Village building · 15 min · single player · English only</sub> |
+| <a href="https://ltogniolli.github.io/prototypes/?lang=en#war-good-business"><img src="war-good-business/media/cover.svg" width="260" alt=""></a> | **[War Is Good Business](https://ltogniolli.github.io/prototypes/?lang=en#war-good-business)**<br>Sell bread, swords and gunpowder to two kingdoms at war. If anyone wins, business is over.<br><sub>Strategy · 5 to 10 min · single player · English only</sub> |
+| <a href="https://ltogniolli.github.io/prototypes/?lang=en#anavi-world"><img src="anavi-world/media/cover.svg" width="260" alt=""></a> | **[Anavi World](https://ltogniolli.github.io/prototypes/?lang=en#anavi-world)**<br>Create your family, build the house and explore the town. No goals, just play alone or with someone.<br><sub>Playhouse · 1 or 2 players, online · English and Portuguese</sub> |
+| <a href="https://ltogniolli.github.io/prototypes/?lang=en#dungeon-liquidators"><img src="dungeon-liquidators/media/cover.svg" width="260" alt=""></a> | **[Dungeon Liquidators](https://ltogniolli.github.io/prototypes/?lang=en#dungeon-liquidators)**<br>Buy bankrupt dungeons, take the traps apart without setting them off and sell the parts to adventurers.<br><sub>First-person dismantling · 20 to 30 min · single player · English only</sub> |
+| <a href="https://ltogniolli.github.io/prototypes/?lang=en#afterform"><img src="afterform/media/cover.svg" width="260" alt=""></a> | **[Afterform](https://ltogniolli.github.io/prototypes/?lang=en#afterform)**<br>You are a body with sockets. Tear functions out of your enemies and install them as implants.<br><sub>Action · single player · English and Portuguese</sub> |
 
-## Publish from a game's own repository
+## Not sure where to start?
 
-A game can keep its page here up to date from its own repository, in a `library` folder:
+- **You have ten minutes:** War Is Good Business or War Profiteers.
+- **You're on a phone or tablet:** any game except Afterform, which needs a computer with a mouse and a dedicated graphics card.
+- **You want to play with someone:** Anavi World. Send an invite and each of you plays on your own device.
+- **You want something calm:** Anavi World again. It has no goals, no money and no hunger bars.
+- **You want a new challenge every day:** Expedition and Tonic Factory.
 
-```
-library/
-  game.json              optional, replaces the one here
-  media/
-    cover.svg            optional, like every file in this folder
-    00-trailer.mp4       a video, first in the gallery because of its name
-    00-trailer.pt.mp4    optional, the same video in Portuguese
-    00-trailer.jpg       optional, the picture shown before the video plays
-    01-start.webp
-```
+Afterform contains blood and gore.
 
-In its publishing workflow, next to the line that copies `index.html`:
+## Good to know
 
-```sh
-if [ -f library/game.json ]; then cp library/game.json "prototypes/$FOLDER/game.json"; fi
-if [ -d library/media ]; then mkdir -p "prototypes/$FOLDER/media" && cp -R library/media/. "prototypes/$FOLDER/media/"; fi
-```
+- **Anything a game saves stays in your browser.** Clearing the site's data erases it. To move an Anavi World to another device, download a copy in its settings.
+- **These are prototypes.** They can change at any time.
+- **Daily challenges** change at midnight UTC.
+- **In Expedition and Tonic Factory,** F2 opens the settings and saved games.
 
-`prototypes` is the checkout of this repository and `$FOLDER` is the game's folder. The commit must include the new files, for example with `git add -- "$FOLDER"`. Push with a deploy key or a personal token, because GitHub doesn't start workflows for pushes made with the default `GITHUB_TOKEN`.
+## Tell me what you think
 
-Files with the same name are replaced, and the others stay. To take a file off the page, delete it here too. If `game.json` has a `gallery` list, only the files in that list are shown.
+Choose a game on the [site](https://ltogniolli.github.io/prototypes/?lang=en) and press **Give feedback**. It's a short form that doesn't ask for your name or email. Bugs, confusing moments and favorite parts are all useful.
 
-## Player feedback
+---
 
-**Give feedback** opens a [Tally](https://tally.so) form, and the page asks once per game after someone plays. Answers appear only in the Tally account that owns the form. The page fills in two hidden fields: `game`, with the folder name, and `lang`. To use another form, add the same two fields to it and change `form` in `site/home.js`.
-
-## Work on the home page
-
-```sh
-node tools/build.mjs --serve
-```
-
-This opens the site on http://localhost:8000 and rebuilds it on every change. It needs Node 22 or later and no packages. The page is in `site`, and the result goes to `_site`, which isn't committed.
-
-If a `game.json` has a mistake, that game is left out, the other games are still published, and the workflow fails with the reason.
-
-The page uses the [Archivo](https://github.com/Omnibus-Type/Archivo) typeface, under the license in `site/fonts/LICENSE.txt`.
+<sub>Curious how the site is put together? See [the notes in `tools`](tools/README.md).</sub>
