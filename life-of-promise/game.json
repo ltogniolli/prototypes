@@ -1,0 +1,25 @@
+{
+  "title": {"en":"A Life of Promise","pt-BR":"Uma Vida de Promessas"},
+  "tagline": {
+    "en":"Arrive in São Paulo with a suitcase and Cr$ 80. What will you give up to get ahead?",
+    "pt-BR":"Chegue a São Paulo com uma mala e Cr$ 80. Do que você vai abrir mão para subir na vida?"
+  },
+  "description": {
+    "en":[
+      "In 1950, your first job might be unloading trains at Luz. Take the tram to the mill, study at night or save enough to open a shop.",
+      "Every double shift costs you time with someone. By 1965, will you own your home? Who will be there when you turn the key?"
+    ],
+    "pt-BR":[
+      "Em 1950, seu primeiro trabalho pode ser descarregar trens na Luz. Pegue o bonde até a tecelagem, estude à noite ou junte dinheiro para abrir um armazém.",
+      "Cada turno duplo custa tempo com alguém. Em 1965, você terá a casa própria? Quem estará lá quando você abrir a porta?"
+    ]
+  },
+  "genre":{"en":"Life simulator","pt-BR":"Simulador de vida"},
+  "players":{"min":1,"max":1},
+  "controls":["keyboard","mouse","touch"],
+  "languages":["pt-BR","en"],
+  "notes":{"en":"Requires WebGL 2. Progress saves in your browser.","pt-BR":"Requer WebGL 2. O progresso fica salvo no navegador."},
+  "colors":{"ground":"#112e34","accent":"#ffcb7b"},
+  "gallery":["media/01-cafe.png","media/02-night.png"],
+  "order":110
+}
