@@ -10,7 +10,7 @@ const words = {
     one: 'Um jogador', many: (a, b) => (a === b ? `${a} jogadores` : b - a === 1 ? `${a} ou ${b} jogadores` : `${a} a ${b} jogadores`), online: 'online',
     minutes: (a, b) => (a === b ? `${a} min` : `${a} a ${b} min`),
     mouse: 'mouse', keyboard: 'teclado', touch: 'toque', gamepad: 'controle',
-    text: ['Jogos de estratégia, gestão, ação e faz de conta que rodam no navegador, sem instalar nada.', 'Seu progresso fica salvo neste navegador. Os desafios diários seguem a data UTC.', 'Dar opinião abre um formulário do Tally. Ele envia sua resposta, o nome do jogo e o idioma, sem pedir nome nem e-mail.', 'Em Expedition e Fábrica de Tônicos, F2 abre opções e partidas.'],
+    text: ['Jogos de estratégia, gestão, ação e faz de conta que rodam no navegador, sem instalar nada.', 'Seu progresso fica salvo neste navegador. Os desafios diários seguem a data UTC.', 'Dar opinião abre um formulário do Tally. Ele envia sua resposta, o nome do jogo e o idioma, sem pedir nome nem e-mail.', 'Esta página usa o Google Analytics, com cookies, para contar visitas, trailers assistidos e jogos abertos. Os jogos não enviam nada ao Google Analytics.', 'Em Expedition e Fábrica de Tônicos, F2 abre opções e partidas.'],
   },
   en: {
     site: 'Game Workshop', other: 'Português', about: 'About', close: 'Close', count: n => (n === 1 ? '1 game' : `${n} games`), empty: 'No games have been published yet.',
@@ -20,7 +20,7 @@ const words = {
     one: 'Single player', many: (a, b) => (a === b ? `${a} players` : b - a === 1 ? `${a} or ${b} players` : `${a} to ${b} players`), online: 'online',
     minutes: (a, b) => (a === b ? `${a} min` : `${a} to ${b} min`),
     mouse: 'mouse', keyboard: 'keyboard', touch: 'touch', gamepad: 'gamepad',
-    text: ['Strategy, management, action and make-believe games that run in the browser, with nothing to install.', 'Your progress is saved in this browser. Daily challenges follow the UTC date.', 'Give feedback opens a Tally form. It sends your answer, the name of the game and the language, and never asks for your name or email.', 'In Expedition and Tonic Factory, F2 opens settings and saves.'],
+    text: ['Strategy, management, action and make-believe games that run in the browser, with nothing to install.', 'Your progress is saved in this browser. Daily challenges follow the UTC date.', 'Give feedback opens a Tally form. It sends your answer, the name of the game and the language, and never asks for your name or email.', 'This page uses Google Analytics, with cookies, to count visits, trailers watched and games opened. The games send nothing to Google Analytics.', 'In Expedition and Tonic Factory, F2 opens settings and saves.'],
   },
 };
 
@@ -35,6 +35,10 @@ let current = null, slide = 0;
 
 // Answers go to this Tally form, which has the hidden fields "game" and "lang".
 const form = 'dbPpvD';
+
+// Google Analytics, for this page only. An empty ID turns it off, and so does http, so local work is never counted.
+const measurement = 'G-3FLRGCGLYW';
+const track = (...event) => { if (window.gtag) gtag('event', ...event); };
 
 const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const capital = text => text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
@@ -109,7 +113,11 @@ function remember(kind, id) {
   all[kind][id] = Date.now();
   try { localStorage.setItem('oficina-feedback', JSON.stringify(all)); } catch {}
 }
-const start = game => { remember('played', game.id); location.href = address(game); };
+function launched(game) {
+  remember('played', game.id);
+  track('game_launch', { content_type: 'game', content_id: game.id });
+}
+const start = game => { launched(game); location.href = address(game); };
 
 const formAddress = game => `https://tally.so/r/${form}?${new URLSearchParams({ game: game.id, lang })}`;
 let tally = null;
@@ -137,10 +145,23 @@ function askAfterPlaying() {
   $('ask').hidden = false;
 }
 
+/** Reports a video once when it starts, at each quarter actually watched (skipped parts don't count) and at the end. */
+function trackVideo(video, game) {
+  const about = { video_title: game.id, video_provider: 'site', video_url: video.src }, quarters = [25, 50, 75];
+  video.addEventListener('play', () => track('video_start', about), { once: true });
+  video.addEventListener('ended', () => track('video_complete', about), { once: true });
+  video.addEventListener('timeupdate', () => {
+    let watched = 0;
+    for (let i = 0; i < video.played.length; i++) watched += video.played.end(i) - video.played.start(i);
+    while (quarters.length && watched / video.duration * 100 >= quarters[0]) track('video_progress', { ...about, video_percent: quarters.shift() });
+  });
+  return video;
+}
+
 function fillViewer() {
   const item = current.gallery[slide], label = shotLabel(current, item, slide);
   $('viewer-frame').replaceChildren(item.type === 'video'
-    ? make('video', { src: item.src[lang], poster: item.poster?.[lang] || '', controls: true, preload: item.poster ? 'none' : 'metadata', playsInline: true, ariaLabel: label })
+    ? trackVideo(make('video', { src: item.src[lang], poster: item.poster?.[lang] || '', controls: true, preload: item.poster ? 'none' : 'metadata', playsInline: true, ariaLabel: label }), current)
     : make('img', { src: item.src[lang], alt: label }));
   [...$('viewer-shots').children].forEach((shot, i) => {
     if (i !== slide) return shot.removeAttribute('aria-current');
@@ -264,7 +285,11 @@ $('language').onclick = () => {
   labels();
   if (current) render(current);
 };
-for (const id of ['play', 'play-again']) $(id).addEventListener('click', () => remember('played', current.id));
+for (const id of ['play', 'play-again']) {
+  $(id).addEventListener('click', () => launched(current));
+  // A middle click opens the game in a new tab.
+  $(id).addEventListener('auxclick', event => { if (event.button === 1) launched(current); });
+}
 $('feedback').onclick = event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); openForm(current); };
 $('ask-yes').onclick = () => openForm(asking);
 $('ask-no').onclick = () => { $('ask').hidden = true; };
@@ -312,5 +337,12 @@ $('app').hidden = !games.length;
 $('empty').hidden = games.length > 0;
 if (games.length) render(fromHash() || games[0]);
 document.fonts.ready.then(() => { fitTitle(); listEnds(); });
+if (measurement && location.protocol === 'https:') {
+  window.dataLayer = [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date());
+  gtag('config', measurement, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  document.head.append(make('script', { async: true, src: `https://www.googletagmanager.com/gtag/js?id=${measurement}` }));
+}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./offline.js').catch(() => {});
 })();

@@ -103,6 +103,23 @@ Files with the same name are replaced, and the others stay. To take a file off t
 
 **Give feedback** opens a [Tally](https://tally.so) form, and the page asks once per game after someone plays. Answers appear only in the Tally account that owns the form. The page fills in two hidden fields: `game`, with the folder name, and `lang`. To use another form, add the same two fields to it and change `form` in `site/home.js`.
 
+## Analytics
+
+The home page reports to Google Analytics 4. The games don't, and their files contain no tag. The ID is `measurement` in `site/home.js`. Leave it empty to turn analytics off, and then remove the sentence about it from the About text in the same file. Nothing is sent from `http`, so local work isn't counted.
+
+| Event | When | Parameters |
+|---|---|---|
+| `page_view` | The home page opens | Google's own |
+| `game_launch` | Play or Resume, by click, middle click or Enter | `content_id`: the game's folder, `content_type`: `game` |
+| `video_start` | A trailer starts playing | `video_title`: the game's folder, `video_url` |
+| `video_progress` | 25, 50 and 75% of a trailer was watched, not counting skipped parts | the same, and `video_percent` |
+| `video_complete` | A trailer reaches its end | the same as `video_start` |
+
+Two settings in Google Analytics matter:
+
+- In the data stream, under Enhanced measurement > Page views > advanced settings, turn off page views based on browser history. Choosing a game changes the address, so each choice would count as a visit to the page.
+- To see `video_percent` in reports, add it as an event-scoped custom dimension.
+
 ## Work on the home page
 
 ```sh
