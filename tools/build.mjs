@@ -140,6 +140,8 @@ function readGame(id, warnings) {
     daily: data.daily === true || undefined,
     progressKey: optional('progressKey', v => { if (!isText(v)) throw new Error('"progressKey" needs text'); return v; }),
   };
+  // Every game here is meant to be playable in both languages of the page.
+  for (const l of languages) if (game.languages && !game.languages.includes(l)) warnings.push(`${id}: not playable in ${l} yet`);
   if (!game.cover) warnings.push(`${id}: no media/cover.svg, so the first screenshot is used`);
   game.cover ??= game.gallery.map(g => (g.type === 'image' ? g.src : g.poster)?.['pt-BR']).find(Boolean);
   return game;

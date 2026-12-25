@@ -25,9 +25,8 @@ const words = {
 };
 
 // The games read the same saved language. ?lang= wins, because shared links use it.
-let query = new URLSearchParams(location.search).get('lang');
-if (!words[query]) query = null;
-let lang = query;
+const asked = new URLSearchParams(location.search).get('lang');
+let lang = words[asked] ? asked : null;
 if (!lang) try { lang = localStorage.getItem('oficina-language') === 'en' ? 'en' : 'pt-BR'; } catch { lang = 'pt-BR'; }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const wide = matchMedia('(min-width: 901px)');
@@ -43,7 +42,8 @@ const track = (...event) => { if (window.gtag) gtag('event', ...event); };
 const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const capital = text => text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
 const listOf = items => new Intl.ListFormat(lang, { type: 'conjunction' }).format(items);
-const address = game => `${encodeURIComponent(game.id)}/index.html${query ? `?lang=${query}` : ''}`;
+// Always with the language: a game cannot know what this page shows when nobody has chosen yet.
+const address = game => `${encodeURIComponent(game.id)}/index.html?lang=${lang}`;
 const fromHash = () => { try { return games.find(g => g.id === decodeURIComponent(location.hash.slice(1))); } catch { return undefined; } };
 
 function facts(game) {
@@ -277,7 +277,7 @@ function labels() {
 }
 
 $('language').onclick = () => {
-  lang = query = lang === 'en' ? 'pt-BR' : 'en';
+  lang = lang === 'en' ? 'pt-BR' : 'en';
   try { localStorage.setItem('oficina-language', lang); } catch {}
   const url = new URL(location.href);
   url.searchParams.set('lang', lang);
