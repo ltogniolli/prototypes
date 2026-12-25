@@ -26,11 +26,6 @@
   "controls": ["mouse", "keyboard", "touch", "gamepad"],
   "languages": ["pt-BR", "en"],
   "colors": { "ground": "#3b2b30", "accent": "#ffc377" },
-  "gallery": [
-    "media/01-workshop.webp",
-    "media/02-shelf.webp",
-    "media/03-interval.webp"
-  ],
   "order": 20,
   "daily": true,
   "progressKey": "tonics-journal-v1"

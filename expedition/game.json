@@ -23,11 +23,6 @@
   "controls": ["mouse", "keyboard", "touch", "gamepad"],
   "languages": ["pt-BR", "en"],
   "colors": { "ground": "#123c37", "accent": "#f4bd6a" },
-  "gallery": [
-    "media/01-valley.webp",
-    "media/02-map.webp",
-    "media/03-interval.webp"
-  ],
   "order": 10,
   "daily": true,
   "progressKey": "expedition-journal-v1"

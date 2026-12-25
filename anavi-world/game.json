@@ -22,12 +22,5 @@
   "controls": ["mouse", "keyboard", "touch"],
   "languages": ["pt-BR", "en"],
   "colors": { "ground": "#0f5566", "accent": "#ffd75e" },
-  "gallery": [
-    "media/01-build.webp",
-    "media/02-family.webp",
-    "media/03-beach.webp",
-    "media/04-park.webp",
-    "media/05-night.webp"
-  ],
   "order": 80
 }

@@ -23,12 +23,5 @@
   "controls": ["mouse", "keyboard", "touch"],
   "languages": ["en"],
   "colors": { "ground": "#24324f", "accent": "#ff9ccb" },
-  "gallery": [
-    "media/01-snip.webp",
-    "media/02-protest.webp",
-    "media/03-breed.webp",
-    "media/04-senate.webp",
-    "media/05-sunset.webp"
-  ],
   "order": 40
 }

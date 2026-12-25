@@ -23,12 +23,5 @@
   "controls": ["mouse", "keyboard", "touch", "gamepad"],
   "languages": ["en"],
   "colors": { "ground": "#2f2620", "accent": "#ffae57" },
-  "gallery": [
-    "media/01-trap.webp",
-    "media/02-entrance.webp",
-    "media/03-loan.webp",
-    "media/04-corridor.webp",
-    "media/05-auction.webp"
-  ],
   "order": 90
 }

@@ -23,12 +23,5 @@
   "controls": ["mouse", "keyboard", "touch"],
   "languages": ["en"],
   "colors": { "ground": "#4a1822", "accent": "#ffd87a" },
-  "gallery": [
-    "media/01-statue.webp",
-    "media/02-ledger.webp",
-    "media/03-auditor.webp",
-    "media/04-winter.webp",
-    "media/05-ending.webp"
-  ],
   "order": 50
 }
