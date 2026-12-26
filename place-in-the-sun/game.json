@@ -20,5 +20,5 @@
   "controls": ["keyboard", "mouse", "gamepad"],
   "languages": ["pt-BR", "en"],
   "colors": { "ground": "#21463c", "accent": "#ffc27a" },
-  "order": 100
+  "order": 105
 }
