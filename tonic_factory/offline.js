@@ -1,6 +1,6 @@
 const files=["index.html","game.js"];
 const prefix='oficina:'+self.registration.scope;
-const cacheId=prefix+'8974c6b212d534f5';
+const cacheId=prefix+'79e31abad21ddb10';
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(cacheId).then(cache=>cache.addAll(files.map(file=>new Request(file,{cache:'reload'})))));
 });
