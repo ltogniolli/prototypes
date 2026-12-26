@@ -5766,6 +5766,31 @@ window.Life=(()=>{
    if(who)return {eye:[x+.52,1.56,4.05],at:[x,1.24,1.34],fov:Math.max(.52,2*Math.atan(.96/(aspect*2.75))),time,light}
    return {eye:[3.2,5.8,26],at:[0,3.72,0],fov:2*Math.atan(Math.max(5.65,16.7/aspect)/26),time,light}
  }
+ // The same clock drives actor blocking, camera and the four recap beats.
+ function shot(s,who,age,aspect,time,reduced=false){
+   const recap=s.phase==='recap',event=s.phase==='event'
+   const wide=camera(aspect,time,null,recap?2:s.phase==='end'?3:0)
+   if(!recap&&!event)return {camera:wide,who:null,elapsed:5}
+   const h=s.history.at(-1)
+   const milestone=recap&&h&&(s.pledges.some(p=>p.year===s.year)||h.notes.includes('promoted')||
+     h.week.some(a=>['home','shop','child','loveLia','loveBento'].includes(a)))
+   const hold=milestone?1.18:.46
+   const travel=.57
+   if(recap&&(reduced||age>=hold+travel)){
+     return {camera:wide,who:null,elapsed:reduced?5:age-hold-travel}
+   }
+   const pair=camera(aspect,time,who)
+   let target=pair
+   if(recap){
+     const x=meeting(who)
+     // Look just past the traveler's shoulder at their friend's reaction.
+     target={eye:[x-.84,1.68,3.12],at:[x+.29,1.49,1.47],fov:.41}
+   }
+   const blend=(a,b,k)=>Octant.viewBlend(a,b,Math.max(0,Math.min(1,k)),undefined,0)
+   const view=reduced?pair:event?blend(pair,wide,1-age/travel):
+     age<hold?blend(pair,target,age/.36):blend(target,wide,(age-hold)/travel)
+   return {camera:{...view,time,light:wide.light},who,elapsed:5}
+ }
  function build(g,s){
    const b=g.box,c=g.cyl,ball=g.ball
    const era=s.year<1955?0:s.year<1961?1:2
@@ -5980,8 +6005,16 @@ window.Life=(()=>{
    const stops={mill:-12,extra:-12,Lia:-6,Bento:12,office:7,study:9,shop:6,parcel:10,promise:s.pledges.find(p=>p.year===s.year)?.who==='Lia'?-6:12}
    const beat=s.phase==='recap'?Math.floor(elapsed/.8):4
    const action=beat<4?s.week[beat]:null
-   const x=who?meeting(who)-.48:stops[action]??-.58
-   at(x,who?1.58:1.4,0,action?2.76:3.95,action?.32:0,action==='parcel'?'post':s.year===1950?'case':'free')
+   // Use a moving gold marker for the itinerary. The traveler stays on the sidewalk.
+   if(action){
+     const dx=stops[action]??0
+     g.group(dx,2.36+.08*Math.sin(t*6),1.87,t*2,0,0,()=>{
+       g.box(0,0,0,.26,.26,.26,gold,0,0,.785)
+     })
+   }
+   const walking=s.phase==='recap'&&!who&&elapsed<3.2
+   const x=who?meeting(who)-.48:walking?-4.12+1.10625*elapsed:-.58
+   at(x,who?1.58:1.4,0,walking?-Math.PI/2:3.95,walking?1:0,action==='parcel'?'post':s.year===1950?'case':'free')
    if(who)at(meeting(who)+.48,1.51,who==='Lia'?3:who==='Bento'?4:6,2.36)
    else{
      if(s.partner)at(.5,1.4,s.partner==='Lia'?3:4,2.47)
@@ -6009,7 +6042,7 @@ window.Life=(()=>{
      if((s.shop||s.home)&&t%28>=9)g.group(9,-.07,5,1.57,0,0,()=>Actors.car(g,0))
    }
  }
- return {key,camera,build,people}
+ return {key,camera,shot,build,people}
 })()
 
 </script>
@@ -6319,16 +6352,16 @@ window.Life=(()=>{
      '<h3>'+t('Previous lives','Vidas anteriores')+'</h3>'+past()+btn('reset',t('Start over','Recomeçar'),'plain')
    dialog.showModal()
  }
- let frame,time=0,last=0,recapStart=0
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ let frame,time=0,last=0,phaseStart=-6,priorPhase=s.phase
  const canvas=$('#city')
  try{frame=makeRenderer(canvas)}catch(e){console.warn(e)}
  function display(){
-   const reaction=s.phase==='recap'&&time-recapStart<1.2&&s.pledges.some(p=>p.year===s.year)
-   const close=s.phase==='event'||reaction,who=close?current().who:null
+   const scene=City.shot(s,current()?.who,time-phaseStart,canvas.clientWidth/Math.max(1,canvas.clientHeight),time,motion.matches||!frame)
+   const who=scene.who,close=!!who
    if(frame){
      try{
-       const camera=City.camera(canvas.clientWidth/Math.max(1,canvas.clientHeight),time,who,s.phase==='recap'?2:s.phase==='end'?3:0)
-       frame(camera,s,g=>City.people(g,s,time,who,time-recapStart))
+       frame(scene.camera,s,g=>City.people(g,s,time,who,scene.elapsed))
      }catch(e){console.warn(e);frame=null}
    }
    canvas.hidden=!frame
@@ -6338,12 +6371,16 @@ window.Life=(()=>{
  }
  function tick(now){
    if(!frame)return
-   if(now-last>50&&!document.hidden&&!dialog.open){
+   if(now-last>30&&!document.hidden&&!dialog.open){
      time+=Math.min(.1,(now-last)/1000);last=now;display()
    }
    requestAnimationFrame(tick)
  }
  function draw(){
+   if(s.phase!==priorPhase){
+     priorPhase=s.phase
+     phaseStart=time
+   }
    save();header()
    $('main').innerHTML=(!storage?'<p>'+t('Saving unavailable','Não foi possível salvar')+'</p>':'')+
     ({plan:planner,event:encounter,recap,end:ending})[s.phase]()
@@ -6378,16 +6415,19 @@ window.Life=(()=>{
    if(cmd==='live'&&!commitWeek(s,week))return
    if(cmd==='choice'){
      if(!resolveEvent(s,+arg))return
-     recapStart=time
+
    }
    if(cmd==='next'&&advanceYear(s)){
      week=due(s)?['promise']:[]
      if(s.phase==='end')archive=[record(),...archive].slice(0,10)
    }
+   if(cmd==='skip'){phaseStart=-6;display();return}
    if(cmd==='new'||cmd==='same')start(cmd==='same'?s.seed:undefined)
    draw()
    if(!['add','remove','language','place'].includes(cmd))window.scrollTo(0,0)
  }
+ canvas.addEventListener('click',()=>act('skip'))
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open)act('skip')})
  document.addEventListener('click',e=>{
    const button=e.target.closest('button[data-id]')
    if(button&&!button.disabled){
@@ -6402,7 +6442,7 @@ window.Life=(()=>{
  window.addEventListener('resize',display)
  canvas.addEventListener('webglcontextlost',()=>{frame=null;display()})
  draw()
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(tick)
+ if(!motion.matches)requestAnimationFrame(tick)
 })()
 
 </script>
