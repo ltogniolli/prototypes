@@ -1,0 +1,23 @@
+{
+  "title": "Hollywoodland",
+  "tagline": {
+    "pt-BR": "Califórnia, 1945. Você desce do ônibus com uma mala e um nome que ninguém conhece ainda.",
+    "en": "California, 1945. You get off the bus with a suitcase and a name nobody knows yet."
+  },
+  "description": {
+    "pt-BR": [
+      "Atue, fotografe, negocie contratos, produza filmes ou cuide de um clube noturno na Sunset Strip. Ache a luz, espere o sorriso de verdade, escolha quem se senta perto de quem.",
+      "Onde alguém olha, o mundo é Technicolor. Onde ninguém olha, é uma cópia velha e desbotada. Quanto mais longe a sua imagem estiver de quem você é, mais caro fica manter as duas. Doze lugares, catorze anos, seis finais."
+    ],
+    "en": [
+      "Act, take pictures, bargain over contracts, produce films or run a nightclub on the Sunset Strip. Find the light, wait for the real smile, choose who sits beside whom.",
+      "Where somebody is watching, the world is Technicolor. Where nobody is, it is an old, faded print. The further your image drifts from who you are, the more it costs to keep both. Twelve places, fourteen years, six endings."
+    ]
+  },
+  "genre": { "pt-BR": "RPG social", "en": "Social RPG" },
+  "minutes": [140, 210],
+  "players": { "min": 1, "max": 1 },
+  "controls": ["keyboard", "mouse", "gamepad"],
+  "languages": ["pt-BR", "en"],
+  "colors": { "ground": "#0e0b10", "accent": "#d9a13a" }
+}
