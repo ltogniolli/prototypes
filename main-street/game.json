@@ -1,26 +1,36 @@
 {
   "title": "Main Street",
   "tagline": {
-    "pt-BR": "Fique atrás do balcão de um armazém de família em 1933 e em 1943. Tem fila na porta e não tem para todos: quem vai para casa sem nada?",
-    "en": "Stand behind the counter of a family store in 1933 and 1943. There is a line at the door and not enough to go round: who goes home without?"
+    "pt-BR": "Trinta anos atrás do balcão de um armazém de família, de 1933 a 1963. Nunca há para todos: quem vai para casa sem nada, e quem ainda se lembra?",
+    "en": "Thirty years behind the counter of a family store, 1933 to 1963. There is never enough to go round: who goes home without, and who still remembers?"
   },
   "description": {
     "pt-BR": [
-      "Merit, uma cidade pequena, armazém Avery & Son. Escolha o que comprar de manhã, atenda a fila nas duas horas cheias do dia e guarde alguma coisa debaixo do balcão para quem precisa mais.",
-      "Um visitante por dia pede uma decisão. No fim, o livro mostra quem saiu sem o que veio buscar."
+      "Merit, uma cidade pequena, armazém Avery & Son. Escolha o que comprar, atenda a fila enquanto o relógio corre e guarde alguma coisa debaixo do balcão para quem precisa mais. As pessoas pedem do jeito delas. Depois só dizem “o de sempre”, e você tem que saber o que é.",
+      "À noite há uma porta para escolher: a mesa lá em cima, um vizinho, a câmara, um negócio. O resto acontece sem você. Compre prédios, contrate gente, assine ou não assine. O que você fez volta na semana seguinte, ou quinze anos depois, com nome e rosto."
     ],
     "en": [
-      "Merit, a small town, the store of Avery & Son. Choose what to buy in the morning, serve the line in the two busy hours of the day, and keep something under the counter for whoever needs it most.",
-      "One visitor a day asks for a decision. At closing, the book shows who left without what they came for."
+      "Merit, a small town, the store of Avery & Son. Choose what to buy, serve the line while the clock runs, and keep something under the counter for whoever needs it most. People ask in their own words. Later they only say “the usual”, and you have to know what it is.",
+      "In the evening there is one door to choose: the table upstairs, a neighbour, the council, a deal. The rest happens without you. Buy buildings, hire people, sign or do not sign. What you did comes back a week later, or fifteen years later, with a name and a face."
     ]
   },
   "genre": { "pt-BR": "Atrás do balcão", "en": "Behind the counter" },
-  "players": { "min": 1, "max": 1 },
-  "controls": ["keyboard", "mouse", "touch"],
-  "notes": {
-    "pt-BR": "Versão inicial: dois dias, março de 1933 e novembro de 1943, em uns seis minutos. Os textos do jogo ainda estão só em inglês, e ele não salva a partida. 1 a 6 entregam um produto, Q, W e E respondem, Shift e um número guardam um debaixo do balcão, X diz que acabou, B abre o livro, P para o relógio e M liga ou desliga o som. Mouse e toque também fazem tudo.",
-    "en": "Early version: two days, March 1933 and November 1943, about six minutes. English only for now, and it does not save. 1 to 6 hand over a good, Q, W and E answer, Shift and a number puts one under the counter, X says that is all there is, B opens the book, P stops the clock and M turns the sound on or off. Mouse and touch do everything too."
+  "players": {
+    "min": 1,
+    "max": 1
   },
-  "colors": { "ground": "#2c2540", "accent": "#ffcb6e" },
+  "controls": [
+    "keyboard",
+    "mouse",
+    "touch"
+  ],
+  "notes": {
+    "pt-BR": "Uma vida dura uns quarenta minutos e fica salva no navegador a cada resposta. 1 a 6 entregam um produto, Q, W e E respondem, Shift e um número guardam um debaixo do balcão, X diz que acabou, B abre a caderneta, P para o relógio e M liga ou desliga o som. Mouse e toque também fazem tudo. O relógio pode ser mais lento, sem perder nada. Trata de segregação, despejo e guerra, sem insultos.",
+    "en": "A life takes about forty minutes and is kept in the browser after every answer. 1 to 6 hand over a good, Q, W and E answer, Shift and a number puts one under the counter, X says that is all there is, B opens the book, P stops the clock and M turns the sound on or off. Mouse and touch do everything too. The clock can be slower, at no loss. It deals with segregation, eviction and war, without slurs."
+  },
+  "colors": {
+    "ground": "#2c2540",
+    "accent": "#ffcb6e"
+  },
   "order": 150
 }
