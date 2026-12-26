@@ -1,26 +1,26 @@
 {
   "title": "Hollywoodland",
   "tagline": {
-    "pt-BR": "Califórnia, 1945. Uma festa na piscina, três minutos e um nome que ninguém conhece ainda.",
-    "en": "California, 1945. A pool party, three minutes and a name nobody knows yet."
+    "pt-BR": "Califórnia, 1945. Você desce do ônibus com uma mala e um nome que ninguém conhece ainda.",
+    "en": "California, 1945. You get off the bus with a suitcase and a name nobody knows yet."
   },
   "description": {
     "pt-BR": [
-      "Você desceu do ônibus com uma mala e foi parar na festa de Vera Delacourt. Escolha perto de quem ficar, ache a luz e brilhe na hora em que a pessoa certa estiver olhando. Brilhar para um pode custar outro.",
-      "Depois vêm as fotos de verdade da sua noite: qual delas vai para o jornal? A manchete, uma visita e o seu nome no cartaz de um filme dizem no que deu."
+      "Escolha um de seis recém-chegados e viva o ano de 1945, uma noite de cada vez: a corda na porta de uma estreia, um clube ou um pátio de vizinhos, a festa de Vera Delacourt. Escolha perto de quem ficar, ache a luz e brilhe na hora em que a pessoa certa estiver olhando. Brilhar para um pode custar outro.",
+      "Depois de cada noite vêm as fotos de verdade do que você fez: qual delas vai para o jornal? A manchete, uma visita e o seu nome no cartaz de um filme dizem no que deu."
     ],
     "en": [
-      "You got off the bus with a suitcase and ended up at Vera Delacourt's party. Choose who to stand beside, find the light, and shine while the right person is looking. Shining for one may cost you another.",
-      "Then come the real pictures of your night: which one goes to the papers? A headline, a visitor and your name on a film poster tell you how it went."
+      "Pick one of six newcomers and live 1945, one night at a time: the rope outside a premiere, a nightclub or a courtyard of neighbours, Vera Delacourt's party. Choose who to stand beside, find the light, and shine while the right person is looking. Shining for one may cost you another.",
+      "After each night come the real pictures of what you did: which one goes to the papers? A headline, a visitor and your name on a film poster tell you how it went."
     ]
   },
-  "genre": { "pt-BR": "Uma noite em Hollywood", "en": "One night in Hollywood" },
+  "genre": { "pt-BR": "Noites de Hollywood", "en": "Nights in Hollywood" },
   "players": { "min": 1, "max": 1 },
   "controls": ["keyboard", "mouse"],
   "languages": ["pt-BR", "en"],
   "notes": {
-    "pt-BR": "Versão inicial: uma noite, uns três minutos, quantas vezes você quiser. Clique em você ou em um convidado e depois num lugar; segure Espaço, ou o botão do mouse em cima de você, para brilhar. Só no teclado: setas, E e Espaço. Outras noites de 1945 vêm a seguir.",
-    "en": "Early version: one night, about three minutes, as often as you like. Click yourself or a guest, then a place; hold Space, or the mouse button on yourself, to shine. Keyboard alone: arrows, E and Space. More nights of 1945 come next."
+    "pt-BR": "Versão inicial: o ano de 1945, do ônibus ao último cartaz. Clique em você ou em um convidado e depois num lugar; segure Espaço, ou o botão do mouse em cima de você, para brilhar. Só no teclado: setas, E e Espaço.",
+    "en": "Early version: the year 1945, from the bus to the last poster. Click yourself or a guest, then a place; hold Space, or the mouse button on yourself, to shine. Keyboard alone: arrows, E and Space."
   },
   "colors": { "ground": "#0e0b10", "accent": "#d9a13a" },
   "order": 128
