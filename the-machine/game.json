@@ -1,0 +1,27 @@
+{
+  "title": "The Machine",
+  "tagline": {
+    "pt-BR": "Comece cuidando de um quarteirão e chegue a prefeito. Suas armas são favores, segredos, dinheiro e influência.",
+    "en": "Start by looking after one block and end up mayor. Your weapons are favors, secrets, money and influence."
+  },
+  "description": {
+    "pt-BR": [
+      "1946. Você é cabo eleitoral na Kossuth Street, onde cada voto tem nome, endereço e um pedido. Bata nas portas, sente à mesa com o sindicato, o jornal, a polícia e quem manda no porto, e aos domingos decida onde gastar o que a semana rendeu.",
+      "São quatro eleições até 1961. A rua muda com os anos, e as pessoas lembram o que você fez por elas ou contra elas. Cada uma é uma janela acesa, e a que você vende se apaga para sempre."
+    ],
+    "en": [
+      "1946. You work a precinct on Kossuth Street, where every vote has a name, an address and something to ask for. Knock on doors, sit down with the union, the newspaper, the police and the people who run the docks, and decide each Sunday where to spend what the week brought in.",
+      "There are four elections on the way to 1961. The street changes with the years, and people remember what you did for them or to them. Each of them is a lit window, and one you sell goes dark for good."
+    ]
+  },
+  "genre": { "pt-BR": "RPG de estratégia política", "en": "Political strategy RPG" },
+  "players": { "min": 1, "max": 1 },
+  "controls": ["keyboard", "mouse"],
+  "languages": ["pt-BR", "en"],
+  "notes": {
+    "pt-BR": "Versão inicial, em construção: dois dos oito lugares estão prontos, muitos diálogos são provisórios e ainda não há som. Feito para computador com placa de vídeo.",
+    "en": "Early version, still being built: two of the eight places are ready, much of the dialogue is provisional and there is no sound yet. Made for a computer with a graphics card."
+  },
+  "colors": { "ground": "#33201b", "accent": "#ffcf70" },
+  "order": 130
+}
