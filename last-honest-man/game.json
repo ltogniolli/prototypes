@@ -1,26 +1,26 @@
 {
-  "title": "The Last Honest Man",
+  "title": { "pt-BR": "O Último Homem Honesto", "en": "The Last Honest Man" },
   "tagline": {
-    "pt-BR": "Um detetive quebrado em 1947, numa cidade onde todo mundo está comprando um pedaço do futuro.",
-    "en": "A broke detective in 1947, in a city where everybody is buying a piece of the future."
+    "pt-BR": "Um detetive quebrado em 1947 vive de verdades. Escolha quem ouve cada uma e veja a notícia correr pela cidade.",
+    "en": "A broke detective in 1947 lives off the truth. Choose who hears it, and watch it travel through the city."
   },
   "description": {
     "pt-BR": [
-      "Santa Aurelia, 1947. Você é Nathan Pell, com o aluguel atrasado e uma cliente que mente sobre o próprio nome. Siga pistas pela cidade, escute o que não dizem e decida a quem entregar o que descobriu: ao cliente, à polícia, ao jornal ou a quem pagar mais.",
-      "Um caso puxa o outro, e as pessoas contam entre si o que você fez. Isso muda quem atende a porta, quanto você ganha e o que ainda dá para saber. O mundo é em preto e branco; a cor aparece onde o dinheiro de alguém chegou."
+      "Santa Aurelia, 1947, em quadrinhos. Você é Nathan Pell, com o aluguel atrasado e uma cliente que mente sobre o próprio nome. Tire a verdade das pessoas, decida quem vai ouvir cada uma e se o seu nome vai junto.",
+      "O que você conta passa de boca em boca e muda quem ainda abre a porta para você. Cada lugar é impresso em duas tintas; cor viva quer dizer dinheiro."
     ],
     "en": [
-      "Santa Aurelia, 1947. You are Nathan Pell, behind on the rent, with a client who lies about her own name. Follow leads across the city, listen for what people leave out and decide who gets what you found: the client, the police, the paper or whoever pays more.",
-      "One case leads into the next, and people tell each other what you did. It changes who opens the door, what you earn and what there is left to learn. The world is black and white; colour shows where somebody's money has been."
+      "Santa Aurelia, 1947, told as a comic. You are Nathan Pell, behind on the rent, with a client who lies about her own name. Win truths from people, then decide who hears each one and whether your name is on it.",
+      "What you tell goes from mouth to mouth and changes who still opens the door to you. Each place is printed in two inks; bright colour means money."
     ]
   },
-  "genre": { "pt-BR": "RPG de detetive noir", "en": "Noir detective RPG" },
+  "genre": { "pt-BR": "Quadrinho de detetive noir", "en": "Noir detective comic" },
   "players": { "min": 1, "max": 1 },
-  "controls": ["keyboard", "mouse", "touch", "gamepad"],
+  "controls": ["keyboard", "mouse", "touch"],
   "languages": ["pt-BR", "en"],
   "notes": {
-    "pt-BR": "Tem violência, cigarros e corrupção. Feito para computador com placa de vídeo.",
-    "en": "Contains violence, smoking and corruption. Made for a computer with a graphics card."
+    "pt-BR": "Versão inicial: o prólogo e o primeiro de cinco casos, uns dez minutos, com vários desfechos. O jogo salva a partida e funciona em computador e celular. Tem violência, cigarros e corrupção.",
+    "en": "Early version: the prologue and the first of five cases, about ten minutes, with several outcomes. It saves, and works on computers and phones. Contains violence, smoking and corruption."
   },
   "colors": { "ground": "#0a0a0a", "accent": "#d2382e" },
   "order": 120
