@@ -124,6 +124,16 @@ dialog small{margin:6px 0}
  .strip svg:nth-child(4){animation-delay:2.4s}
 }
 @keyframes mark{50%{color:var(--rust);transform:translateY(-5px)}}
+/* Two repeating layers of short strokes, behind the place buttons. */
+#stage.rain:after{
+ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22133%22%20height%3D%2283%22%3E%3Cpath%20stroke%3D%22%23eefaff%22%20stroke-width%3D%221%22%20d%3D%22M14%203l-3%2011M37%2047l-3%2011M89%2023l-3%2011M112%2071l-3%2011%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22133%22%20height%3D%2283%22%3E%3Cpath%20stroke%3D%22%23eefaff%22%20stroke-width%3D%221%22%20d%3D%22M7%2032l-3%2011M56%2066l-3%2011M120%2012l-3%2011%22/%3E%3C/svg%3E");
+ background-size:133px 83px,177px 129px;
+ opacity:.39
+}
+@media(prefers-reduced-motion:no-preference){
+ #stage.rain:after{animation:shower .68s linear infinite}
+}
+@keyframes shower{to{background-position:0 166px,0 387px}}
 </style>
 </head>
 <body>
@@ -5760,6 +5770,7 @@ window.Life=(()=>{
 <script>window.City=(()=>{
  const cream='#ffe4ad',ink='#1d3640',brick='#b63f27',glass='#395862',gold='#f6ae3e',wood='#83422a',jade='#17655e'
  const key=s=>[s.year,s.home,s.shop,s.atelier,s.radio,s.school,s.studio,s.partner,s.child].join()
+ const rain=s=>[1954,1958,1962].includes(s.year)&&s.phase==='plan'
  const meeting=who=>who==='Lia'?-6.35:who==='Bento'?12.7:6.35
  function camera(aspect,time,who,light=0){
    const x=meeting(who)
@@ -5816,6 +5827,25 @@ window.Life=(()=>{
      b(2,h/2,-11,4-i*.86,h,4-i*.72,'#aab6ae')
      for(let k=-2;k<=2;k++)b(2+k*(.71-i*.15),h-.8,-8.94-i*.36,.24,1.46,.1,glass)
    }
+   // A new office block goes up over three years, behind the market.
+   if(s.year>=1954){
+     const levels=Math.min(4,s.year-1953)
+     g.group(9,0,-9,0,0,0,()=>{
+       for(let j=0;j<levels;j++){
+         const y=5.65+j*1.57
+         b(0,y,0,5.55,.18,3.9,cream)
+         if(levels===4)b(0,y+.64,0,5,1.29,3.44,'#5e8086')
+         for(let k=-3;k<=3;k++)b(k*.81,y+.83,1.82,.13,1.66,.17,levels===4?cream:wood)
+       }
+       if(levels<4){
+         for(let k=-2;k<=2;k++)b(k*1.44,7,2.11,.061,6,.08,ink)
+         for(let j=0;j<4;j++){
+           b(0,5+j*1.47,2.11,5.85,.066,.08,ink)
+           b(0,5.74+j*1.47,2.18,5.96,.059,.08,brick,0,0,j%2?.25:-.25)
+         }
+       }
+     })
+   }
    function planter(x,z,y=0){
      c(x,y+.23,z,.18,.275,.46,'#ac4426',8)
      c(x,y+.43,z,.29,.29,.09,'#e77e42',8)
@@ -5854,7 +5884,13 @@ window.Life=(()=>{
        windowPane(x,1.48,1.76,2.22,trim)
        b(x,.43,-.005,1.89,.78,.18,trim)
        b(x,.86,.044,1.99,.105,.33,cream)
-       if(n===3||n===1){
+       if(n===1&&s.atelier){
+         // Pinned bodice and flared skirt on a brass dress form.
+         c(x,1.32,.09,.32,.139,.49,d>0?jade:brick,10)
+         c(x,1.73,.09,.14,.218,.36,d>0?jade:brick,10)
+         c(x,1.56,.09,.17,.17,.041,gold)
+         c(x,1.985,.09,.063,.063,.17,cream)
+       }else if(n===3||n===1){
          for(let j=-3;j<=3;j++){
            const y=1.08+.04*(j%3)
            b(x+j*.21,y,.01,.16,2*(y-.9),.16,[gold,brick,'#eee3ba',jade][(j+3)&3])
@@ -5906,6 +5942,7 @@ window.Life=(()=>{
          balcony(0,4.78,5.67)
          for(const d of [-1,1]){
            const x=1.91*d
+           if(s.atelier&&d>0)continue
            c(x,.78,.93,.45,.45,.086,cream)
            c(x,.39,.93,.073,.073,.78,ink)
            c(x,.057,.93,.31,.31,.096,ink)
@@ -5916,6 +5953,7 @@ window.Life=(()=>{
              for(let dz of [-.16,.16])b(x+k*.61,.21,.95+dz,.065,.42,.068,ink)
            }
          }
+         if(s.atelier)sewingMachine(g,1.91,.93)
          if(s.school)g.group(0,3.45,-1.97,0,0,0,()=>Signs(g,6,5))
        }
        if(n===2){
@@ -5954,6 +5992,12 @@ window.Life=(()=>{
          for(let k=0;k<3;k++)b(0,3.16-k*.126,.29,6-k*.23,.115,1.85,k===1?gold:trim)
          for(let k=-6;k<=6;k++)ball(k*.408,2.79,1.08,.125,.125,.125,'#fff5ad',6)
          if(s.radio||s.studio){
+           for(const d of [-1,1]){
+             b(1.89*d,1.54,.07,1.35,.94,.21,wood)
+             b(1.89*d,1.73,.196,1.14,.33,.047,gold)
+             for(let j=-4;j<=4;j++)b(1.89*d+j*.12,1.73,.23,.025,.26,.06,ink)
+             for(const side of [-1,1])c(1.89*d+side*.42,1.32,.238,.093,.093,.11,cream,10,0,1.57)
+           }
            b(0,h+1.62,-1,.09,3.24,.09,ink)
            for(let j=0;j<3;j++)b(0,h+2+.42*j,-1,2.5-j*.4,.066,.08,ink)
          }
@@ -5978,8 +6022,8 @@ window.Life=(()=>{
  }
 
  // The portable machine and its wheel sit between the two characters.
- function sewingMachine(g,x){
-   g.group(x,0,1.91,-.21,0,0,()=>{
+ function sewingMachine(g,x,z=1.91){
+   g.group(x,0,z,-.21,0,0,()=>{
      const b=g.box
      b(0,.82,0,.61,.053,.3,wood)
      for(const side of [-1,1])b(side*.24,.409,0,.046,.819,.22,ink)
@@ -5994,6 +6038,44 @@ window.Life=(()=>{
      g.cyl(.048,1.154,0,.025,.025,.068,brick,8)
      b(-.139,.881,.036,.176,.015,.191,brick)
      b(-.139,.805,.147,.176,.155,.012,brick)
+   })
+ }
+ function streetLife(g,s,t){
+   const b=g.box
+   // Clotheslines carry the household's colors and a child's shirt.
+   b(0,5.94,.56,5.47,.018,.017,ink)
+   for(const x of [-2.67,2.67])b(x,5.38,.55,.044,1.22,.04,wood)
+   const fabrics=[cream,brick,s.partner?gold:jade,s.child?'#68bfd5':cream]
+   fabrics.forEach((color,i)=>{
+     const x=(i-1.5)*.87,small=i===3&&s.child
+     g.group(x,5.93,.57,0,-.21+.19*Math.sin(2*t+i*.81),.04*Math.sin(t+i),()=>{
+       const length=small?.39:.63
+       b(0,-length/2,0,small?.32:.52,length,.032,color)
+       for(let d of [-1,1]){
+         b(d*.14,0,0,.046,.116,.064,wood)
+         if(i%2)b(d*(small?.192:.298),-.11,0,.147,.185,.037,color,0,0,d*.32)
+       }
+       b(0,-length+.05,.022,small?.32:.52,.036,.015,i%2?cream:jade)
+     })
+   })
+   for(const x of [-14.7,-13.14])for(let j=0;j<5;j++){
+     const a=(t*.185+j*.2+x+20)%1
+     const size=(.25+a*.97)*Math.sin(Math.PI*a)**.42
+     if(size>.01)g.ball(x+a*a*2,8.61+a*2.28,-3.8,size,size*.77,size,'#c7c4b5',7)
+   }
+   // A news rack beside the factory gates. The top page lifts in the breeze.
+   g.group(-10.76,0,1.04,-.35,0,0,()=>{
+     b(0,.52,0,.87,1.03,.46,wood)
+     b(0,1.04,0,.98,.072,.58,jade)
+     for(const d of [-1,1]){
+       b(.2*d,1.11,0,.365,.095,.43,cream)
+       g.group(.2*d,1.17,-.21,0,.11+.09*Math.sin(t*3+d),0,()=>{
+         b(0,0,.21,.36,.017,.42,cream)
+         for(let k=0;k<4;k++)b(0,.013,.08+k*.071,.274,.007,k?.016:.052,ink)
+       })
+     }
+     b(0,.68,.24,.62,.55,.031,cream)
+     for(let k=0;k<4;k++)b(0,.84-.11*k,.26,.46,k?.025:.07,.021,ink)
    })
  }
  function people(g,s,t,who,elapsed=4){
@@ -6017,6 +6099,10 @@ window.Life=(()=>{
    at(x,who?1.58:1.4,0,walking?-Math.PI/2:3.95,walking?1:0,action==='parcel'?'post':s.year===1950?'case':'free')
    if(who)at(meeting(who)+.48,1.51,who==='Lia'?3:who==='Bento'?4:6,2.36)
    else{
+     streetLife(g,s,t)
+     at(-12.23,.82,2,3.42)
+     at(-7.49,1.64,1,.24)
+     if(s.shop)at(6.42,.7,5,2.93)
      if(s.partner)at(.5,1.4,s.partner==='Lia'?3:4,2.47)
      if(s.child){
        g.group(1.24,0,1.42,3,0,0,()=>{
@@ -6038,11 +6124,11 @@ window.Life=(()=>{
      }
      at((t*1.22+10)%38-19,2.12,2,-1.57,1)
      at(18-(t+12)%36,1.88,5,1.57,1)
-     if(t%28<9)g.group((t%28)*6-27,-.06,5.34,1.57,0,0,()=>Actors.tram(g,t))
-     if((s.shop||s.home)&&t%28>=9)g.group(9,-.07,5,1.57,0,0,()=>Actors.car(g,0))
+     if(s.phase==='plan'&&t%28<9)g.group((t%28)*6-27,-.06,5.34,1.57,0,0,()=>Actors.tram(g,t))
+     if((s.shop||s.home)&&(s.phase!=='plan'||t%28>=9))g.group(9,-.07,5,1.57,0,0,()=>Actors.car(g,0))
    }
  }
- return {key,camera,shot,build,people}
+ return {key,camera,shot,build,people,rain}
 })()
 
 </script>
@@ -6084,14 +6170,37 @@ window.Life=(()=>{
       c=color;gl_Position=vp*vec4(pos,1.);
     }`,`in vec3 pos,n,c,q;out vec4 frag;
     uniform vec3 eye,haze,sun,ambient,tint;
-    uniform float night,street;uniform sampler2DShadow atlas;
+    uniform float night,street,wet,portrait;uniform sampler2DShadow atlas;
     void main(){
       float edge=max(abs(q.x-.5),abs(q.y-.5));
-      float lit=mix(texture(atlas,q-vec3(0.,0.,.00055)),1.,smoothstep(.45,.5,edge));
+      // Four comparison taps around a pixel preserve fine features on faces.
+      vec2 radius=vec2(.84)/vec2(textureSize(atlas,0));
+      vec3 refPos=q-vec3(0.,0.,.00046);
+      float visibility=.25*(
+        texture(atlas,refPos+vec3(radius,0.))+
+        texture(atlas,refPos-vec3(radius,0.))+
+        texture(atlas,refPos+vec3(radius.x,-radius.y,0.))+
+        texture(atlas,refPos+vec3(-radius.x,radius.y,0.)));
+      float lit=mix(visibility,1.,smoothstep(.45,.5,edge));
       float d=length(eye-pos);
       vec3 rgb=c*(ambient*(.93+.14*n.y)+tint*max(0.,dot(n,sun))*lit);
       if(distance(c,vec3(.224,.345,.384))<.008)rgb=mix(rgb,vec3(1.,.71,.32),night*.82*step(.34,fract(sin(floor(pos.y*.33)*12.+floor(pos.z*.4)+floor(pos.x*.4))*322.)));
       if(c.r>.99&&c.g>.94&&c.b<.755)rgb+=night*vec3(.85,.64,.32);
+      vec3 V=normalize(eye-pos);
+      float grazing=pow(1.-clamp(dot(V,n),0.,1.),3.);
+      // Palette-specific surfaces. Keep the fabric and wooden mouldings matte.
+      if(distance(c,vec3(.224,.345,.384))<.008){
+        vec3 ray=reflect(-V,n);
+        float stripe=smoothstep(.79,.98,sin(4.*pos.x+2.8*pos.y+ray.x*3.));
+        rgb+=haze*(.07+.18*stripe+.21*grazing)*(1.-.85*night);
+      }else if(distance(c,vec3(.875,.671,.341))<.013||distance(c,vec3(.965,.682,.243))<.01){
+        rgb+=vec3(1.,.89,.52)*(.4*grazing+.77*pow(max(dot(normalize(V+sun),n),0.),22.));
+      }else if(pos.y<5.4&&pos.x< -9.6&&pos.z<-.3&&pos.z>-.51){
+        vec2 brick=pos.xy*vec2(2.1,4.2);
+        brick.x+=.5*mod(floor(brick.y),2.);
+        vec2 mortar=smoothstep(vec2(.405),vec2(.49),abs(fract(brick)-.5));
+        rgb=mix(rgb,haze,.21*max(mortar.x,mortar.y));
+      }
       if(street>.5){
         // Staggered paving blocks fade before their edges can shimmer.
         if(pos.y<.035&&n.y>.95&&d<30.){
@@ -6101,7 +6210,13 @@ window.Life=(()=>{
           float seam=smoothstep(.435,.49,max(f.x,f.y));
           float variation=fract(sin(dot(floor(tile),vec2(6.23,27.89)))*3920.);
           rgb*=1.+((variation-.5)*.095-seam*.135)*(1.-smoothstep(9.,30.,d));
-          if(abs(pos.x)<5.48)rgb+=haze*pow(1.-abs(normalize(eye-pos).y),5.)*(.085+.12*night);
+          // Contact at the foot of the buildings and reflected pools of window light.
+          rgb*=1.-.32*exp(-max(pos.z,0.)*2.45);
+          float pane=abs(mod(pos.x+.15*sin(22.*pos.z)+1.058,2.116)-1.058);
+          float shine=exp(-pane*pane*4.)*exp(-.28*abs(pos.z));
+          rgb=mix(rgb,haze,.24*grazing*wet);
+          rgb+=vec3(1.,.54,.21)*shine*(.38*night+.29*wet);
+          rgb+=vec3(.65,.79,.88)*wet*.06*max(0.,sin(42.*pos.z+2.*pos.x));
         }
         vec3 lamp=vec3(abs(pos.x)-3.17,pos.y-3.23,pos.z-2.45);
         float glow=exp(-dot(lamp,lamp)*.64);
@@ -6111,10 +6226,10 @@ window.Life=(()=>{
       // Separate the cast from the shop windows and cool the distant skyline.
       float sidewalk=1.-smoothstep(.24,1.15,abs(pos.z-1.45));
       rgb+=c*vec3(.43,.275,.12)*night*sidewalk*(1.-smoothstep(1.7,2.3,pos.y));
-      if(eye.z<8.){
+      if(portrait>0.){
         float backdrop=smoothstep(3.04,4.08,d);
-        rgb*=mix(1.,.72,backdrop);
-        rgb+=vec3(.12,.086,.045)*pow(1.-abs(dot(n,normalize(eye-pos))),3.)*(1.-backdrop);
+        rgb*=mix(1.,.72,backdrop*portrait);
+        rgb+=vec3(.12,.086,.045)*grazing*(1.-backdrop)*portrait;
       }
       rgb=mix(rgb,haze,1.-exp(-.003*max(d-5.,0.)-.04*max(d-30.,0.)));
       float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
@@ -6137,18 +6252,25 @@ window.Life=(()=>{
     const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     const {eye}=cam,view=lookView({...cam,aspect:w/h,near:.065,far:230})
-    const portrait=eye[2]<8
-    const [haze,zenith,ambient,tint,night]=portrait?
-      [[1,.81,.52],[.2,.62,.73],[.86,.83,.83],[.43,.38,.24],0]:lights[cam.indoor?0:cam.light||0]
-    const sun=Octant.vec.norm(portrait?[-.36,.38,.88]:[-.54,.79,.65]),center=[Math.round(eye[0]),0,0]
-    const extent=portrait?5:21
+    const portrait=Math.min(1,Math.max(0,(12-eye[2])/7))
+    const wet=City.rain(s)?1:0
+    const mix=(a,b)=>a.map((v,i)=>v+(b[i]-v)*portrait)
+    const [skyline,skyTop,fill,keyLight,dark]=lights[cam.light||0]
+    const haze=mix(wet?[.74,.79,.82]:skyline,[1,.81,.52])
+    const zenith=mix(wet?[.25,.4,.53]:skyTop,[.2,.62,.73])
+    const ambient=mix(fill,[.86,.83,.83])
+    const tint=mix(wet?[.33,.32,.29]:keyLight,[.43,.38,.24])
+    const night=dark*(1-portrait)
+    const sun=Octant.vec.norm(mix([-.54,.79,.65],[-.36,.38,.88]))
+    const center=[eye[0]*portrait,0,0]
+    const extent=21-16*portrait
     const light=mat.mul(mat.ortho(-extent,extent,-extent,extent,1,170),mat.look(Octant.vec.mad(center,sun,80),center))
     G.draws=G.tris=0
     shadow.bind();gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT)
     depth.use().set({vp:light});if(!cam.indoor)world.draw();moving.draw()
     gl.disable(gl.DEPTH_TEST);G.pass(G.screen,sky,{haze,zenith,inverseView:view.inv,eye,night,moment:cam.time||0})
     gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT)
-    main.use().set({vp:view.vp,eye,light,atlas:shadow.depth,haze,ambient,tint,night,sun,street:cam.indoor?0:1})
+    main.use().set({vp:view.vp,eye,light,atlas:shadow.depth,haze,ambient,tint,night,sun,wet,portrait,street:cam.indoor?0:1})
     if(!cam.indoor)world.draw();moving.draw()
     return view
   }
@@ -6382,6 +6504,7 @@ window.Life=(()=>{
      phaseStart=time
    }
    save();header()
+   $('#stage').className=City.rain(s)?'rain':''
    $('main').innerHTML=(!storage?'<p>'+t('Saving unavailable','Não foi possível salvar')+'</p>':'')+
     ({plan:planner,event:encounter,recap,end:ending})[s.phase]()
    display()
