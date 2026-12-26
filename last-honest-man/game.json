@@ -1,0 +1,27 @@
+{
+  "title": "The Last Honest Man",
+  "tagline": {
+    "pt-BR": "Um detetive quebrado em 1947, numa cidade onde todo mundo está comprando um pedaço do futuro.",
+    "en": "A broke detective in 1947, in a city where everybody is buying a piece of the future."
+  },
+  "description": {
+    "pt-BR": [
+      "Santa Aurelia, 1947. Você é Nathan Pell, com o aluguel atrasado e uma cliente que mente sobre o próprio nome. Siga pistas pela cidade, escute o que não dizem e decida a quem entregar o que descobriu: ao cliente, à polícia, ao jornal ou a quem pagar mais.",
+      "Um caso puxa o outro, e as pessoas contam entre si o que você fez. Isso muda quem atende a porta, quanto você ganha e o que ainda dá para saber. O mundo é em preto e branco; a cor aparece onde o dinheiro de alguém chegou."
+    ],
+    "en": [
+      "Santa Aurelia, 1947. You are Nathan Pell, behind on the rent, with a client who lies about her own name. Follow leads across the city, listen for what people leave out and decide who gets what you found: the client, the police, the paper or whoever pays more.",
+      "One case leads into the next, and people tell each other what you did. It changes who opens the door, what you earn and what there is left to learn. The world is black and white; colour shows where somebody's money has been."
+    ]
+  },
+  "genre": { "pt-BR": "RPG de detetive noir", "en": "Noir detective RPG" },
+  "players": { "min": 1, "max": 1 },
+  "controls": ["keyboard", "mouse", "touch", "gamepad"],
+  "languages": ["pt-BR", "en"],
+  "notes": {
+    "pt-BR": "Tem violência, cigarros e corrupção. Feito para computador com placa de vídeo.",
+    "en": "Contains violence, smoking and corruption. Made for a computer with a graphics card."
+  },
+  "colors": { "ground": "#0a0a0a", "accent": "#d2382e" },
+  "order": 120
+}

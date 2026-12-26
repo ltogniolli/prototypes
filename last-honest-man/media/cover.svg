@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 298" width="1200" height="596">
+<defs><linearGradient id="lh-wall" x2="1"><stop stop-color="#050505"/><stop offset=".6" stop-color="#2b2b2b"/><stop offset="1" stop-color="#101010"/></linearGradient><linearGradient id="lh-light" x2="1"><stop stop-color="#8f8f8f"/><stop offset=".45" stop-color="#f1f1ee"/><stop offset="1" stop-color="#8a8a8a"/></linearGradient><radialGradient id="lh-ember"><stop stop-color="#d2382e" stop-opacity=".75"/><stop offset="1" stop-color="#d2382e" stop-opacity="0"/></radialGradient></defs>
+<path fill="url(#lh-wall)" d="M0 0H600V298H0Z"/>
+<g fill="url(#lh-light)"><path d="M92 40L559 0V10L92 52Z"/><path d="M90 60L559 20V30L90 72Z"/><path d="M88 80L558 40V50L88 92Z"/><path d="M86 100L558 60V70L86 112Z"/><path d="M84 120L558 80V90L84 132Z"/><path d="M82 140L557 100V110L82 152Z"/><path d="M80 160L557 120V130L80 172Z"/><path d="M78 180L556 140V150L78 192Z"/><path d="M76 200L556 160V170L76 212Z"/><path d="M74 220L556 180V190L74 232Z"/><path d="M72 240L555 200V210L72 252Z"/><path d="M70 260L555 220V230L70 272Z"/><path d="M68 280L554 240V250L68 292Z"/></g>
+<path fill="#151515" d="M214 0H221L215 298H208Z"/>
+<path fill="#050505" d="M262 298C264 246 282 224 322 211L346 203C352 198 353 193 351 188C343 187 335 184 331 178C327 173 328 168 332 164L327 160L331 155L326 151L331 146C325 146 320 144 320 140C322 134 330 127 333 119C332 114 334 109 338 106C322 107 303 104 292 97C290 93 294 90 300 90C318 91 332 87 343 81C347 58 353 42 366 37C378 33 385 41 396 37C412 32 425 42 430 74C446 77 462 78 474 85C479 89 476 94 470 96C458 101 446 103 436 104C441 124 440 142 432 156C428 165 427 176 431 187C470 202 512 218 526 298Z"/>
+<path fill="#3a3a3a" d="M343 81C370 90 404 87 430 74L431 84C404 97 368 100 341 91Z"/>
+<path fill="none" stroke="#e8e8e4" stroke-width="2" d="M331 146C325 146 320 144 320 140C322 134 330 127 333 119C332 114 334 109 338 106M351 188C343 187 335 184 331 178C327 173 328 168 332 164" opacity=".8"/>
+<path fill="#050505" d="M298 160L331 154L332 158L299 164Z"/><circle cx="297" cy="162" r="30" fill="url(#lh-ember)"/><circle cx="298" cy="162" r="3.4" fill="#ff5a48"/>
+<path fill="none" stroke="#cfcfca" stroke-width="2.4" stroke-linecap="round" opacity=".45" d="M296 155C288 136 302 122 290 104C280 88 294 74 284 56C276 40 288 26 281 6"/>
+<path fill="#ecece8" d="M356 214L376 236L374 298H362Z" opacity=".55"/>
+</svg>
