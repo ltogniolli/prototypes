@@ -19,8 +19,8 @@
   "controls": ["keyboard", "mouse", "touch"],
   "languages": ["pt-BR", "en"],
   "notes": {
-    "pt-BR": "Versão inicial: o prólogo e o primeiro de cinco casos, uns dez minutos, com vários desfechos. O jogo salva a partida e funciona em computador e celular. Tem violência, cigarros e corrupção.",
-    "en": "Early version: the prologue and the first of five cases, about ten minutes, with several outcomes. It saves, and works on computers and phones. Contains violence, smoking and corruption."
+    "pt-BR": "Versão inicial: o prólogo e os dois primeiros de cinco casos, uns dez minutos cada um, com vários desfechos. O jogo salva a partida e funciona em computador e celular. Tem violência, cigarros e corrupção.",
+    "en": "Early version: the prologue and the first two of five cases, about ten minutes each, with several outcomes. It saves, and works on computers and phones. Contains violence, smoking and corruption."
   },
   "colors": { "ground": "#0a0a0a", "accent": "#d2382e" },
   "order": 120
