@@ -1,13 +1,13 @@
 {
   "title": "Hearth & Hex",
   "tagline": {
-    "pt-BR": "Leve uma aldeia medieval por um ano, decida o destino da bruxa e tenha uma resposta pronta para a Inquisição.",
+    "pt-BR": "Conduza uma aldeia medieval por um ano, decida o destino da bruxa e tenha uma resposta pronta para a Inquisição.",
     "en": "Lead a medieval village through a year, decide the fate of the witch and have an answer ready for the Inquisition."
   },
   "description": {
     "pt-BR": [
-      "Oito pessoas, uma fogueira e um bosque onde as histórias antigas são verdade. Cada tora vira parede ou uma noite quente, e o inverno chega em dezoito dias.",
-      "Construa cabanas, roças e uma capela, ou dê abrigo a quem sabe outros caminhos. São cinco vales, do mais gentil ao mais difícil."
+      "Oito pessoas, uma lareira e uma mata onde as histórias antigas são verdade. Cada tora vira parede ou noite quente, e o inverno chega em dezoito dias.",
+      "Construa casas, roças e uma capela, ou dê abrigo a quem sabe outros caminhos. São cinco vales, do mais tranquilo ao mais difícil."
     ],
     "en": [
       "Eight people, one fire and a wood where the old stories are true. Every log is a wall or a warm night, and winter is eighteen days away.",
@@ -21,7 +21,7 @@
   "minutes": 15,
   "players": { "min": 1, "max": 1 },
   "controls": ["mouse", "keyboard", "touch"],
-  "languages": ["en"],
+  "languages": ["pt-BR", "en"],
   "colors": { "ground": "#1d2145", "accent": "#f5a86c" },
   "order": 60
 }
