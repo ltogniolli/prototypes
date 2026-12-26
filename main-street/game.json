@@ -1,0 +1,26 @@
+{
+  "title": "Main Street",
+  "tagline": {
+    "pt-BR": "Passeie pela rua principal de uma cidade pequena num fim de tarde de 1943. Por enquanto é só o passeio: o jogo ainda não existe.",
+    "en": "Walk down the main street of a small town at the end of a day in 1943. For now the walk is all there is: the game does not exist yet."
+  },
+  "description": {
+    "pt-BR": [
+      "Merit, outono de 1943. O sol se põe no fim da rua, as vitrines estão acesas e as calçadas, quase vazias. Ande entre as lojas, olhe pelos vidros ou suba e veja a cidade do alto.",
+      "Aqui vai nascer um jogo sobre um armazém de família e a cidade em volta dele, de 1933 a 1963. Nada disso dá para jogar ainda."
+    ],
+    "en": [
+      "Merit, autumn of 1943. The sun is setting at the end of the street, the shop windows are lit and the pavements are nearly empty. Walk past the shops, look through the glass, or rise and see the town from above.",
+      "This will become a game about a family store and the town around it, from 1933 to 1963. None of that can be played yet."
+    ]
+  },
+  "genre": { "pt-BR": "Passeio, por enquanto", "en": "A walk, for now" },
+  "players": { "min": 1, "max": 1 },
+  "controls": ["keyboard", "mouse"],
+  "notes": {
+    "pt-BR": "Versão muito inicial: só dá para passear. Não há história, tarefas, som nem textos na tela, e os letreiros da rua estão em inglês. Ande com WASD ou as setas, corra com Shift, arraste o mouse para olhar em volta e aperte F para voar ou voltar ao chão. Feito para computador com placa de vídeo.",
+    "en": "Very early version: all you can do is walk around. There is no story, nothing to do, no sound and no text on the screen, and the signs in the street are in English. Walk with WASD or the arrows, run with Shift, drag the mouse to look around, and press F to fly or to come back down. Made for a computer with a graphics card."
+  },
+  "colors": { "ground": "#2c2540", "accent": "#ffcb6e" },
+  "order": 150
+}
