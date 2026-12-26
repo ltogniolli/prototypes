@@ -1,0 +1,27 @@
+{
+  "title": "Coast to Coast",
+  "tagline": {
+    "pt-BR": "1956. Um carro, um porta-malas e três mil milhas até o outro mar.",
+    "en": "1956. A car, a trunk, and three thousand miles to the other ocean."
+  },
+  "description": {
+    "pt-BR": [
+      "Atravesse os Estados Unidos no outono de 1956 como vendedor, entregadora ou andarilho. Cuide do carro, durma em motéis, coma em lanchonetes, aceite trabalhos e reencontre pessoas que também estão indo para algum lugar.",
+      "Há muitos caminhos para o oeste, e cada um muda o que você vê. O rádio troca de cidade com você, o tempo fecha, as contas vencem. Dos lugares por onde passa, você manda cartões-postais, e decide se escreve a verdade."
+    ],
+    "en": [
+      "Cross the United States in the autumn of 1956 as a salesman, a courier or a drifter. Look after the car, sleep in motels, eat in diners, take jobs, and meet again the people who are going somewhere too.",
+      "There are many ways west, and each one changes what you see. The radio changes towns with you, weather closes in, payments fall due. From the places you pass you send postcards, and decide whether to write the truth."
+    ]
+  },
+  "genre": { "pt-BR": "RPG de estrada", "en": "Road-trip RPG" },
+  "players": { "min": 1, "max": 1 },
+  "controls": ["keyboard", "mouse", "gamepad"],
+  "languages": ["pt-BR", "en"],
+  "notes": {
+    "pt-BR": "Mostra o racismo da época, sem linguagem ofensiva. Feito para computador com placa de vídeo.",
+    "en": "Shows the racism of the time, without slurs. Made for a computer with a graphics card."
+  },
+  "colors": { "ground": "#23283f", "accent": "#e8553a" },
+  "order": 110
+}
