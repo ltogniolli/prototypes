@@ -1,25 +1,25 @@
 {
   "title": "Main Street",
   "tagline": {
-    "pt-BR": "Passeie pela rua principal de uma cidade pequena num fim de tarde de 1943. Por enquanto é só o passeio: o jogo ainda não existe.",
-    "en": "Walk down the main street of a small town at the end of a day in 1943. For now the walk is all there is: the game does not exist yet."
+    "pt-BR": "Fique atrás do balcão de um armazém de família em 1933 e em 1943. Tem fila na porta e não tem para todos: quem vai para casa sem nada?",
+    "en": "Stand behind the counter of a family store in 1933 and 1943. There is a line at the door and not enough to go round: who goes home without?"
   },
   "description": {
     "pt-BR": [
-      "Merit, outono de 1943. O sol se põe no fim da rua, as vitrines estão acesas e as calçadas, quase vazias. Ande entre as lojas, olhe pelos vidros ou suba e veja a cidade do alto.",
-      "Aqui vai nascer um jogo sobre um armazém de família e a cidade em volta dele, de 1933 a 1963. Nada disso dá para jogar ainda."
+      "Merit, uma cidade pequena, armazém Avery & Son. Escolha o que comprar de manhã, atenda a fila nas duas horas cheias do dia e guarde alguma coisa debaixo do balcão para quem precisa mais.",
+      "Um visitante por dia pede uma decisão. No fim, o livro mostra quem saiu sem o que veio buscar."
     ],
     "en": [
-      "Merit, autumn of 1943. The sun is setting at the end of the street, the shop windows are lit and the pavements are nearly empty. Walk past the shops, look through the glass, or rise and see the town from above.",
-      "This will become a game about a family store and the town around it, from 1933 to 1963. None of that can be played yet."
+      "Merit, a small town, the store of Avery & Son. Choose what to buy in the morning, serve the line in the two busy hours of the day, and keep something under the counter for whoever needs it most.",
+      "One visitor a day asks for a decision. At closing, the book shows who left without what they came for."
     ]
   },
-  "genre": { "pt-BR": "Passeio, por enquanto", "en": "A walk, for now" },
+  "genre": { "pt-BR": "Atrás do balcão", "en": "Behind the counter" },
   "players": { "min": 1, "max": 1 },
-  "controls": ["keyboard", "mouse"],
+  "controls": ["keyboard", "mouse", "touch"],
   "notes": {
-    "pt-BR": "Versão muito inicial: só dá para passear. Não há história, tarefas, som nem textos na tela, e os letreiros da rua estão em inglês. Ande com WASD ou as setas, corra com Shift, arraste o mouse para olhar em volta e aperte F para voar ou voltar ao chão. Feito para computador com placa de vídeo.",
-    "en": "Very early version: all you can do is walk around. There is no story, nothing to do, no sound and no text on the screen, and the signs in the street are in English. Walk with WASD or the arrows, run with Shift, drag the mouse to look around, and press F to fly or to come back down. Made for a computer with a graphics card."
+    "pt-BR": "Versão inicial: dois dias, março de 1933 e novembro de 1943, em uns seis minutos. Os textos do jogo ainda estão só em inglês, e ele não salva a partida. 1 a 6 entregam um produto, Q, W e E respondem, Shift e um número guardam um debaixo do balcão, X diz que acabou, B abre o livro, P para o relógio e M liga ou desliga o som. Mouse e toque também fazem tudo.",
+    "en": "Early version: two days, March 1933 and November 1943, about six minutes. English only for now, and it does not save. 1 to 6 hand over a good, Q, W and E answer, Shift and a number puts one under the counter, X says that is all there is, B opens the book, P stops the clock and M turns the sound on or off. Mouse and touch do everything too."
   },
   "colors": { "ground": "#2c2540", "accent": "#ffcb6e" },
   "order": 150
