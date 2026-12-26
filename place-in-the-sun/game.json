@@ -1,24 +1,27 @@
 {
   "title": "Place in the Sun",
   "tagline": {
-    "pt-BR": "1953. Você volta da guerra com 212 dólares e decide até onde vai por um lugar ao sol.",
-    "en": "1953. You are back from the war with 212 dollars, and you decide how far you will go for a place in the sun."
+    "pt-BR": "Puxe o sol pelo céu de uma cidade de 1953 e veja quem fica na luz e quem fica na sombra.",
+    "en": "Pull the sun across the sky of a city in 1953 and see who stands in the light and who in the shade."
   },
   "description": {
     "pt-BR": [
-      "Port Solace é uma cidade aberta à beira-mar, com siderúrgica, subúrbio novo e uma rua de neon que não dorme. Arranje um emprego ou abra um negócio, compre carro, casa e roupa, faça amigos, apaixone-se, e responda a quem lhe oferece dinheiro fácil.",
-      "No sol todo mundo vê você, para o bem e para o mal. Na sombra ninguém vê. Um livro de contas anota o que você tem e o que custou, e a história de cinco anos termina de seis maneiras. A vida honesta é uma delas, e não a mais fácil."
+      "Port Solace vista do alto. Você arrasta o sol das cinco da manhã até uma da madrugada, e as sombras varrem as ruas. Vinte e dois lugares ficam dourados na luz ou azuis na sombra; aponte para um deles e veja as horas em que ele pega sol.",
+      "Daqui vai sair a história de uma vida: no sol todo mundo vê você, na sombra ninguém vê. O primeiro dia jogável vem a seguir."
     ],
     "en": [
-      "Port Solace is an open city by the sea, with a steel mill, a brand-new suburb and a neon street that never sleeps. Find a job or start a business, buy a car, a home and clothes, make friends, fall in love, and answer the people who offer you easy money.",
-      "In the sun everybody sees you, for better and for worse. In the shade nobody does. An account book keeps what you have and what it cost, and a story of five years ends in six ways. An honest life is one of them, and not the easiest."
+      "Port Solace seen from above. You drag the sun from five in the morning to one at night, and the shadows sweep the streets. Twenty-two places turn gold in the light or blue in the shade; point at one to see its hours in the sun.",
+      "This will become the story of one life: in the sun everybody sees you, in the shade nobody does. The first day to play comes next."
     ]
   },
-  "genre": { "pt-BR": "Vida e crime em mundo aberto", "en": "Open-world life and crime" },
-  "minutes": [180, 300],
+  "genre": { "pt-BR": "Brinquedo de luz, por enquanto", "en": "A toy of light, for now" },
   "players": { "min": 1, "max": 1 },
-  "controls": ["keyboard", "mouse", "gamepad"],
+  "controls": ["keyboard", "mouse"],
   "languages": ["pt-BR", "en"],
+  "notes": {
+    "pt-BR": "Versão inicial: por enquanto só dá para mexer com o sol e a cidade. Ainda não há história, regras nem partidas salvas. Arraste o sol ou a cidade e use a roda do mouse para aproximar, ou jogue com as setas, WASD, Q e E. Feito para computador com placa de vídeo; ainda não funciona em celular.",
+    "en": "Early version: for now you can only play with the sun and the city. There is no story yet, no rules and nothing to save. Drag the sun or the city and zoom with the wheel, or use the arrows, WASD, Q and E. Made for a computer with a graphics card; not for phones yet."
+  },
   "colors": { "ground": "#21463c", "accent": "#ffc27a" },
   "order": 105
 }
