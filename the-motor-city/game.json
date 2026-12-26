@@ -1,0 +1,24 @@
+{
+  "title": "The Motor City",
+  "tagline": {
+    "pt-BR": "Uma oficina, uma dívida e duas mãos boas. Conserte carros, corra, venda, e decida o que fica embaixo da tinta.",
+    "en": "One garage, one debt and a good pair of hands. Fix cars, race, sell, and decide what stays under the paint."
+  },
+  "description": {
+    "pt-BR": [
+      "Ransom, 1951. Você sai da linha de montagem com sessenta e dois dólares, uma oficina de um boxe só e uma dívida de US$ 1.840. Desmonte o carro com as próprias mãos: soltar, limpar, ajustar, soldar, pintar. O jeito certo leva a noite; o jeito rápido brilha igual, e volta.",
+      "Corra no sinal da rua Dez, na lama do Parque e nas ruas fechadas das Cem Milhas de Ransom. Contrate gente, compre pelo jornal, feche vendas, assine com uma montadora, ou aceite o trabalho da noite. Oito anos depois, a cidade sabe quem você é."
+    ],
+    "en": [
+      "Ransom, 1951. You walk off the assembly line with sixty-two dollars, a one-bay garage and a debt of $1,840. Take cars apart with your own hands: loosen, scrub, tune, weld, spray. The right way takes all night; the quick way shines just the same, and comes back.",
+      "Race from the light at Tenth Street, in the mud of the Fairgrounds and through the closed streets of the Ransom Hundred. Hire people, buy from the paper, close sales, sign with a maker, or take the night work. Eight years later the city knows what you are."
+    ]
+  },
+  "genre": { "pt-BR": "RPG de negócios e corrida", "en": "Business and racing RPG" },
+  "minutes": 180,
+  "players": { "min": 1, "max": 1 },
+  "controls": ["mouse", "keyboard", "gamepad"],
+  "languages": ["pt-BR", "en"],
+  "colors": { "ground": "#7c1f22", "accent": "#f3e6d0" },
+  "order": 35
+}
