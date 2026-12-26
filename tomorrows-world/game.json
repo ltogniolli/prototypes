@@ -1,0 +1,27 @@
+{
+  "title": "Tomorrow's World",
+  "tagline": {
+    "pt-BR": "1957. Monte um rádio na garagem, mostre ao vivo para quem quer acreditar e responda pelo que prometeu.",
+    "en": "1957. Build a radio in the garage, show it live to people who want to believe, and answer for what you promised."
+  },
+  "description": {
+    "pt-BR": [
+      "Halcyon, 1957. Alguma coisa passa sobre a sua casa a cada noventa e seis minutos, e não é nossa. Abra uma empresa na garagem, encaixe e solde peça por peça na bancada, suba ao palco com o que montou e negocie com lojas, militares e a televisão.",
+      "Tudo tem frente e verso, e uma tecla mostra o que há por trás: do aparelho, do contrato, da pessoa. São três fundadores à escolha, seis capítulos e doze anos até a noite de 1969, com seis finais."
+    ],
+    "en": [
+      "Halcyon, 1957. Something is going over your house every ninety-six minutes, and it is not ours. Start a company in the garage, fit and solder part by part at the workbench, go on stage with what you built, and bargain with stores, the military and television.",
+      "Everything has a front and a back, and one key shows what is behind: the product, the contract, the person. Choose one of three founders and live through six chapters and twelve years, up to a night in 1969, with six endings."
+    ]
+  },
+  "genre": { "pt-BR": "RPG de negócios e invenção", "en": "Business and invention RPG" },
+  "players": { "min": 1, "max": 1 },
+  "controls": ["keyboard", "mouse", "gamepad"],
+  "languages": ["pt-BR", "en"],
+  "notes": {
+    "pt-BR": "Versão inicial, em construção: dá para jogar da abertura até um final, mas cinco dos doze lugares ainda são só um piso vazio, ninguém avaliou o som de ouvido e nenhuma pessoa jogou a história inteira. Feito para computador com placa de vídeo.",
+    "en": "Early version, still being built: it can be played from the title to an ending, but five of the twelve places are still bare floors, nobody has judged the sound by ear and no person has played the whole story. Made for a computer with a graphics card."
+  },
+  "colors": { "ground": "#1f1f52", "accent": "#ffc766" },
+  "order": 140
+}
