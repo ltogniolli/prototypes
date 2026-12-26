@@ -21,6 +21,7 @@
   "players": { "min": 1, "max": 2, "online": true },
   "controls": ["mouse", "keyboard", "touch"],
   "languages": ["pt-BR", "en"],
+  "wordless": ["04-park", "05-night"],
   "colors": { "ground": "#0f5566", "accent": "#ffd75e" },
   "order": 80
 }
