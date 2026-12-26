@@ -127,6 +127,8 @@ var parts = (() => {
     bloomLevels: () => bloomLevels,
     bones: () => bones_exports,
     bufferOf: () => bufferOf,
+    cascadeGLSL: () => cascadeGLSL,
+    cascades: () => cascades,
     chooseLanguage: () => chooseLanguage,
     clamp: () => clamp,
     clips: () => clips_exports,
@@ -150,16 +152,20 @@ var parts = (() => {
     glsl: () => glsl_exports,
     groundAt: () => groundAt,
     hash2: () => hash2,
+    heldKeys: () => heldKeys,
     journal: () => journal,
     keyOf: () => keyOf,
     ladder: () => ladder,
+    lanes: () => lanes_exports,
     language: () => language,
     lerp: () => lerp,
+    lettering: () => lettering_exports,
     letters: () => letters,
     lookView: () => lookView,
     master: () => master,
     mat: () => mat,
     matrices: () => matrices,
+    meets: () => meets,
     mesher: () => mesher,
     occlusion: () => occlusion,
     onLost: () => onLost,
@@ -169,16 +175,20 @@ var parts = (() => {
     paragraph: () => paragraph,
     phrasebook: () => phrasebook,
     pickFile: () => pickFile,
+    picker: () => picker,
     planes: () => planes,
     plantedFeet: () => plantedFeet,
     preferences: () => preferences,
     rayAt: () => rayAt,
     rng: () => rng,
     room: () => room,
+    saveFile: () => saveFile,
+    saveSlot: () => saveSlot,
     sees: () => sees,
     seesBox: () => seesBox,
     shadowBox: () => shadowBox,
     skinGLSL: () => skinGLSL,
+    sliceBall: () => sliceBall,
     slices: () => slices,
     slowWatch: () => slowWatch,
     smooth: () => smooth,
@@ -666,22 +676,22 @@ var parts = (() => {
       }
     });
   }
-  function createDevice(canvas, { power = "high-performance", half: half2 = false, cache = false, head = HEAD, units, attributes, blocks } = {}) {
+  function createDevice(canvas, { power = "high-performance", half: half2 = false, cache: cache2 = false, head = HEAD, units, attributes, blocks } = {}) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: power });
     if (!gl) return null;
-    if (cache) remember(gl);
+    if (cache2) remember(gl);
     const full = !!gl.getExtension("EXT_color_buffer_float"), hdr = full || half2 && !!gl.getExtension("EXT_color_buffer_half_float"), G = { gl, canvas, hdr, draws: 0, tris: 0 };
     gl.getExtension("OES_texture_float_linear");
     programs(G, { head, units, attributes, blocks });
     textures(G, full);
-    const wire = (layout, divisor) => {
-      const stride = layout.reduce((n, [, count, type = gl.FLOAT]) => n + count * SIZE[type], 0);
-      let off = 0;
-      for (const [at, count, type = gl.FLOAT, norm3 = false] of layout) {
+    const wire = (layout2, divisor) => {
+      const stride = layout2.reduce((n, [, count, type = gl.FLOAT]) => n + count * SIZE[type], 0);
+      let off2 = 0;
+      for (const [at, count, type = gl.FLOAT, norm3 = false] of layout2) {
         gl.enableVertexAttribArray(at);
-        norm3 === "whole" ? gl.vertexAttribIPointer(at, count, type, stride, off) : gl.vertexAttribPointer(at, count, type, norm3, stride, off);
+        norm3 === "whole" ? gl.vertexAttribIPointer(at, count, type, stride, off2) : gl.vertexAttribPointer(at, count, type, norm3, stride, off2);
         if (divisor) gl.vertexAttribDivisor(at, divisor);
-        off += count * SIZE[type];
+        off2 += count * SIZE[type];
       }
       return stride;
     };
@@ -743,8 +753,8 @@ var parts = (() => {
       };
       return m;
     };
-    G.quads = (max, layout = 3, { corners = -1 } = {}) => {
-      const wires = typeof layout === "number" ? Array.from({ length: layout }, (_, i) => [i, 4]) : layout, size = wires.reduce((s, l) => s + l[1], 0);
+    G.quads = (max, layout2 = 3, { corners = -1 } = {}) => {
+      const wires = typeof layout2 === "number" ? Array.from({ length: layout2 }, (_, i) => [i, 4]) : layout2, size = wires.reduce((s, l) => s + l[1], 0);
       const vao = gl.createVertexArray(), b = gl.createBuffer(), data = new Float32Array(max * size), c = corners < 0 ? null : gl.createBuffer();
       gl.bindVertexArray(vao);
       if (c) {
@@ -956,6 +966,99 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
     G.pass(rough, program, { uDepth: scene.depth, uInvP: view.invP, uPx: px(scene), uProj: view.proj[5] });
     G.pass(into, blur, { uT: rough.tex, uPx: px(rough) });
   }
+
+  // src/render/cascades.js
+  function sliceBall(view, from, to, o = [0, 0, 0, 0]) {
+    const v = view.view, ty = 1 / view.proj[5], tx = 1 / view.proj[0], k = tx * tx + ty * ty;
+    let mid = (from + to) / 2 * (1 + k), r;
+    if (mid > to) {
+      mid = to;
+      r = to * Math.sqrt(k);
+    } else r = Math.hypot(to - mid, to * Math.sqrt(k));
+    o[0] = view.eye[0] - v[2] * mid;
+    o[1] = view.eye[1] - v[6] * mid;
+    o[2] = view.eye[2] - v[10] * mid;
+    o[3] = r;
+    return o;
+  }
+  function cascades({
+    splits,
+    size,
+    near = 0.1,
+    back = 300,
+    front = back,
+    /* metres beyond the box itself, towards the sun and away from it */
+    slack = 0.125,
+    turn = 1e-3
+  }) {
+    const list = splits.map((to, i) => ({ from: i ? splits[i - 1] : near, to, x: i, vp: new Float32Array(16), texel: 0, half: 0, center: [0, 0, 0], sun: [0, 0, 0], stale: true, wait: 0, rank: 0, turn: turn * (1 + i) })), ball = [0, 0, 0, 0];
+    let aimed = [0, 1, 0];
+    const axes = (d) => {
+      const x = vec.norm(vec.cross(Math.abs(d[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0], d));
+      return [x, vec.cross(d, x)];
+    };
+    const L = {
+      list,
+      size,
+      aim(view, sun) {
+        aimed = vec.norm(sun);
+        for (const c of list) {
+          sliceBall(view, c.from, c.to, ball);
+          const r = Math.ceil(ball[3] * 4) / 4, half2 = r * (1 + slack), off2 = Math.hypot(ball[0] - c.center[0], ball[1] - c.center[1], ball[2] - c.center[2]), moved = Math.hypot(aimed[0] - c.sun[0], aimed[1] - c.sun[1], aimed[2] - c.sun[2]);
+          c.want = [ball[0], ball[1], ball[2]];
+          c.size = half2;
+          c.rank = c.stale ? 1e6 : off2 + Math.abs(half2 - c.half) > half2 - r + 0.01 ? 1e3 + off2 / r : moved > c.turn ? moved / c.turn : 0;
+          if (c.rank && c.rank < 1e3) c.rank += c.wait * 0.2;
+          c.wait = c.rank ? c.wait + 1 : 0;
+        }
+        return list;
+      },
+      // The boxes that must be drawn again, already moved to where they should be. Those that would leave a hole come at once; those that only follow the sun, `most` in a frame.
+      due(most = 1) {
+        const out = list.filter((c) => c.rank >= 1e3);
+        for (const c of list.filter((c2) => c2.rank > 0 && c2.rank < 1e3).sort((a, b) => b.rank - a.rank)) if (out.length < most) out.push(c);
+        for (const c of out) {
+          const [x, y] = axes(aimed), t = 2 * c.size / size, a = Math.round(vec.dot(c.want, x) / t) * t, b = Math.round(vec.dot(c.want, y) / t) * t, d = vec.dot(c.want, aimed);
+          c.half = c.size;
+          c.texel = t;
+          c.sun = aimed.slice();
+          for (let i = 0; i < 3; i++) c.center[i] = x[i] * a + y[i] * b + aimed[i] * d;
+          const m = c.vp, h = c.half, z = back + front + 2 * h;
+          for (let i = 0; i < 3; i++) {
+            m[i * 4] = x[i] / h;
+            m[i * 4 + 1] = y[i] / h;
+            m[i * 4 + 2] = -aimed[i] * 2 / z;
+            m[i * 4 + 3] = 0;
+          }
+          m[12] = -a / h;
+          m[13] = -b / h;
+          m[14] = d * 2 / z + (back - front) / z;
+          m[15] = 1;
+        }
+        return out;
+      },
+      done(c) {
+        c.stale = false;
+        c.rank = 0;
+        c.wait = 0;
+      },
+      stale(i) {
+        for (const c of list) if (i === void 0 || c.x === i) c.stale = true;
+      }
+    };
+    return L;
+  }
+  var cascadeGLSL = (n, { taps = 8, spread: spread2 = 1.6, metres = false } = {}) => `
+uniform sampler2DShadow uShadow; uniform mat4 uCascade[${n}]; uniform float uTexel[${n}]; uniform vec4 uSoft; // uSoft: edge width in metres, bias, one texel, 1 when shadows are on
+const vec2 RING[8]=vec2[8](vec2(.92,.12),vec2(-.31,.88),vec2(-.85,-.36),vec2(.28,-.91),vec2(.42,.47),vec2(-.52,.36),vec2(-.33,-.45),vec2(.50,-.38));
+float boxOf(int i,vec3 p,vec3 n,float sl,vec2 wob,float turn,out float edge){
+  float tx=uTexel[i]; vec4 q=uCascade[i]*vec4(p+n*tx*(.6+2.2*sl),1.); vec3 c=q.xyz; vec2 e=abs(c.xy); edge=max(e.x,e.y); if(edge>.985||c.z>1.){ edge=2.; return 1.; }
+  c=c*.5+.5; float z=c.z-uSoft.y*(1.+sl)-tx*.00003, s=0.; vec2 at=vec2((c.x+float(i))/${n}.,c.y), k=vec2(uSoft.z/${n}.,uSoft.z), r=k*clamp(uSoft.x/tx,${spread2.toFixed(2)},9.); at+=wob*k${metres ? "/tx" : ""};
+  float C=cos(turn),S=sin(turn); mat2 R=mat2(C,S,-S,C); vec2 lo=vec2(float(i),0.)/vec2(${n}.,1.)+k*1.5,hi=vec2(float(i+1),1.)/vec2(${n}.,1.)-k*1.5;
+  for(int j=0;j<${taps};j++) s+=textureLod(uShadow,vec3(clamp(at+R*RING[j]*r,lo,hi),z),0.); return s/${taps}.; }
+float sunlight(vec3 p,vec3 n,vec3 sun,vec2 wob,float turn){ if(uSoft.w<.5) return 1.; float ndl=dot(n,sun); if(ndl<=0.) return 0.; float sl=1.-ndl,e;
+  for(int i=0;i<${n};i++){ float s=boxOf(i,p,n,sl,wob,turn,e); if(e<1.5){ if(e>.9){ float g=2.,t=i+1<${n}?boxOf(i+1,p,n,sl,wob,turn,g):1.; if(g>1.5) t=1.; s=mix(s,t,(e-.9)/.085); } return s; } }
+  return 1.; }`;
 
   // src/render/size.js
   function drawSize(canvas, { dpr = 2, scale = 1, limit = Infinity, min = [320, 200] } = {}) {
@@ -1247,9 +1350,9 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
                 v[2] -= nz * into;
               }
               moved = true;
-              let known = false;
-              for (let q = 0; q < OUT.hits.length; q++) if (OUT.hits[q].solid === s) known = true;
-              if (!known && pool < 8) {
+              let known2 = false;
+              for (let q = 0; q < OUT.hits.length; q++) if (OUT.hits[q].solid === s) known2 = true;
+              if (!known2 && pool < 8) {
                 const q = HITS[pool++];
                 q.solid = s;
                 q.nx = nx;
@@ -1334,10 +1437,10 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
   // src/scene/viewblend.js
   var ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
   function viewBlend(a, b, t, out = { eye: [0, 0, 0], at: [0, 0, 0], fov: 0 }, lag = 0.35) {
-    const k = clamp(t), up = ease(clamp(k / (1 - lag))), side = ease(clamp((k - lag) / (1 - lag))), A = polar(a), B = polar(b), q = Math.max(B.far, A.far) / Math.min(B.far, A.far), grow = (s) => q < 1.01 ? s : B.far > A.far ? (q ** s - 1) / (q - 1) : 1 - (q ** (1 - s) - 1) / (q - 1);
-    let turn = B.yaw - A.yaw;
+    const k = clamp(t), up = ease(clamp(k / (1 - lag))), side = ease(clamp((k - lag) / (1 - lag))), A2 = polar(a), B2 = polar(b), q = Math.max(B2.far, A2.far) / Math.min(B2.far, A2.far), grow = (s) => q < 1.01 ? s : B2.far > A2.far ? (q ** s - 1) / (q - 1) : 1 - (q ** (1 - s) - 1) / (q - 1);
+    let turn = B2.yaw - A2.yaw;
     turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
-    const yaw = A.yaw + turn * side, high = a.eye[1] + (b.eye[1] - a.eye[1]) * grow(up), back = A.back + (B.back - A.back) * grow(side);
+    const yaw = A2.yaw + turn * side, high = a.eye[1] + (b.eye[1] - a.eye[1]) * grow(up), back = A2.back + (B2.back - A2.back) * grow(side);
     for (let i = 0; i < 3; i++) out.at[i] = a.at[i] + (b.at[i] - a.at[i]) * side;
     out.eye[0] = out.at[0] + Math.sin(yaw) * back;
     out.eye[1] = high;
@@ -1486,7 +1589,7 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
       // Any flat outline without holes, in the order of its corners against the clock.
       face(points, { n, uv } = {}) {
         n = n || norm(newell(points));
-        const x = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : norm(cross([0, 1, 0], n)), y = cross(n, x), dot2 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], flat = points.map((p) => [dot2(p, x), dot2(p, y)]);
+        const x = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : norm(cross([0, 1, 0], n)), y = cross(n, x), dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], flat = points.map((p) => [dot3(p, x), dot3(p, y)]);
         const at = points.map((p, i) => m.vert(p, n, ...uv ? uv[i] : flat[i]));
         for (const [a, b, c] of ears(flat)) m.tri(at[a], at[b], at[c]);
         return m;
@@ -1494,9 +1597,9 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
       // ---- solids
       // Middle and full size. bevel rounds the edges; skip leaves out sides nobody sees: any of 'x-', 'x+', 'y-', 'y+', 'z-', 'z+'.
       box(x, y, z, w, h, d, { bevel = 0, skip = [] } = {}) {
-        const H = [w / 2, h / 2, d / 2], C = [x, y, z], b = Math.min(bevel, ...H), off = new Set(skip), soft = Math.SQRT1_2;
+        const H = [w / 2, h / 2, d / 2], C = [x, y, z], b = Math.min(bevel, ...H), off2 = new Set(skip), soft = Math.SQRT1_2;
         for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
-          if (off.has("xyz"[a] + (s < 0 ? "-" : "+"))) continue;
+          if (off2.has("xyz"[a] + (s < 0 ? "-" : "+"))) continue;
           const [i, j] = a === 0 ? s > 0 ? [2, 1] : [2, 1] : a === 1 ? [0, 2] : [0, 1], right = a === 0 ? -s : a === 1 ? 1 : s, up = a === 1 ? -s : 1, n = [0, 0, 0];
           n[a] = s;
           const at = (u, v) => {
@@ -1523,10 +1626,10 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
           for (let a = 0; a < 3; a++) {
             const i = (a + 1) % 3, j = (a + 2) % 3;
             for (const si of [-1, 1]) for (const sj of [-1, 1]) {
-              if (off.has("xyz"[i] + (si < 0 ? "-" : "+")) && off.has("xyz"[j] + (sj < 0 ? "-" : "+"))) continue;
+              if (off2.has("xyz"[i] + (si < 0 ? "-" : "+")) && off2.has("xyz"[j] + (sj < 0 ? "-" : "+"))) continue;
               const I = (e) => outer(i, si, a, e, j, sj), J = (e) => outer(j, sj, a, e, i, si), ni = unit(i, si), nj = unit(j, sj), k = si * sj < 0, q = k ? [[I(-1), ni], [I(1), ni], [J(1), nj], [J(-1), nj]] : [[J(-1), nj], [J(1), nj], [I(1), ni], [I(-1), ni]];
-              const [A, B, D, E] = q.map(([p, n], c) => m.vert(p, norm([0, 1, 2].map((r) => n[r] + 0.35 * (ni[r] + nj[r]))), c === 1 || c === 2 ? 2 * H[a] : 0, c > 1 ? b * soft * 2 : 0));
-              m.tri(A, B, D).tri(A, D, E);
+              const [A2, B2, D, E] = q.map(([p, n], c) => m.vert(p, norm([0, 1, 2].map((r) => n[r] + 0.35 * (ni[r] + nj[r]))), c === 1 || c === 2 ? 2 * H[a] : 0, c > 1 ? b * soft * 2 : 0));
+              m.tri(A2, B2, D).tri(A2, D, E);
             }
           }
           for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
@@ -1846,6 +1949,7 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
     "jaw"
   ];
   var PARENTS = [-1, 0, 1, 2, 3, 2, 5, 6, 7, 2, 9, 10, 11, 0, 13, 14, 15, 0, 17, 18, 19, 4];
+  var long = (a) => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
   var quat = {
     mul(a, i, b, j, o, k) {
       const ax = a[i], ay = a[i + 1], az = a[i + 2], aw = a[i + 3], bx = b[j], by = b[j + 1], bz = b[j + 2], bw = b[j + 3];
@@ -1856,7 +1960,7 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
       return o;
     },
     axis(x, y, z, angle, o = [0, 0, 0, 1], k = 0) {
-      const s = Math.sin(angle / 2) / (Math.hypot(x, y, z) || 1);
+      const s = Math.sin(angle / 2) / (Math.sqrt(x * x + y * y + z * z) || 1);
       o[k] = x * s;
       o[k + 1] = y * s;
       o[k + 2] = z * s;
@@ -1865,12 +1969,12 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
     },
     // Turns about X, then Z, then Y: lean, tilt, twist. The order that reads best for a body.
     euler(x, y, z, o = [0, 0, 0, 1], k = 0) {
-      const a = Math.sin(x / 2), A = Math.cos(x / 2), b = Math.sin(y / 2), B = Math.cos(y / 2), c = Math.sin(z / 2), C = Math.cos(z / 2);
-      const zx = C * a, zy = c * a, zz = c * A, zw = C * A;
-      o[k] = B * zx + b * zz;
-      o[k + 1] = B * zy + b * zw;
-      o[k + 2] = B * zz - b * zx;
-      o[k + 3] = B * zw - b * zy;
+      const a = Math.sin(x / 2), A2 = Math.cos(x / 2), b = Math.sin(y / 2), B2 = Math.cos(y / 2), c = Math.sin(z / 2), C = Math.cos(z / 2);
+      const zx = C * a, zy = c * a, zz = c * A2, zw = C * A2;
+      o[k] = B2 * zx + b * zz;
+      o[k + 1] = B2 * zy + b * zw;
+      o[k + 2] = B2 * zz - b * zx;
+      o[k + 3] = B2 * zw - b * zy;
       return o;
     },
     turn(q, i, v, o = [0, 0, 0]) {
@@ -1888,13 +1992,13 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
       return quat.turn(T4, 0, v, o);
     },
     between(a, b, o = [0, 0, 0, 1], k = 0) {
-      const la = Math.hypot(...a) || 1, lb = Math.hypot(...b) || 1, d = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (la * lb);
+      const la = long(a) || 1, lb = long(b) || 1, d = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (la * lb);
       if (d < -0.99999) {
         const f2 = Math.abs(a[0]) < 0.8 * la;
         return f2 ? quat.axis(0, a[2], -a[1], Math.PI, o, k) : quat.axis(-a[2], 0, a[0], Math.PI, o, k);
       }
       let x = (a[1] * b[2] - a[2] * b[1]) / (la * lb), y = (a[2] * b[0] - a[0] * b[2]) / (la * lb), z = (a[0] * b[1] - a[1] * b[0]) / (la * lb), w = 1 + d;
-      const n = 1 / Math.hypot(x, y, z, w);
+      const n = 1 / Math.sqrt(x * x + y * y + z * z + w * w);
       o[k] = x * n;
       o[k + 1] = y * n;
       o[k + 2] = z * n;
@@ -1904,7 +2008,7 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
     // From a towards b by t, the short way. Fine for the small steps between poses, and never spins.
     mix(a, i, b, j, t, o, k) {
       const s = a[i] * b[j] + a[i + 1] * b[j + 1] + a[i + 2] * b[j + 2] + a[i + 3] * b[j + 3] < 0 ? -t : t, u = 1 - t;
-      const x = a[i] * u + b[j] * s, y = a[i + 1] * u + b[j + 1] * s, z = a[i + 2] * u + b[j + 2] * s, w = a[i + 3] * u + b[j + 3] * s, n = 1 / (Math.hypot(x, y, z, w) || 1);
+      const x = a[i] * u + b[j] * s, y = a[i + 1] * u + b[j + 1] * s, z = a[i + 2] * u + b[j + 2] * s, w = a[i + 3] * u + b[j + 3] * s, n = 1 / (Math.sqrt(x * x + y * y + z * z + w * w) || 1);
       o[k] = x * n;
       o[k + 1] = y * n;
       o[k + 2] = z * n;
@@ -2003,40 +2107,76 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
   var T4b = [0, 0, 0, 1];
   var Q1 = [0, 0, 0, 1];
   var Q2 = [0, 0, 0, 1];
-  var sub2 = (f2, a, b) => [f2.p[3 * b] - f2.p[3 * a], f2.p[3 * b + 1] - f2.p[3 * a + 1], f2.p[3 * b + 2] - f2.p[3 * a + 2]];
+  var ONE = [0, 0, 0, 1];
+  var KEEP = [0, 0, 0, 1];
+  var sub2 = (f2, a, b, o) => {
+    for (let c = 0; c < 3; c++) o[c] = f2.p[3 * b + c] - f2.p[3 * a + c];
+    return o;
+  };
   var dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   var norm2 = (a) => {
-    const n = 1 / (Math.hypot(a[0], a[1], a[2]) || 1);
-    return [a[0] * n, a[1] * n, a[2] * n];
+    const n = 1 / (long(a) || 1);
+    a[0] *= n;
+    a[1] *= n;
+    a[2] *= n;
+    return a;
   };
+  var A = [0, 0, 0];
+  var B = [0, 0, 0];
+  var DIR = [0, 0, 0];
+  var SIDE = [0, 0, 0];
+  var KNEE = [0, 0, 0];
+  var SHIN = [0, 0, 0];
+  var FRONT = [0, 0, 1];
   function reach(sk, ps, f2, end, to, pole, weight = 1) {
     if (weight <= 0) return f2;
-    const b = sk.parent[end], a = sk.parent[b], A = sub2(f2, a, b), B = sub2(f2, b, end), la = Math.hypot(...A), lb = Math.hypot(...B), keep = [f2.q[4 * end], f2.q[4 * end + 1], f2.q[4 * end + 2], f2.q[4 * end + 3]];
-    const s = [f2.p[3 * a], f2.p[3 * a + 1], f2.p[3 * a + 2]], e = [f2.p[3 * end], f2.p[3 * end + 1], f2.p[3 * end + 2]], goal = [0, 1, 2].map((c) => e[c] + (to[c] - e[c]) * weight - s[c]);
-    const full = Math.hypot(...goal), d = Math.min(Math.max(full, Math.abs(la - lb) + 1e-4), (la + lb) * 0.9995), dir = full > 1e-6 ? norm2(goal) : [0, -1, 0];
-    let side = [0, 1, 2].map((c) => pole[c] - dir[c] * dot(pole, dir));
-    if (Math.hypot(...side) < 1e-4) {
-      side = [0, 1, 2].map((c) => A[c] - dir[c] * dot(A, dir));
-      if (Math.hypot(...side) < 1e-4) side = Math.abs(dir[2]) < 0.9 ? [-dir[0] * dir[2], -dir[1] * dir[2], 1 - dir[2] * dir[2]] : [0, 1, 0];
+    const b = sk.parent[end], a = sk.parent[b], la = long(sub2(f2, a, b, A)), lb = long(sub2(f2, b, end, B)), dir = DIR, side = SIDE;
+    for (let c = 0; c < 4; c++) KEEP[c] = f2.q[4 * end + c];
+    for (let c = 0; c < 3; c++) {
+      const e = f2.p[3 * end + c];
+      dir[c] = e + (to[c] - e) * weight - f2.p[3 * a + c];
     }
-    side = norm2(side);
-    const x = (la * la - lb * lb + d * d) / (2 * d), y = Math.sqrt(Math.max(0, la * la - x * x)), knee = [0, 1, 2].map((c) => dir[c] * x + side[c] * y), shin = [0, 1, 2].map((c) => dir[c] * d - knee[c]);
-    quat.between(A, knee, Q1);
+    const full = long(dir), d = Math.min(Math.max(full, Math.abs(la - lb) + 1e-4), (la + lb) * 0.9995);
+    if (full > 1e-6) norm2(dir);
+    else {
+      dir[0] = dir[2] = 0;
+      dir[1] = -1;
+    }
+    let k = dot(pole, dir);
+    for (let c = 0; c < 3; c++) side[c] = pole[c] - dir[c] * k;
+    if (long(side) < 1e-4) {
+      k = dot(A, dir);
+      for (let c = 0; c < 3; c++) side[c] = A[c] - dir[c] * k;
+      if (long(side) < 1e-4) {
+        const up = Math.abs(dir[2]) < 0.9;
+        side[0] = up ? -dir[0] * dir[2] : 0;
+        side[1] = up ? -dir[1] * dir[2] : 1;
+        side[2] = up ? 1 - dir[2] * dir[2] : 0;
+      }
+    }
+    norm2(side);
+    const x = (la * la - lb * lb + d * d) / (2 * d), y = Math.sqrt(Math.max(0, la * la - x * x));
+    for (let c = 0; c < 3; c++) {
+      KNEE[c] = dir[c] * x + side[c] * y;
+      SHIN[c] = dir[c] * d - KNEE[c];
+    }
+    quat.between(A, KNEE, Q1);
     quat.mul(Q1, 0, f2.q, 4 * a, Q2, 0);
     setWorld(sk, ps, f2, a, Q2);
     solve(sk, ps, f2, a);
-    quat.between(sub2(f2, b, end), shin, Q1);
+    quat.between(sub2(f2, b, end, B), SHIN, Q1);
     quat.mul(Q1, 0, f2.q, 4 * b, Q2, 0);
     setWorld(sk, ps, f2, b, Q2);
     solve(sk, ps, f2, b);
-    setWorld(sk, ps, f2, end, keep);
+    setWorld(sk, ps, f2, end, KEEP);
     return solve(sk, ps, f2, end);
   }
-  function aim(sk, ps, f2, i, to, axis = [0, 0, 1], weight = 1, limit = Math.PI) {
-    const now = quat.turn(f2.q, 4 * i, axis), want = [to[0] - f2.p[3 * i], to[1] - f2.p[3 * i + 1], to[2] - f2.p[3 * i + 2]];
-    quat.between(now, want, Q1);
+  function aim(sk, ps, f2, i, to, axis = FRONT, weight = 1, limit = Math.PI) {
+    quat.turn(f2.q, 4 * i, axis, A);
+    for (let c = 0; c < 3; c++) B[c] = to[c] - f2.p[3 * i + c];
+    quat.between(A, B, Q1);
     const angle = 2 * Math.acos(Math.min(1, Math.abs(Q1[3]))), t = weight * Math.min(1, limit / (angle || 1));
-    quat.mix([0, 0, 0, 1], 0, Q1, 0, t, Q1, 0);
+    quat.mix(ONE, 0, Q1, 0, t, Q1, 0);
     quat.mul(Q1, 0, f2.q, 4 * i, Q2, 0);
     setWorld(sk, ps, f2, i, Q2);
     return solve(sk, ps, f2, i);
@@ -2108,7 +2248,8 @@ void main(){ vec3 p=vp(uv); vec3 dx=vp(uv+vec2(uPx.x,0.))-p,dx2=p-vp(uv-vec2(uPx
       const j = c.joints[i], w2 = weight * (mask2 ? mask2[j] : 1);
       if (w2 <= 0) continue;
       quat.mix(c.q, 4 * (f2 * n + i), c.q, 4 * ((f2 + 1) * n + i), u, T, 0);
-      w2 >= 1 ? ps.q.set(T, 4 * j) : quat.mix(ps.q, 4 * j, T, 0, w2, ps.q, 4 * j);
+      if (w2 < 1) quat.mix(ps.q, 4 * j, T, 0, w2, ps.q, 4 * j);
+      else for (let k = 0; k < 4; k++) ps.q[4 * j + k] = T[k];
     }
     const w = weight * (mask2 ? mask2[0] : 1);
     for (let k = 0; k < 3; k++) {
@@ -2172,9 +2313,9 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
   function plantedFeet(sk, { slip = 0.3, twist = 0.7, ease: ease2 = 14, drop = 0.35 } = {}) {
     const foot = ["L", "R"].map((s) => ({ end: sk.index["foot" + s], ball: sk.index["toe" + s], thigh: sk.index["thigh" + s], shin: sk.index["shin" + s], held: false, x: 0, z: 0, ox: 0, oz: 0, up: 0, yaw: 0, turn: 0 }));
     let sink = 0, fresh = true;
-    const len2 = (a, b) => Math.hypot(sk.rest[3 * a] - sk.rest[3 * b], sk.rest[3 * a + 1] - sk.rest[3 * b + 1], sk.rest[3 * a + 2] - sk.rest[3 * b + 2]);
-    for (const o of foot) o.leg = (len2(o.thigh, o.shin) + len2(o.shin, o.end)) * 0.998;
-    const pole = [0, 0, 1], to = [0, 0, 0], Q = [0, 0, 0, 1], B = [0, 0, 0, 1];
+    const len3 = (a, b) => Math.hypot(sk.rest[3 * a] - sk.rest[3 * b], sk.rest[3 * a + 1] - sk.rest[3 * b + 1], sk.rest[3 * a + 2] - sk.rest[3 * b + 2]);
+    for (const o of foot) o.leg = (len3(o.thigh, o.shin) + len3(o.shin, o.end)) * 0.998;
+    const pole = [0, 0, 1], to = [0, 0, 0], Q = [0, 0, 0, 1], B2 = [0, 0, 0, 1];
     return {
       feet: foot,
       reset() {
@@ -2205,7 +2346,7 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
             }
             o.ox = o.x - wx;
             o.oz = o.z - wz;
-            const far = Math.hypot(o.ox, o.oz);
+            const far = Math.sqrt(o.ox * o.ox + o.oz * o.oz);
             if (far > slip) {
               const m = slip / far;
               o.ox *= m;
@@ -2247,11 +2388,11 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
             const i = 4 * o.shin;
             quat.axis(0, 1, 0, o.turn, Q);
             quat.mul(Q, 0, f2.q, 4 * o.end, Q, 0);
-            B[0] = -f2.q[i];
-            B[1] = -f2.q[i + 1];
-            B[2] = -f2.q[i + 2];
-            B[3] = f2.q[i + 3];
-            quat.mul(B, 0, Q, 0, ps.q, 4 * o.end);
+            B2[0] = -f2.q[i];
+            B2[1] = -f2.q[i + 1];
+            B2[2] = -f2.q[i + 2];
+            B2[3] = f2.q[i + 3];
+            quat.mul(B2, 0, Q, 0, ps.q, 4 * o.end);
             solve(sk, ps, f2, o.end);
           }
           reach(sk, ps, f2, o.end, to, pole);
@@ -2285,6 +2426,633 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
   }
   var farFrom = (p, lo, hi) => Math.hypot(Math.max(lo[0] - p[0], 0, p[0] - hi[0]), Math.max(lo[1] - p[1], 0, p[1] - hi[1]), Math.max(lo[2] - p[2], 0, p[2] - hi[2]));
 
+  // src/scene/lanes.js
+  var lanes_exports = {};
+  __export(lanes_exports, {
+    graphOf: () => graphOf,
+    roads: () => roads,
+    traffic: () => traffic
+  });
+  function roads(graph) {
+    const node = new Map(graph.nodes.map((n) => [n.id, { ...n, ends: [], links: /* @__PURE__ */ new Map(), inside: [] }])), edge = /* @__PURE__ */ new Map(), P = { x: 0, z: 0, yaw: 0 };
+    for (const e of graph.edges) {
+      const n = e.line.length / 2, x = { ...e, n, last: Math.max(1e-6, e.length - (n - 2) * e.step) };
+      edge.set(e.id, x);
+      node.get(e.a).ends.push({ edge: x, dir: 1, to: e.b });
+      node.get(e.b).ends.push({ edge: x, dir: -1, to: e.a });
+    }
+    const at = (e, s, off2 = 0, dir = 1, o = P) => {
+      if (typeof e !== "object") e = edge.get(e);
+      s = Math.min(Math.max(s, 0), e.length);
+      const i = Math.min(e.n - 2, Math.floor(s / e.step)), l = i === e.n - 2 ? e.last : e.step, t = Math.min(1, (s - i * e.step) / l), L = e.line, x = L[2 * i], z = L[2 * i + 1], X = L[2 * i + 2] - x, Z = L[2 * i + 3] - z, q = 1 / (Math.hypot(X, Z) || 1);
+      o.x = x + X * t - Z * q * off2;
+      o.z = z + Z * t + X * q * off2;
+      o.yaw = Math.atan2(X * dir, Z * dir);
+      return o;
+    };
+    function near(x, z, kind = null) {
+      let best = Infinity, r = null;
+      for (const e of edge.values()) {
+        if (kind && !e.lanes.some((l) => l.kind === kind)) continue;
+        const L = e.line;
+        for (let i = 0; i < e.n - 1; i++) {
+          const a = L[2 * i], b = L[2 * i + 1], X = L[2 * i + 2] - a, Z = L[2 * i + 3] - b, q = X * X + Z * Z || 1e-9, t = Math.min(1, Math.max(0, ((x - a) * X + (z - b) * Z) / q)), dx = x - a - X * t, dz = z - b - Z * t, d = dx * dx + dz * dz;
+          if (d < best) {
+            best = d;
+            const n = 1 / Math.sqrt(q);
+            r = { edge: e.id, s: i * e.step + t * (i === e.n - 2 ? e.last : e.step), off: -dx * Z * n + dz * X * n, d: 0 };
+          }
+        }
+      }
+      if (r) r.d = Math.sqrt(best);
+      return r;
+    }
+    const allows = (e, dir, kind) => kind === "walk" ? e.lanes.some((l) => l.kind === "walk") : e.lanes.some((l) => l.kind === kind && l.dir === dir);
+    function route(a, b, { kind = "car", cost = null, face = 0 } = {}) {
+      const E = edge.get(a.edge), T2 = edge.get(b.edge), price = cost || ((e) => e.length);
+      if (!E || !T2) return null;
+      let best = null, end = null;
+      if (E === T2) {
+        const dir = b.s >= a.s ? 1 : -1;
+        if (allows(E, dir, kind) && (!face || face === dir)) best = { cost: Math.abs(b.s - a.s) / E.length * price(E, dir), legs: [{ edge: E.id, dir, from: a.s, to: b.s }] };
+      }
+      const goal = at(T2, b.s), gx = goal.x, gz = goal.z, guess = (n) => Math.hypot(n.p[0] - gx, n.p[1] - gz), cost0 = /* @__PURE__ */ new Map(), came = /* @__PURE__ */ new Map(), heap = [], done = /* @__PURE__ */ new Set();
+      const push = (id, g, via) => {
+        if (g >= (cost0.get(id) ?? Infinity)) return;
+        cost0.set(id, g);
+        came.set(id, via);
+        let i = heap.length;
+        const item = [g + guess(node.get(id)), id, g];
+        heap.push(item);
+        while (i) {
+          const p = i - 1 >> 1;
+          if (heap[p][0] <= item[0]) break;
+          heap[i] = heap[p];
+          i = p;
+        }
+        heap[i] = item;
+      };
+      const pop = () => {
+        const top = heap[0], it = heap.pop();
+        if (heap.length) {
+          let i = 0;
+          for (; ; ) {
+            let c = 2 * i + 1;
+            if (c >= heap.length) break;
+            if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++;
+            if (heap[c][0] >= it[0]) break;
+            heap[i] = heap[c];
+            i = c;
+          }
+          heap[i] = it;
+        }
+        return top;
+      };
+      for (const dir of [1, -1]) if (allows(E, dir, kind) && (!face || face === dir)) push(dir > 0 ? E.b : E.a, (dir > 0 ? E.length - a.s : a.s) / E.length * price(E, dir), { edge: E.id, dir, from: a.s, to: dir > 0 ? E.length : 0, prev: null });
+      while (heap.length) {
+        const [f2, id, g] = pop();
+        if (best && f2 >= best.cost) break;
+        if (done.has(id)) continue;
+        done.add(id);
+        const n = node.get(id), via = came.get(id);
+        for (const x of n.ends) {
+          if (!allows(x.edge, x.dir, kind)) continue;
+          if (kind !== "walk" && via && via.edge === x.edge.id && n.ends.length > 1) continue;
+          if (x.edge === T2) {
+            const c = g + (x.dir > 0 ? b.s : T2.length - b.s) / T2.length * price(T2, x.dir);
+            if (!best || c < best.cost) {
+              best = { cost: c, legs: null };
+              end = { edge: T2.id, dir: x.dir, from: x.dir > 0 ? 0 : T2.length, to: b.s, prev: via };
+            }
+          }
+          push(x.to, g + price(x.edge, x.dir), { edge: x.edge.id, dir: x.dir, from: x.dir > 0 ? 0 : x.edge.length, to: x.dir > 0 ? x.edge.length : 0, prev: via });
+        }
+      }
+      if (!best) return null;
+      if (!best.legs) {
+        best.legs = [];
+        for (let l = end; l; l = l.prev) best.legs.unshift({ edge: l.edge, dir: l.dir, from: l.from, to: l.to });
+      }
+      return best;
+    }
+    const gap = (n, e) => {
+      if (n.r) return n.r;
+      let w = 0;
+      for (const x of n.ends) if (x.edge !== e) {
+        for (const l of x.edge.lanes) if (l.kind === "car") w = Math.max(w, Math.abs(l.off) + 1.6);
+      }
+      return n.ends.length < 2 ? 5 : w + 2.5;
+    };
+    function path(way, { kind = "car", every = 4, side = 1 } = {}) {
+      const out = [], o = {};
+      way.legs.forEach((l, i) => {
+        const e = edge.get(l.edge), fit = e.lanes.filter((q) => q.kind === kind && (kind === "walk" || q.dir === l.dir)), lane = kind === "walk" ? fit.find((q) => Math.sign(q.off) === side) || fit[0] : fit.reduce((a, b) => Math.abs(b.off) > Math.abs(a.off) ? b : a, fit[0]);
+        const cut = Math.min(gap(node.get(l.dir > 0 ? e.a : e.b), e), e.length * 0.4), cut2 = Math.min(gap(node.get(l.dir > 0 ? e.b : e.a), e), e.length * 0.4), long2 = Math.abs(l.to - l.from), from = i ? cut : 0, to = Math.max(from, i < way.legs.length - 1 ? long2 - cut2 : long2);
+        const put = (s) => {
+          at(e, l.from + l.dir * s, lane.off, l.dir, o);
+          out.push([o.x, o.z]);
+        };
+        for (let s = from; s < to - 0.5; s += every) put(s);
+        put(to);
+      });
+      return out;
+    }
+    function signal(n, e, time) {
+      if (typeof n !== "object") n = node.get(n);
+      if (!n.signal) return "green";
+      if (typeof e !== "object") e = edge.get(e);
+      const c = n.signal.cycle || 30, t = ((time + (n.signal.shift ?? n.p[0] * 0.11 + n.p[1] * 0.07)) % c + c) % c, u = group(n, e) ? (t + c / 2) % c : t;
+      return u < c / 2 - 4 ? "green" : u < c / 2 - 1.5 ? "yellow" : "red";
+    }
+    const away = (n, x) => {
+      const o = at(x.edge, x.dir > 0 ? Math.min(6, x.edge.length) : Math.max(0, x.edge.length - 6));
+      return [o.x - n.p[0], o.z - n.p[1]];
+    };
+    const group = (n, e) => {
+      if (!n.groups) {
+        const a = away(n, n.ends[0]);
+        n.groups = new Map(n.ends.map((x, i) => {
+          const b = away(n, x);
+          return [x.edge, i && Math.abs(a[0] * b[0] + a[1] * b[1]) < 0.7 * Math.hypot(...a) * Math.hypot(...b) ? 1 : 0];
+        }));
+      }
+      return n.groups.get(e);
+    };
+    return { node, edge, at, near, route, path, signal, gap };
+  }
+  function traffic(R, { pick = null, ahead = null } = {}) {
+    const lanes = [], cars = [], O2 = {}, into = /* @__PURE__ */ new Map();
+    let time = 0;
+    for (const e of R.edge.values()) for (const l of e.lanes) {
+      if (l.kind !== "car") continue;
+      const from = R.node.get(l.dir > 0 ? e.a : e.b), to = R.node.get(l.dir > 0 ? e.b : e.a), g0 = Math.min(R.gap(from, e), e.length * 0.3), g1 = Math.min(R.gap(to, e), e.length * 0.3);
+      const lane = { id: lanes.length, e, off: l.off, dir: l.dir, from, to, s0: l.dir > 0 ? g0 : e.length - g0, long: e.length - g0 - g1, limit: l.speed || e.speed || 11, cars: [], outs: null };
+      lanes.push(lane);
+      if (!into.has(to)) into.set(to, []);
+      into.get(to).push(lane);
+    }
+    const spot = (l, u) => R.at(l.e, l.s0 + l.dir * u, l.off, l.dir, O2), wrap2 = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    function link(a, b) {
+      const key = a.id * 65536 + b.id, all = a.to.links;
+      let c = all.get(key);
+      if (c) return c;
+      let o = spot(a, a.long);
+      const x0 = o.x, z0 = o.z, y0 = o.yaw;
+      o = spot(b, 0);
+      const x1 = o.x, z1 = o.z, y1 = o.yaw, d = Math.hypot(x1 - x0, z1 - z0), turn = wrap2(y1 - y0), bend = Math.abs(turn), k = bend > 2.6 ? Math.max(6, d) : d * (0.36 + 0.06 * bend), pts = new Float32Array(26);
+      let long2 = 0;
+      for (let i = 0; i < 13; i++) {
+        const t = i / 12, u = 1 - t, p = u * u * u, q = 3 * u * u * t, r = 3 * u * t * t, s = t * t * t;
+        pts[2 * i] = p * x0 + q * (x0 + Math.sin(y0) * k) + r * (x1 - Math.sin(y1) * k) + s * x1;
+        pts[2 * i + 1] = p * z0 + q * (z0 + Math.cos(y0) * k) + r * (z1 - Math.cos(y1) * k) + s * z1;
+        if (i) long2 += Math.hypot(pts[2 * i] - pts[2 * i - 2], pts[2 * i + 1] - pts[2 * i - 1]);
+      }
+      c = { a, b, pts, long: long2, turn: bend > 2.6 ? 2 : bend < 0.5 ? 0 : turn > 0 ? -1 : 1, clash: /* @__PURE__ */ new Set(), limit: Math.max(3.5, 11 - 5.2 * bend) };
+      for (const q of all.values()) {
+        if (q.a === a) continue;
+        let close = false;
+        for (let i = 0; i < 13 && !close; i++) for (let j = 0; j < 13 && !close; j++) if (Math.hypot(pts[2 * i] - q.pts[2 * j], pts[2 * i + 1] - q.pts[2 * j + 1]) < 2.8) close = true;
+        if (close) {
+          c.clash.add(q);
+          q.clash.add(c);
+        }
+      }
+      all.set(key, c);
+      return c;
+    }
+    const outs = (l) => {
+      if (!l.outs) {
+        for (const a of into.get(l.to)) {
+          const all = lanes.filter((x) => x.from === a.to), on = all.filter((x) => x.e !== a.e);
+          a.outs = (on.length ? on : all).map((x) => link(a, x));
+        }
+      }
+      return l.outs;
+    };
+    const along = (c, u) => {
+      const t = Math.min(11.999, Math.max(0, u / c.long * 12)), i = t | 0, f2 = t - i, p = c.pts;
+      O2.x = p[2 * i] + (p[2 * i + 2] - p[2 * i]) * f2;
+      O2.z = p[2 * i + 1] + (p[2 * i + 3] - p[2 * i + 1]) * f2;
+      O2.yaw = Math.atan2(p[2 * i + 2] - p[2 * i], p[2 * i + 3] - p[2 * i + 1]);
+      return O2;
+    };
+    function choose(car) {
+      const o = outs(car.lane);
+      if (!o.length) return null;
+      if (car.way) for (let i = (car.leg ?? 0) + 1; i < car.way.length; i++) {
+        const l = car.way[i], c = o.find((c2) => c2.b.e.id === l.edge && c2.b.dir === l.dir);
+        if (c) {
+          car.leg = i;
+          return c;
+        }
+      }
+      return pick && pick(car, o) || o[0];
+    }
+    function point(car, u) {
+      if (car.link) return u < 0 ? spot(car.lane, car.lane.long + u) : u > car.link.long ? spot(car.link.b, u - car.link.long) : along(car.link, u);
+      return u < 0 && car.was?.b === car.lane ? along(car.was, car.was.long + u) : u > car.lane.long && car.next ? along(car.next, u - car.lane.long) : spot(car.lane, u);
+    }
+    function place(car, dt) {
+      if (!car.link && car.go && car.u >= car.lane.long) {
+        car.u -= car.lane.long;
+        car.lane.cars.splice(car.lane.cars.indexOf(car), 1);
+        car.link = car.next;
+      }
+      if (car.link && car.u >= car.link.long) {
+        car.u -= car.link.long;
+        car.leaving = car.lane.to;
+        car.was = car.link;
+        car.lane = car.link.b;
+        car.link = null;
+        car.lane.cars.unshift(car);
+        car.lane.cars.sort((a, b2) => a.u - b2.u);
+        car.go = false;
+        car.came = 0;
+        car.next = choose(car);
+      }
+      if (car.leaving && car.u > car.long / 2 + 0.5) {
+        const l = car.leaving.inside, i = l.indexOf(car);
+        if (i >= 0) l.splice(i, 1);
+        car.leaving = null;
+      }
+      const b = car.long * 0.28;
+      let o = point(car, car.u + b);
+      const x = o.x, z = o.z;
+      o = point(car, car.u - b);
+      const X = o.x, Z = o.z, yaw = Math.atan2(x - X, z - Z);
+      if (dt && car.v > 0.2) car.turn = Math.min(0.6, Math.max(-0.6, wrap2(yaw - car.yaw) / (car.v * dt) * car.long * 0.6));
+      car.x = (x + X) / 2;
+      car.z = (z + Z) / 2;
+      car.yaw = yaw;
+    }
+    function may(car, c, line) {
+      const n = car.lane.to, light = n.signal ? R.signal(n, car.lane.e, time) : "";
+      if (light === "red" || light === "yellow" && line > car.v * car.v / 7) return false;
+      let sum = 0;
+      const l = c.b.cars[0];
+      for (const q of n.inside) if (q !== car && (q.link || q.go && q.next)?.b === c.b) sum += q.long + 2.5;
+      if (l ? l.u - l.long / 2 + Math.min(4, l.v) < car.long + 2.5 + sum : sum > c.b.long - car.long) return false;
+      for (const q of n.inside) {
+        if (q === car) continue;
+        if (q.leaving === n) {
+          if (c.clash.has(q.was)) return false;
+          continue;
+        }
+        const o = q.link || q.next;
+        if (o !== c && c.clash.has(o)) return false;
+      }
+      for (const o of into.get(n)) {
+        if (o === car.lane) continue;
+        const q = o.cars[o.cars.length - 1];
+        if (!q || q.go || !q.next || !c.clash.has(q.next)) continue;
+        const d = o.long - q.u;
+        if (light) {
+          if (c.turn === -1 && q.next.turn !== -1 && R.signal(n, o.e, time) !== "red" && q.wait < 2 && d < q.v * 3.4 + 7) return false;
+        } else if (q.came && car.came && q.came < car.came - 0.01 && q.wait < 6) return false;
+        else if (!q.came && c.turn !== 1 && d < q.v * 1.6 + 4 && wrap2(spot(o, o.long).yaw - spot(car.lane, car.lane.long).yaw) > 0.4) return false;
+      }
+      return true;
+    }
+    const T2 = {
+      cars,
+      lanes,
+      outs,
+      get time() {
+        return time;
+      },
+      set time(t) {
+        time = t;
+      },
+      lane: (edge, dir = 1, n = 0) => lanes.filter((l) => l.e.id === edge && l.dir === dir)[n],
+      room: (l, u, long2 = 5) => u >= long2 / 2 && u <= l.long - long2 / 2 && !l.cars.some((c) => Math.abs(c.u - u) < (c.long + long2) / 2 + 2),
+      add({ lane, u = 0, long: long2 = 4.8, speed = 1, v = 0, ...more }) {
+        const car = { ...more, lane, u, long: long2, pace: speed, v, link: null, was: null, next: null, go: false, came: 0, wait: 0, brake: 0, turn: 0, x: 0, z: 0, yaw: 0, leaving: null };
+        lane.cars.push(car);
+        lane.cars.sort((a, b) => a.u - b.u);
+        cars.push(car);
+        car.next = choose(car);
+        place(car, 0);
+        return car;
+      },
+      remove(car) {
+        for (const l of [cars, car.lane.cars, car.lane.to.inside, car.leaving?.inside]) {
+          const i = l ? l.indexOf(car) : -1;
+          if (i >= 0) l.splice(i, 1);
+        }
+      },
+      step(dt) {
+        time += dt;
+        for (let k = 0; k < cars.length; k++) {
+          const car = cars[k];
+          let free = ahead ? ahead(car) : Infinity, vx = 0, limit = (car.link ? car.link.limit : car.lane.limit) * car.pace;
+          const see = (d, v) => {
+            if (d < free) {
+              free = d;
+              vx = v;
+            }
+          };
+          if (car.link) {
+            for (const q of car.lane.to.inside) if (q !== car && q.link && q.link.a === car.lane && q.u > car.u) see(q.u - car.u - (q.long + car.long) / 2, q.v);
+            const l = car.link.b.cars[0];
+            if (l) see(car.link.long - car.u + l.u - (l.long + car.long) / 2, l.v);
+          } else {
+            const row = car.lane.cars, first = row[row.indexOf(car) + 1], end = car.lane.long - car.u, line = end - car.long / 2 + 0.3, c = car.next;
+            if (first) see(first.u - car.u - (first.long + car.long) / 2, first.v);
+            else if (!c) see(line, 0);
+            else {
+              const stop = car.v * car.v / 5 + 4;
+              if (line < stop + 12) limit = Math.min(limit, Math.sqrt(c.limit * c.limit + 4.4 * Math.max(0, line)));
+              if (line < 6 && !car.came) car.came = time;
+              if (!car.go && line < stop && may(car, c, line)) {
+                car.go = true;
+                car.lane.to.inside.push(car);
+              } else if (car.go && car.lane.to.signal && line > car.v * car.v / 7 + 0.3 && R.signal(car.lane.to, car.lane.e, time) !== "green") {
+                car.go = false;
+                const l = car.lane.to.inside;
+                l.splice(l.indexOf(car), 1);
+              }
+              if (!car.go) see(line, 0);
+              else {
+                for (const q of car.lane.to.inside) if (q !== car && q.link && q.link.a === car.lane) see(end + q.u - (q.long + car.long) / 2, q.v);
+                const l = c.b.cars[0];
+                if (l) see(end + c.long + l.u - (l.long + car.long) / 2, l.v);
+              }
+            }
+          }
+          const want = 1.8 + Math.max(0, car.v * 1.1 + car.v * (car.v - vx) / 6.3), a = Math.max(-8, 2.2 * (1 - (car.v / Math.max(0.1, limit)) ** 4 - (want / Math.max(0.05, free)) ** 2));
+          car.v = Math.max(0, car.v + a * dt);
+          if (free < 0.4) car.v = 0;
+          car.brake = a < -0.6 || car.v < 0.1 && free < 4 ? 1 : 0;
+          car.wait = car.v < 0.3 ? car.wait + dt : 0;
+          car.u += car.v * dt;
+          place(car, dt);
+        }
+      }
+    };
+    return T2;
+  }
+  function graphOf(streets, { step = 4, signals = () => false, lane = 3.2, walk = true } = {}) {
+    const nodes = [], id = (p) => {
+      let i = nodes.findIndex((n) => Math.hypot(n.p[0] - p[0], n.p[1] - p[1]) < 0.5);
+      if (i < 0) {
+        i = nodes.length;
+        nodes.push({ id: i, p: [...p] });
+      }
+      return i;
+    };
+    const edges = streets.map((s, k) => {
+      const length = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), n = Math.max(2, Math.ceil(length / step - 1e-6) + 1), line = new Float32Array(2 * n), each = Math.max(1, (s.lanes || 2) / 2), lanes = [];
+      for (let i = 0; i < n; i++) {
+        const t = i === n - 1 ? 1 : i * step / length;
+        line[2 * i] = s.a[0] + (s.b[0] - s.a[0]) * t;
+        line[2 * i + 1] = s.a[1] + (s.b[1] - s.a[1]) * t;
+      }
+      for (let i = 0; i < each; i++) for (const d of [1, -1]) lanes.push({ off: d * lane * (i + 0.5), dir: d, kind: "car" });
+      if (walk) for (const d of [1, -1]) lanes.push({ off: d * (each * lane + 2), dir: d, kind: "walk" });
+      return { id: s.id ?? k, a: id(s.a), b: id(s.b), step, length, line, lanes };
+    });
+    for (const n of nodes) if (signals(n, edges.filter((e) => e.a === n.id || e.b === n.id).length)) n.signal = { cycle: 30 };
+    return { nodes, edges };
+  }
+
+  // src/scene/pick.js
+  var { sub: sub3, dot: dot2, cross: cross2, len: len2 } = vec;
+  function meets({ o, d }, c, size) {
+    if (typeof size === "number") {
+      const m = sub3(o, c), b2 = dot2(m, d), q = b2 * b2 - dot2(m, m) + size * size;
+      if (q < 0) return -1;
+      const t = -b2 - Math.sqrt(q);
+      return t >= 0 ? t : dot2(m, m) < size * size ? 0 : -1;
+    }
+    let a = 0, b = Infinity;
+    for (let i = 0; i < 3; i++) {
+      const lo = c[i] - size[i] - o[i], hi = c[i] + size[i] - o[i];
+      if (Math.abs(d[i]) < 1e-9) {
+        if (lo > 0 || hi < 0) return -1;
+        continue;
+      }
+      const u = lo / d[i], v = hi / d[i];
+      a = Math.max(a, Math.min(u, v));
+      b = Math.min(b, Math.max(u, v));
+    }
+    return a <= b ? a : -1;
+  }
+  var off = ({ o, d }, p) => {
+    const v = sub3(p, o);
+    return dot2(v, d) <= 0 ? Infinity : len2(cross2(v, d));
+  };
+  function picker({ pieces = [], places = [], refuse = () => null, lift = 0.05, snap = 1, speed = 18 } = {}) {
+    const P = /* @__PURE__ */ new Map(), Q = /* @__PURE__ */ new Map(), spotOf = (q, i) => q.spot ? q.spot(i) : q.p;
+    let held = null, hover = null, focus = null;
+    const lies = (q, but) => K.pieces.filter((x) => x.place === q.id && x !== but), free = (q, x) => {
+      const taken = new Set(lies(q, x).map((y) => y.i));
+      let i = 0;
+      while (taken.has(i)) i++;
+      return i;
+    };
+    const goal = (x) => {
+      const q = Q.get(x.place);
+      return q ? spotOf(q, x.i) : x.p;
+    };
+    const why = (x, q) => {
+      const n = lies(q, x).length;
+      return q.kinds && !q.kinds.includes(x.kind) ? "kind" : n >= (q.limit ?? 1) ? "full" : refuse(x, q, n) || null;
+    };
+    const settle = () => {
+      const h = held;
+      held = null;
+      return h;
+    };
+    const K = {
+      pieces: [],
+      places: [],
+      get held() {
+        return held;
+      },
+      get hover() {
+        return hover;
+      },
+      get focus() {
+        return focus;
+      },
+      add(x) {
+        P.set(x.id, x);
+        K.pieces.push(x);
+        x.i = 0;
+        if (Q.has(x.place)) x.i = free(Q.get(x.place), x);
+        else {
+          x.place = null;
+          x.p ||= [0, 0, 0];
+        }
+        x.at = goal(x).slice();
+        return x;
+      },
+      remove(id) {
+        const x = P.get(id);
+        if (!x) return;
+        if (held?.piece === x) held = null;
+        if (hover === x) hover = null;
+        if (focus === x) focus = null;
+        P.delete(id);
+        K.pieces.splice(K.pieces.indexOf(x), 1);
+      },
+      place(q) {
+        Q.set(q.id, q);
+        K.places.push(q);
+        return q;
+      },
+      piece: (id) => P.get(id),
+      spot: (id) => Q.get(id),
+      at: (id) => lies(Q.get(id)),
+      why: (id, to) => why(P.get(id), Q.get(to)),
+      // The nearest piece under a ray. own: also those that cannot be moved.
+      under(ray, own = true) {
+        let best = null, t0 = Infinity;
+        for (const x of K.pieces) {
+          if (!own && x.fixed || held?.piece === x) continue;
+          const t = meets(ray, x.at, x.size);
+          if (t >= 0 && t < t0) {
+            t0 = t;
+            best = x;
+          }
+        }
+        return best;
+      },
+      point(ray) {
+        return hover = ray ? K.under(ray) : null;
+      },
+      // Takes a piece up. plane: { p, n } to carry it over; without one it is carried level, a little higher than it lay.
+      lift(id, { ray = null, plane = null } = {}) {
+        const x = P.get(id);
+        if (!x || x.fixed || held) return null;
+        const n = plane?.n || [0, 1, 0], p = plane?.p || [x.at[0], x.at[1] + lift, x.at[2]];
+        held = { piece: x, from: x.place, back: x.p?.slice(), i: x.i, n, p, over: null, ok: false, why: null, to: x.at.slice() };
+        focus = x;
+        if (ray) K.carry(ray);
+        return held;
+      },
+      // Moves it. held.over is the place it would land on, held.ok whether it may, held.why the reason it may not: for showing the result before it happens.
+      carry(ray) {
+        if (!held) return null;
+        const x = held.piece, s = dot2(ray.d, held.n), t = Math.abs(s) > 1e-4 ? dot2(sub3(held.p, ray.o), held.n) / s : -1;
+        if (t > 0) held.to = ray.o.map((v, i) => v + ray.d[i] * t);
+        let best = null, d0 = Infinity;
+        for (const q of K.places) {
+          const r = (q.r ?? 0.1) * snap, d = off(ray, spotOf(q, free(q, x))) / r;
+          if (d > 1) continue;
+          const e = d + (why(x, q) ? 1 : 0);
+          if (e < d0) {
+            d0 = e;
+            best = q;
+          }
+        }
+        return K.aim(best?.id ?? null);
+      },
+      aim(to) {
+        if (!held) return null;
+        const q = Q.get(to) || null;
+        held.over = q;
+        held.why = q ? why(held.piece, q) : null;
+        held.ok = !!q && !held.why;
+        return held;
+      },
+      // Lets go. Over a place that takes it, it stays there; otherwise it goes back, or lies where it is when `loose`.
+      drop({ loose = false } = {}) {
+        if (!held) return null;
+        const h = settle(), x = h.piece, r = { piece: x, from: h.from, to: h.from, moved: false, why: h.why };
+        if (h.ok) {
+          const q = h.over;
+          x.i = q.id === h.from ? h.i : free(q, x);
+          x.place = q.id;
+          r.to = q.id;
+          r.moved = q.id !== h.from;
+        } else if (loose && !h.over) {
+          x.p = h.to.slice();
+          x.place = null;
+          r.to = null;
+          r.moved = true;
+        }
+        return r;
+      },
+      cancel() {
+        return settle()?.piece || null;
+      },
+      // Without a pointer: put it there at once, or say why not.
+      put(id, to) {
+        const x = P.get(id), q = Q.get(to), w = q ? why(x, q) : null;
+        if (w) return { ok: false, why: w };
+        if (q) {
+          x.i = x.place === to ? x.i : free(q, x);
+          x.place = to;
+        } else {
+          x.p = x.at.slice();
+          x.place = null;
+        }
+        return { ok: true, why: null };
+      },
+      // Keys and stick: the next piece in a direction of the screen, or the next place while one is held. right, up: of the camera.
+      step(dx, dy, { right, up }) {
+        const list = held ? K.places.filter((q) => why(held.piece, q) !== "kind").map((q) => ({ t: q, p: spotOf(q, free(q, held.piece)) })) : K.pieces.filter((x) => !x.fixed).map((x) => ({ t: x, p: x.at })), now = held ? held.over ? spotOf(held.over, 0) : held.piece.at : focus?.at;
+        if (!list.length) return null;
+        let best = null, s0 = Infinity;
+        if (now) for (const e of list) {
+          const v = sub3(e.p, now), a = dot2(v, right), b = dot2(v, up), along = a * dx + b * dy, side = Math.abs(a * dy - b * dx);
+          if (along < 1e-4) continue;
+          const s = along + side * 2.5;
+          if (s < s0) {
+            s0 = s;
+            best = e;
+          }
+        }
+        else best = list[0];
+        if (!best) return held ? held.over : focus;
+        if (held) {
+          K.aim(best.t.id);
+          held.to = best.p.slice();
+        } else focus = best.t;
+        return best.t;
+      },
+      press() {
+        return held ? K.drop() : focus && !focus.fixed ? K.lift(focus.id) : null;
+      },
+      look(id) {
+        focus = P.get(id) || null;
+        return focus;
+      },
+      // Every frame: pieces glide to where they belong. A held one snaps to the place that would take it.
+      move(dt) {
+        for (const x of K.pieces) {
+          const g = held?.piece === x ? held.ok ? spotOf(held.over, free(held.over, x)) : held.to : goal(x), k = held?.piece === x ? speed * 1.6 : speed;
+          for (let i = 0; i < 3; i++) x.at[i] = damp(x.at[i], g[i], k, dt);
+        }
+      },
+      still() {
+        return !held && K.pieces.every((x) => {
+          const g = goal(x);
+          return Math.abs(x.at[0] - g[0]) + Math.abs(x.at[1] - g[1]) + Math.abs(x.at[2] - g[2]) < 1e-4;
+        });
+      },
+      save() {
+        return K.pieces.map((x) => ({ id: x.id, place: x.place, i: x.i, p: x.place ? null : x.p.slice() }));
+      },
+      restore(list) {
+        held = null;
+        for (const s of list) {
+          const x = P.get(s.id);
+          if (!x) continue;
+          x.place = Q.has(s.place) ? s.place : null;
+          x.i = s.i;
+          if (s.p) x.p = s.p.slice();
+          x.p ||= x.at.slice();
+          x.at = goal(x).slice();
+        }
+      }
+    };
+    for (const q of places) K.place(q);
+    for (const x of pieces) K.add(x);
+    return K;
+  }
+
   // src/app/loop.js
   function fixedSteps(length, most = 0.2) {
     let owed = 0;
@@ -2301,27 +3069,24 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
       return owed / length;
     } };
   }
-  function frames(frame2, { longest = 0.1, idle = () => false, stopped = () => false } = {}) {
-    let last = 0, prev = 0, refresh = 16.67, skipped = 0;
-    const gaps = [];
+  function frames(frame2, { longest = 0.1, fps = 60, idle = () => false, stopped = () => false } = {}) {
+    let last = 0, prev = 0, refresh = 16.67, fresh = true;
+    const gaps = [], want = () => 1e3 / ((typeof fps === "function" ? fps() : fps) || Infinity);
     const loop = (now) => {
       requestAnimationFrame(loop);
       if (stopped()) return;
-      const gap = now - prev;
+      gaps.push(now - prev);
       prev = now;
-      gaps.push(gap);
-      if (gaps.length === 90) {
-        refresh = clamp(gaps.sort((a, b) => a - b)[45], 4, 34);
+      const n = gaps.length;
+      if (n === 90 || fresh && n > 3) refresh = clamp(gaps.slice().sort((a, b) => a - b)[n >> 1], 4, 34);
+      if (n === 90) {
         gaps.length = 0;
+        fresh = false;
       }
-      const every = Math.max(1, Math.floor(16.67 / refresh + 0.25));
-      if (++skipped < every) return;
-      if (now <= last) return;
-      skipped = 0;
-      const ms = now - last, due = refresh * every;
+      const wish = want(), every = Math.max(1, Math.floor(wish / refresh + 0.25)), ms = now - last;
+      if (ms <= 0 || every > 1 && ms < (every - 0.5) * refresh) return;
       last = now;
-      if (idle()) return;
-      frame2(Math.min(ms / 1e3, longest), ms, due);
+      if (!idle()) frame2(Math.min(ms / 1e3, longest), ms, Math.min(refresh * every, Math.max(20, wish)));
     };
     requestAnimationFrame((t) => {
       last = t;
@@ -2331,7 +3096,7 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
   function slowWatch(worse, { patience = 90, calm = 240 } = {}) {
     let slow = 0;
     return { frame(ms, due) {
-      if (ms < 250) slow = Math.max(-calm, slow + (ms > Math.max(24, Math.min(due, 18) * 1.5) ? 1 : -0.6));
+      if (ms < 250) slow = Math.max(-calm, slow + (ms > Math.max(24, due > 20 ? due * 1.4 : Math.min(due, 18) * 1.5) ? 1 : -0.6));
       if (slow > patience && worse() !== false) slow = -calm;
     }, rest() {
       slow = -calm;
@@ -2398,7 +3163,7 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
         clear();
         accept -= secs;
         if (pace && accept < 0 && (m < QUICK || m < pace * EASY)) pace = 0;
-        const whole = pace || Math.min(due, 18), slow = Math.max(23, whole * LATE), late = m > slow, bad = cost === null ? late : cost > whole * 0.72 || late && cost > whole * 0.35;
+        const whole = pace || (due > 20 ? due : Math.min(due, 18)), slow = Math.max(23, whole * LATE), late = m > slow, bad = late && (cost === null || cost > whole * 0.35);
         if (bad) {
           if (trying) wait = Math.min(HOUR, wait * 2);
           trying = false;
@@ -2418,7 +3183,7 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
           return;
         }
         from = null;
-        if (late || m > slow * EASY || cost !== null && cost > whole * 0.45) return;
+        if (late || m > Math.max(20.5, slow * EASY)) return;
         good += secs;
         if (trying && good > wait) {
           trying = false;
@@ -2465,6 +3230,7 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
       }
       moved = false;
       if (!slop) drags();
+      if (on.press) on.press(e);
       thing = on.grab && on.grab(e) || null;
     });
     el.addEventListener("pointermove", (e) => {
@@ -2499,6 +3265,12 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
       else if (up && !moved && on.tap) on.tap(e);
     };
     for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(t, end);
+    globalThis.addEventListener?.("blur", (e) => {
+      if (!held.size) return;
+      held.clear();
+      el.classList.remove("drag");
+      if (thing) drop("stop", e);
+    });
     if (on.hover) el.addEventListener("pointerleave", (e) => {
       if (e.pointerType !== "touch") on.hover(null);
     });
@@ -2506,6 +3278,22 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
       e.preventDefault();
       on.wheel(e);
     }, { passive: false });
+  }
+
+  // src/app/keys.js
+  function heldKeys({ allow = () => true, on = globalThis } = {}) {
+    const held = /* @__PURE__ */ new Set(), none = () => held.clear();
+    on.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.key === "Meta") return none();
+      if (e.ctrlKey || e.altKey || e.target?.closest?.("input:not([type=range],[type=checkbox],[type=radio]),textarea,select,[contenteditable]") || !allow(e)) return;
+      held.add(e.code);
+    });
+    on.addEventListener("keyup", (e) => held.delete(e.code));
+    on.addEventListener("blur", none);
+    on.document?.addEventListener("visibilitychange", () => {
+      if (on.document.hidden) none();
+    });
+    return held;
   }
 
   // src/app/gamepad.js
@@ -2565,9 +3353,9 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
     url.searchParams.set("lang", lang);
     return url.href;
   }
-  function phrasebook({ finish = (s) => s, whole = false, missed } = {}) {
+  function phrasebook({ finish = (s) => s, whole = false, sentences = false, missed, asis } = {}) {
     const exact = /* @__PURE__ */ new Map(), loose = /* @__PURE__ */ new Map(), rules = /* @__PURE__ */ new Map(), said = /* @__PURE__ */ new Map(), shapes = /* @__PURE__ */ new Map(), starts = /* @__PURE__ */ new Map();
-    let stale = false;
+    let stale = false, lost = [], raw = [];
     const SLOT = /\{(\w+)([#=]?)\}/g, letters2 = /\p{L}/u, safe = (s) => s.replace(/[.*+?^{}$()|[\]\\]/g, "\\$&");
     const plain = (s) => s.toLowerCase().replace(/\s+/g, " ");
     const loud = (s) => s === s.toUpperCase() && s !== s.toLowerCase();
@@ -2593,7 +3381,7 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
         at = m.index + m[0].length;
       }
       fixed += phrase.length - at;
-      return { fixed, slots, to, test: new RegExp(source + safe(phrase.slice(at)) + "$", "su"), start: phrase[0] === "{" ? "" : phrase[0] };
+      return { fixed, slots, to, phrase, test: new RegExp(source + safe(phrase.slice(at)) + "$", "su"), start: phrase[0] === "{" ? "" : phrase[0] };
     }
     function shaped(text) {
       for (const s of [...starts.get(text[0]) ?? [], ...starts.get("") ?? []].sort((a, b) => b.fixed - a.fixed)) {
@@ -2604,14 +3392,15 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
           was[name] = hit[i + 1];
           now[name] = kind ? hit[i + 1] : turn(hit[i + 1]);
         });
-        if (typeof s.to === "function") return s.to(now, was);
-        return s.to.replace(/\{(\w+)(?:\|([^{}|]*)\|([^{}|]*))?\}/g, (all, name, one, many) => !(name in now) ? all : one === void 0 ? now[name] : Number(was[name].replace(/,/g, "")) === 1 ? one : many);
+        const out = typeof s.to === "function" ? s.to(now, was) : s.to.replace(/\{(\w+)(?:\|([^{}|]*)\|([^{}|]*))?\}/g, (all, name, one, many) => !(name in now) ? all : one === void 0 ? now[name] : Number(was[name].replace(/,/g, "")) === 1 ? one : many);
+        for (const [name, kind] of s.slots) if (kind === "=" && letters2.test(was[name]) && (typeof s.to !== "function" || String(out).includes(was[name]))) raw.push([was[name], s.phrase]);
+        return out;
       }
     }
     const turn = (text) => exact.get(text) ?? shaped(text) ?? (loose.has(plain(text)) ? word(text) : pieces(text));
     function pieces(text) {
       if (whole) {
-        if (letters2.test(text)) missed?.(text);
+        if (letters2.test(text)) lost.push(text);
         return text;
       }
       let out = "", left = false;
@@ -2629,8 +3418,61 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
         left ||= letters2.test(text[i]);
         out += text[i++];
       }
-      if (left) missed?.(text);
+      if (left) lost.push(text);
       return out;
+    }
+    const look = (text) => {
+      lost = [];
+      raw = [];
+      const out = turn(text);
+      return { out, lost, raw };
+    };
+    function stretch(s) {
+      const r = look(s);
+      let q;
+      if (!r.lost.length) return r;
+      if (/[^.]\.$/.test(s) && !(q = look(s.slice(0, -1))).lost.length) {
+        q.out += ".";
+        return q;
+      }
+      if (/[\p{L}\d%]$/u.test(s) && !(q = look(s + ".")).lost.length) {
+        q.out = q.out.replace(/\.$/, "");
+        return q;
+      }
+      if (whole) r.out = s;
+      return r;
+    }
+    const BREAK = /(?<=[.!?…]["”’)]*(?:<\/\w+>)?)\s+(?=[\p{Lu}\d"“‘(<$+−])/gu;
+    function read(text) {
+      const gaps = [...text.matchAll(BREAK)], from = [0, ...gaps.map((m) => m.index + m[0].length)], to = [...gaps.map((m) => m.index), text.length], n = to.length, memo = [];
+      const each = from.map((a, i) => text.slice(a, to[i])), best = (i) => {
+        if (i === n) return { out: "", lost: [], raw: [] };
+        if (memo[i]) return memo[i];
+        let top = null;
+        for (let j = n; j > i; j--) {
+          const r = stretch(text.slice(from[i], to[j - 1]));
+          if (j - i > 1 && (r.lost.length || r.raw.some(([w]) => each.slice(i, j).some((q) => / .+ /.test(q) && w.includes(q.replace(/[.!?…]+$/, "")))))) continue;
+          const rest = best(j), l = [...r.lost, ...rest.lost];
+          if (!top || l.length < top.lost.length) top = { out: r.out + (j < n ? text.slice(to[j - 1], from[j]) : "") + rest.out, lost: l, raw: [...r.raw, ...rest.raw] };
+          if (!l.length) break;
+        }
+        return memo[i] = top;
+      };
+      return best(0);
+    }
+    function find(text) {
+      let r = said.get(text);
+      if (r) return r;
+      if (stale) sort();
+      if (sentences) {
+        const [, a, s, z] = /^(\s*)(.*?)(\s*)$/su.exec(text);
+        r = read(s);
+        r.out = a + r.out + z;
+      } else r = look(text);
+      r.out = finish(r.out);
+      if (said.size > 4096) said.clear();
+      said.set(text, r);
+      return r;
     }
     return {
       add(catalog) {
@@ -2649,15 +3491,17 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
       },
       entries: () => [...exact, ...[...shapes].map(([k, s]) => [k, s.to])],
       // what was added, for a game's tests
+      knows: (text) => !text || !find(text).lost.length,
+      // is there a translation for all of it?
       say(text) {
         if (!text) return text;
-        const known = said.get(text);
-        if (known !== void 0) return known;
-        if (stale) sort();
-        const out = finish(turn(text));
-        if (said.size > 4096) said.clear();
-        said.set(text, out);
-        return out;
+        const r = find(text);
+        if (!r.told) {
+          r.told = true;
+          for (const s of r.lost) missed?.(s, text);
+          for (const [s, phrase] of r.raw) asis?.(s, phrase, text);
+        }
+        return r.out;
       }
     };
   }
@@ -2693,28 +3537,352 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
     }
     return lines;
   }
-  function paragraph(ctx, text, { x = 0, y = 0, w, h = Infinity, lines: most = Infinity, font, size, min = size, leading = 1.3, align = "left", draw = true }) {
-    let lines, room2, s = size;
-    for (; ; s = Math.max(min, s - 1)) {
-      ctx.font = font(s);
-      lines = wrap(ctx, text, w);
-      room2 = Math.max(1, Math.min(most, Math.floor(h / (s * leading) + 1e-6)));
-      if (lines.length <= room2 || s <= min) break;
+  function paragraph(ctx, text, { x = 0, y = 0, w, h = Infinity, lines: most = Infinity, font, size, min = size, leading = 1.3, align = "left", draw = true, whole = false, narrow = 1 }) {
+    const widest = () => Math.max(...String(text).split(/\s+/).map((c) => ctx.measureText(c).width));
+    let lines, room2, s, over, k = 1;
+    if (whole) {
+      ctx.font = font(size);
+      const l = widest();
+      if (l > w) size = Math.max(min, Math.floor(size * w / l * 4) / 4);
     }
-    const over = lines.length > room2 || h < s * leading - 1e-6 || lines.some((l) => ctx.measureText(l).width > w + 0.5);
+    for (; ; k = Math.max(narrow, k - 0.07)) {
+      const W = w / k;
+      for (s = size; ; s = Math.max(min, s - 1)) {
+        ctx.font = font(s);
+        lines = wrap(ctx, text, W);
+        room2 = Math.max(1, Math.min(most, Math.floor(h / (s * leading) + 1e-6)));
+        if (lines.length <= room2 || s <= min) break;
+      }
+      over = lines.length > room2 || h < s * leading - 1e-6 || lines.some((l) => ctx.measureText(l).width > W + 0.5);
+      if (k <= narrow || !over && !(whole && widest() > W)) break;
+    }
     if (lines.length > room2) {
       lines = lines.slice(0, room2);
       let last = lines[room2 - 1];
-      while (last && ctx.measureText(last + "…").width > w) last = [...last].slice(0, -1).join("");
+      while (last && ctx.measureText(last + "…").width > w / k) last = [...last].slice(0, -1).join("");
       lines[room2 - 1] = last.trimEnd() + "…";
     }
     if (draw) {
       ctx.textAlign = align;
       ctx.textBaseline = "alphabetic";
-      lines.forEach((l, i) => ctx.fillText(l, x, y + s * leading * i + s * (leading / 2 + 0.3)));
+      if (k < 1) {
+        ctx.save();
+        ctx.translate(x, 0);
+        ctx.scale(k, 1);
+      }
+      lines.forEach((l, i) => ctx.fillText(l, k < 1 ? 0 : x, y + s * leading * i + s * (leading / 2 + 0.3)));
+      if (k < 1) ctx.restore();
     }
-    return { size: s, lines, h: lines.length * s * leading, over };
+    return { size: s, lines, h: lines.length * s * leading, over, narrow: k };
   }
+
+  // src/ui/lettering.js
+  var lettering_exports = {};
+  __export(lettering_exports, {
+    STYLES: () => STYLES,
+    drawText: () => drawText,
+    known: () => known,
+    layout: () => layout,
+    textWidth: () => textWidth
+  });
+
+  // src/ui/glyphs.js
+  var O = "M0 62 C0 112 66 112 66 62 L66 38 C66 -12 0 -12 0 38 Z";
+  var CAPS = {
+    A: [72, "M0 0 L36 100 L72 0 M13 30 L59 30"],
+    B: [60, "M0 50 L0 100 L30 100 C62 100 62 53 32 53 L0 53 M32 53 C70 53 70 0 32 0 L0 0 L0 53"],
+    C: [62, "M62 70 C62 110 0 114 0 62 L0 38 C0 -14 62 -10 62 30"],
+    D: [62, "M0 50 L0 100 L24 100 C50 100 62 84 62 58 L62 42 C62 16 50 0 24 0 L0 0 L0 50"],
+    E: [50, "M50 100 L0 100 L0 0 L50 0 M0 52 L42 52"],
+    F: [48, "M48 100 L0 100 L0 0 M0 50 L40 50"],
+    G: [64, "M62 72 C60 110 0 114 0 62 L0 38 C0 -14 62 -12 62 28 L62 46 L34 46"],
+    H: [60, "M0 0 L0 100 M60 0 L60 100 M0 52 L60 52"],
+    I: [0, "M0 0 L0 100"],
+    J: [44, "M44 100 L44 28 C44 -10 0 -10 0 26"],
+    K: [60, "M0 0 L0 100 M60 100 L2 38 M20 58 L62 0"],
+    L: [46, "M0 100 L0 0 L46 0"],
+    M: [82, "M0 0 L0 100 L41 22 L82 100 L82 0"],
+    N: [62, "M0 0 L0 100 L62 0 L62 100"],
+    O: [66, O],
+    P: [56, "M0 0 L0 100 L28 100 C64 100 64 44 28 44 L0 44"],
+    Q: [66, O + " M38 26 L70 -8"],
+    R: [60, "M0 0 L0 100 L30 100 C66 100 66 47 30 47 L0 47 M30 47 L60 0"],
+    S: [58, "M56 74 C54 108 2 110 2 74 C2 40 58 62 58 27 C58 -10 0 -10 0 27"],
+    T: [60, "M0 100 L60 100 M30 100 L30 0"],
+    U: [60, "M0 100 L0 36 C0 -12 60 -12 60 36 L60 100"],
+    V: [68, "M0 100 L34 0 L68 100"],
+    W: [98, "M0 100 L25 0 L49 84 L73 0 L98 100"],
+    X: [64, "M0 0 L64 100 M0 100 L64 0"],
+    Y: [64, "M0 100 L32 46 L64 100 M32 46 L32 0"],
+    Z: [58, "M2 100 L56 100 L0 0 L58 0"],
+    0: [58, "M0 62 C0 112 58 112 58 62 L58 38 C58 -12 0 -12 0 38 Z"],
+    1: [22, "M0 82 L20 100 L20 0"],
+    2: [56, "M2 72 C2 110 56 110 56 72 C56 48 24 34 0 0 L58 0"],
+    3: [56, "M2 76 C6 110 54 108 54 76 C54 52 32 53 22 53 C34 53 57 52 57 26 C57 -10 2 -10 0 24"],
+    4: [62, "M46 0 L46 100 L0 28 L62 28"],
+    5: [56, "M52 100 L6 100 L3 54 C20 72 56 66 56 32 C56 -10 4 -10 0 22"],
+    6: [56, "M52 84 C44 108 0 108 0 56 L0 34 C0 -12 56 -12 56 32 C56 68 8 70 0 36"],
+    7: [54, "M0 100 L54 100 L18 0"],
+    8: [56, "M28 53 C-4 56 -2 100 28 100 C58 100 60 56 28 53 C-8 52 -8 0 28 0 C64 0 64 52 28 53"],
+    9: [56, "M4 16 C12 -8 56 -8 56 44 L56 66 C56 112 0 112 0 68 C0 32 48 30 56 64"],
+    "&": [70, "M70 0 L16 72 C6 104 50 108 46 78 C44 60 0 54 0 26 C0 -10 56 -14 66 44"],
+    "'": [6, "M4 100 L2 76"],
+    "’": [6, "M4 100 L2 76"],
+    ".": [4, "M2 0 L2 10"],
+    ",": [6, "M5 8 L0 -14"],
+    "-": [30, "M0 46 L30 46"],
+    "–": [44, "M0 46 L44 46"],
+    "!": [4, "M2 100 L2 32 M2 0 L2 11"],
+    "?": [48, "M0 76 C2 108 48 108 48 76 C48 54 24 56 24 32 M24 0 L24 11"],
+    ":": [4, "M2 14 L2 25 M2 58 L2 69"],
+    "/": [40, "M0 -4 L40 104"],
+    "(": [18, "M18 108 C-4 76 -4 24 18 -8"],
+    ")": [18, "M0 108 C22 76 22 24 0 -8"],
+    '"': [20, "M2 100 L2 76 M18 100 L18 76"],
+    "+": [44, "M0 46 L44 46 M22 70 L22 22"],
+    "%": [76, "M10 0 L66 100 M0 82 C0 104 26 104 26 82 C26 60 0 60 0 82 M50 18 C50 40 76 40 76 18 C76 -4 50 -4 50 18"],
+    $: [56, "M54 74 C52 104 2 106 2 74 C2 42 56 62 56 27 C56 -6 0 -6 0 27 M28 112 L28 -12"],
+    "¢": [44, "M44 66 C40 88 0 88 0 50 C0 12 40 12 44 34 M24 96 L24 4"],
+    "#": [64, "M14 0 L24 100 M42 0 L52 100 M2 66 L64 66 M0 34 L62 34"],
+    "•": [10, "M5 44 L5 56"],
+    "★": [70, "M35 100 L50 60 L70 58 L52 38 L58 8 L35 26 L12 8 L18 38 L0 58 L20 60 Z"]
+  };
+  var MARKS = { "́": { path: "M-6 112 L12 132" }, "̀": { path: "M6 112 L-12 132" }, "̂": { path: "M-17 112 L0 130 L17 112" }, "̃": { path: "M-22 114 C-14 134 -4 128 0 121 C5 113 14 110 22 128" }, "̈": { path: "M-14 113 L-14 126 M14 113 L14 126" }, "̧": { under: true, path: "M2 0 L-2 -12 C16 -12 14 -32 -10 -28" } };
+  var SCRIPT = {
+    a: [56, "M0 12 L8 26 M42 44 C22 56 6 42 6 22 C6 -4 32 -4 41 24 L43 46 L41 16 C41 0 48 -2 56 12"],
+    b: [52, "M0 12 C18 30 26 72 22 92 C18 104 10 96 10 70 L10 20 C10 -4 38 -4 39 22 C40 44 24 50 13 34 M38 18 C42 10 47 8 52 12"],
+    c: [46, "M0 12 L8 26 M38 38 C32 52 6 50 6 22 C6 -6 32 -4 46 12"],
+    d: [58, "M0 12 L8 26 M42 44 C22 56 6 42 6 22 C6 -4 32 -4 42 24 L48 100 L43 16 C43 0 50 -2 58 12"],
+    e: [46, "M0 12 C14 16 38 26 35 40 C32 54 8 52 8 22 C8 -6 32 -4 46 12"],
+    f: [40, "M0 12 C18 30 34 74 28 94 C22 106 14 92 14 70 L12 -30 C12 -46 24 -40 23 -22 C21 -4 18 4 14 8 C24 14 32 14 40 12"],
+    g: [56, "M0 12 L8 26 M42 44 C22 56 6 42 6 22 C6 -4 32 -4 42 24 L43 46 L41 -24 C38 -48 12 -44 14 -27 C16 -12 40 0 56 12"],
+    h: [54, "M0 12 C18 30 26 72 22 92 C18 104 10 96 10 70 L10 0 M10 18 C18 48 38 54 38 34 L38 14 C38 0 46 -2 54 12"],
+    i: [30, "M0 12 L14 46 L13 14 C13 0 22 -2 30 12 M19 64 L20 67"],
+    j: [30, "M0 12 L16 46 L14 -24 C12 -48 -10 -44 -8 -27 C-6 -12 16 0 30 12 M21 64 L22 67"],
+    k: [52, "M0 12 C18 30 26 72 22 92 C18 104 10 96 10 70 L10 0 M10 18 C20 50 40 48 34 32 C30 24 18 22 13 22 C28 20 30 -8 52 12"],
+    l: [28, "M0 12 C18 30 28 72 22 92 C16 106 10 92 10 68 L10 18 C10 0 20 -2 28 12"],
+    m: [70, "M0 12 L10 44 L10 0 M10 18 C16 48 32 54 32 34 L32 0 M32 18 C38 48 54 54 54 34 L54 14 C54 0 62 -2 70 12"],
+    n: [52, "M0 12 L10 44 L10 0 M10 18 C18 48 36 54 36 34 L36 14 C36 0 44 -2 52 12"],
+    o: [50, "M0 12 L8 26 M26 48 C0 50 0 -2 24 0 C48 2 46 46 26 48 M42 20 C44 12 47 10 50 12"],
+    p: [52, "M0 12 L12 46 L10 -44 M11 20 C18 50 44 52 42 24 C40 -2 18 -4 11 14 M41 18 C44 10 48 9 52 12"],
+    q: [56, "M0 12 L8 26 M42 44 C22 56 6 42 6 22 C6 -4 32 -4 42 24 L43 46 L40 -44 L56 12"],
+    r: [42, "M0 12 L12 50 C14 52 16 42 24 44 L30 44 C26 30 26 -6 42 12"],
+    s: [42, "M0 12 C10 20 18 38 20 50 C22 40 34 28 32 12 C30 -4 12 -4 8 5 M32 10 C35 7 39 8 42 12"],
+    t: [34, "M0 12 C8 22 16 50 19 86 L14 18 C14 0 24 -2 34 12 M4 58 L32 60"],
+    u: [54, "M0 12 L10 46 L10 18 C10 -6 36 -4 38 24 L40 46 L38 14 C38 0 46 -2 54 12"],
+    v: [48, "M0 12 C6 44 12 50 14 38 C17 18 17 0 22 2 C34 4 42 30 36 47 C37 32 42 16 48 12"],
+    w: [66, "M0 12 L10 46 L10 18 C10 -4 28 -4 32 22 L34 44 L32 18 C32 -4 52 -4 54 24 C56 36 56 42 52 46 C54 30 60 16 66 12"],
+    x: [50, "M0 12 C10 50 16 48 24 24 C30 0 38 -4 50 12 M42 46 L6 0"],
+    y: [54, "M0 12 L10 46 L10 22 C10 -4 36 -2 40 24 L42 46 L38 -24 C36 -48 12 -44 14 -27 C16 -12 38 0 54 12"],
+    z: [48, "M0 12 C6 44 14 48 40 46 L8 2 C20 10 30 -4 48 12"],
+    "'": [10, "M6 98 L3 78"],
+    "’": [10, "M6 98 L3 78"],
+    ".": [14, "M4 0 L5 3"],
+    ",": [14, "M6 4 L0 -14"],
+    "-": [30, "M4 26 L26 26"],
+    "!": [18, "M12 100 L8 30 M6 0 L7 3"],
+    "&": [66, "M62 8 C44 -10 20 30 18 74 C18 104 44 100 40 78 C36 58 4 48 4 22 C4 -10 48 -8 56 40"]
+  };
+  var SCRIPT_CAPS = {
+    A: [74, "M-6 8 C10 -8 34 60 52 100 L54 12 C54 0 64 0 74 12 M18 38 C34 30 48 34 62 42"],
+    B: [70, "M16 96 L12 0 M-2 78 C10 112 62 112 56 78 C52 56 26 54 22 54 C48 56 66 40 58 16 C50 -8 14 -6 4 10 M58 16 C62 10 66 9 70 12"],
+    C: [62, "M54 76 C64 104 44 108 26 88 C2 60 -4 -2 26 0 C42 0 52 6 62 12"],
+    D: [74, "M18 98 C18 60 14 30 8 6 C20 -4 30 10 44 2 C76 6 78 96 26 100 C2 100 -8 84 4 76 M60 18 C64 12 68 10 74 12"],
+    E: [58, "M48 82 C48 106 8 108 12 76 C14 58 28 56 34 56 C14 56 0 42 4 20 C10 -8 44 -4 58 12"],
+    F: [58, "M-2 80 C2 104 34 88 64 100 M36 94 C34 50 32 0 10 0 C0 0 -2 10 4 14 M14 50 L46 52"],
+    G: [70, "M52 78 C60 104 40 108 24 88 C0 58 0 2 26 2 C44 4 52 30 54 48 C54 10 50 -30 24 -30 C10 -28 24 -6 70 12"],
+    H: [78, "M0 84 C8 102 18 104 18 90 C18 60 16 20 8 0 M62 100 C52 70 54 30 58 12 C60 0 70 0 78 12 M12 46 C28 58 44 44 56 48"],
+    I: [44, "M4 74 C10 104 40 98 34 100 C28 80 30 0 8 0 C-4 2 4 18 14 14 L44 12"],
+    J: [48, "M4 76 C10 104 44 98 38 100 C32 60 36 -44 12 -42 C-6 -38 12 -8 48 12"],
+    K: [74, "M0 84 C8 102 18 104 18 90 C18 60 16 20 8 0 M66 98 C50 90 34 56 16 48 C40 50 40 -10 74 12"],
+    L: [58, "M12 58 C40 66 54 102 36 101 C16 96 22 40 14 12 C8 -6 -8 2 0 12 C14 20 32 -12 58 12"],
+    M: [100, "M0 84 C8 102 18 104 18 90 C18 60 16 20 8 0 M18 82 C30 108 46 104 44 86 L38 0 M44 82 C56 108 76 104 74 86 L74 16 C74 0 88 -2 100 12"],
+    N: [80, "M0 84 C8 102 18 104 18 90 C18 60 16 20 8 0 M18 80 C32 108 56 106 54 84 L54 16 C54 0 68 -2 80 12"],
+    O: [74, "M34 100 C-8 96 -6 -2 30 0 C68 4 68 98 34 100 C24 82 50 74 74 78"],
+    P: [62, "M20 98 C20 50 14 16 8 0 M0 78 C6 110 62 114 58 76 C54 48 28 46 18 52"],
+    Q: [74, "M34 100 C-8 96 -6 -2 30 0 C68 4 68 98 34 100 M28 26 C44 20 52 -6 74 10"],
+    R: [74, "M20 98 C20 50 14 16 8 0 M0 78 C6 110 60 114 56 78 C52 54 30 50 18 52 C42 52 44 -10 74 12"],
+    S: [60, "M48 80 C48 106 20 108 18 80 C16 56 48 44 42 16 C36 -8 2 -4 2 16 C10 26 24 2 60 12"],
+    T: [58, "M-4 78 C0 106 34 84 66 100 M36 94 C34 50 32 0 10 0 C0 0 -2 10 4 14 L58 12"],
+    U: [76, "M0 84 C8 104 18 104 16 82 C12 50 6 0 30 0 C50 2 56 50 58 100 L54 16 C54 0 66 -2 76 12"],
+    V: [66, "M0 84 C8 104 18 104 18 82 C18 50 18 20 24 0 C40 30 52 70 50 100 C56 88 62 86 66 88"],
+    W: [98, "M0 84 C8 104 18 104 16 82 C12 50 8 0 24 0 C40 2 46 50 48 90 C46 50 40 0 58 0 C78 4 84 60 80 100 C86 88 92 86 98 88"],
+    X: [70, "M2 82 C8 108 24 100 28 60 C30 20 40 -10 70 12 M60 100 C44 70 24 20 4 0"],
+    Y: [72, "M0 84 C8 104 18 104 16 82 C12 50 12 40 28 42 C46 46 52 80 56 100 C54 40 50 -42 24 -40 C6 -36 24 -6 72 12"],
+    Z: [66, "M4 78 C12 108 34 88 58 100 C40 60 14 20 2 2 C20 14 34 -12 66 12"]
+  };
+
+  // src/ui/lettering.js
+  var STYLES = {
+    block: { across: 0.235, down: 0.195, wide: 0.8, gap: 0.13, space: 0.34, cap: "butt", join: "miter" },
+    condensed: { across: 0.125, down: 0.115, wide: 0.47, gap: 0.11, space: 0.26, cap: "butt", join: "miter" },
+    slab: { across: 0.185, down: 0.1, wide: 0.84, gap: 0.23, space: 0.36, cap: "butt", join: "miter", feet: 0.065 },
+    script: { across: 0.085, down: 0.085, wide: 0.92, gap: 0, space: 0.3, cap: "round", join: "round", slant: 0.24, joined: true }
+  };
+  var parse = (text) => {
+    const out = [];
+    let line = null;
+    for (const [, op, rest] of text.matchAll(/([MLCZ])([^MLCZ]*)/g)) {
+      const n = rest.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+      if (op === "M") {
+        out.push(line = [["M", n[0], n[1]]]);
+        for (let i = 2; i < n.length; i += 2) line.push(["L", n[i], n[i + 1]]);
+      } else if (op === "L") for (let i = 0; i < n.length; i += 2) line.push(["L", n[i], n[i + 1]]);
+      else if (op === "C") for (let i = 0; i < n.length; i += 6) line.push(["C", ...n.slice(i, i + 6)]);
+      else line.push(["Z"]);
+    }
+    return out;
+  };
+  var cache = /* @__PURE__ */ new Map();
+  var glyph = (set, ch) => {
+    const k = set + ch;
+    if (!cache.has(k)) {
+      const g = (set === "caps" ? CAPS : SCRIPT[ch] ? SCRIPT : SCRIPT_CAPS)[ch];
+      cache.set(k, g ? { width: g[0], lines: parse(g[1]) } : null);
+    }
+    return cache.get(k);
+  };
+  var split = (ch) => {
+    const d = ch.normalize("NFD");
+    return { base: d[0], marks: [...d.slice(1)].map((m) => MARKS[m]).filter(Boolean) };
+  };
+  var known = (ch, style = "block") => {
+    if (ch === " ") return true;
+    const { base, marks } = split(ch), up = base.toUpperCase();
+    return !!(style === "script" ? glyph("script", base) || glyph("caps", up) : glyph("caps", up)) && marks.length === [...ch.normalize("NFD")].length - 1;
+  };
+  var OPEN = { right: "LTYVWPFKRA", left: "ATYVWJ" };
+  var kern = (a, b) => a === "L" && "TYVW".includes(b) || b === "A" && "TYVWPF".includes(a) || a === "A" && "TYVW".includes(b) ? -0.13 : OPEN.right.includes(a) && OPEN.left.includes(b) ? -0.05 : 0;
+  function layout(text, style = "block", { track = 0 } = {}) {
+    const S = STYLES[style], paths = [], script = !!S.joined;
+    let x = 0, before = "", low = 0, high = 1;
+    for (const raw of [...text]) {
+      if (raw === " ") {
+        x += S.space;
+        before = "";
+        continue;
+      }
+      const { base, marks } = split(raw), ch = script ? base : base.toUpperCase(), g = script ? glyph("script", ch) || glyph("caps", ch.toUpperCase()) : glyph("caps", ch);
+      if (!g) {
+        x += S.space;
+        before = "";
+        continue;
+      }
+      if (before && !script) x += kern(before, ch);
+      const wide = g.width / 100 * S.wide, ox = x + (script ? 0 : S.across / 2), px2 = (v) => ox + v / 100 * S.wide, py = script ? (v) => v / 100 : (v) => S.down / 2 + v / 100 * (1 - S.down), at = (u, v) => {
+        const Y = py(v);
+        return [px2(u) + (S.slant || 0) * Y, Y];
+      };
+      for (const line of g.lines) {
+        const p = [];
+        for (const [op, ...n] of line) {
+          if (op === "Z") {
+            p.push(["Z"]);
+            continue;
+          }
+          const q = [];
+          for (let i = 0; i < n.length; i += 2) q.push(...at(n[i], n[i + 1]));
+          p.push([op, ...q]);
+          if (op !== "M") low = Math.min(low, q.at(-1) - S.down / 2);
+        }
+        paths.push(p);
+        if (S.feet && /[A-Z0-9]/.test(ch)) feet(p, S, paths);
+        p.cut = !script && slanted(p);
+      }
+      const small = script && ch === ch.toLowerCase();
+      for (const m of marks) {
+        const mid = g.width / 2, lift = m.under ? 0 : small ? ch === "i" ? -46 : -44 : 0;
+        for (const line of parse(m.path)) {
+          const p = line.map(([op, ...n]) => {
+            const q = [];
+            for (let i = 0; i < n.length; i += 2) {
+              const Y = (n[i + 1] + lift) / 100;
+              q.push(px2(mid) + n[i] / 100 * Math.max(0.75, S.wide) + (S.slant || 0) * Y, Y);
+              high = Math.max(high, Y + 0.05);
+              low = Math.min(low, Y - 0.05);
+            }
+            return [op, ...q];
+          });
+          p.thin = true;
+          paths.push(p);
+        }
+      }
+      x += wide + (script ? 0 : S.across + S.gap + track);
+      before = ch;
+    }
+    return { paths, width: Math.max(0, x - (script ? 0 : S.gap + track)) + (script ? 0.1 : 0), top: high, bottom: low, style: S };
+  }
+  function slanted(p) {
+    if (p.at(-1)[0] === "Z") return false;
+    let any = false;
+    const longer = (a, b) => {
+      const [ax, ay] = a.slice(-2), [bx, by] = b.slice(-2), d = Math.abs(ay - by);
+      if (d < 0.2 || Math.abs(ax - bx) < 0.02 || !(ay < 0.13 || ay > 0.87)) return;
+      const k = 0.16 / d;
+      a[a.length - 2] += (ax - bx) * k;
+      a[a.length - 1] += (ay - by) * k;
+      any = true;
+    };
+    if (p[1]?.[0] === "L") longer(p[0], p[1]);
+    if (p.at(-1)[0] === "L") longer(p.at(-1), p.at(-2));
+    return any;
+  }
+  function feet(p, S, out) {
+    const end = (a, b) => {
+      const [ax, ay] = a.slice(-2), [bx, by] = b.slice(-2);
+      if (Math.abs(ax - bx) > Math.abs(ay - by) * 0.75 || !(ay < 0.12 || ay > 0.88)) return;
+      out.push([["M", ax - S.across / 2 - S.feet, ay], ["L", ax + S.across / 2 + S.feet, ay]]);
+    };
+    if (p.at(-1)[0] === "Z" || p.length < 2) return;
+    if (p[1][0] === "L") end(p[0], p[1]);
+    if (p.at(-1)[0] === "L") end(p.at(-1), p.at(-2));
+  }
+  var trace = (ctx, paths, fx, thin, cut = false) => {
+    ctx.beginPath();
+    for (const p of paths) {
+      if (!!p.thin !== thin || !!p.cut !== cut) continue;
+      for (const c of p) c[0] === "M" ? ctx.moveTo(c[1] * fx, c[2]) : c[0] === "L" ? ctx.lineTo(c[1] * fx, c[2]) : c[0] === "C" ? ctx.bezierCurveTo(c[1] * fx, c[2], c[3] * fx, c[4], c[5] * fx, c[6]) : ctx.closePath();
+    }
+    ctx.stroke();
+  };
+  function drawText(ctx, text, { x = 0, y = 0, size = 40, style = "block", ink = "#000", outline = null, shade = null, fit = 0, align = "center", track = 0, weight = 1 } = {}) {
+    const L = layout(text, style, { track }), S = L.style;
+    let k = 1, s = size;
+    if (fit && L.width * s > fit) {
+      k = fit / (L.width * s);
+      if (k < 0.72) {
+        s *= k / 0.72;
+        k = 0.72;
+      }
+    }
+    const w = L.width * s * k, left = align === "center" ? x - w / 2 : align === "right" ? x - w : x, pen = S.down * weight, ratio = S.across / S.down * (0.35 + 0.65 * k);
+    const lay = (dx, dy, colour, more) => {
+      ctx.save();
+      ctx.translate(left + dx, y + dy);
+      ctx.scale(s * ratio, -s);
+      ctx.strokeStyle = colour;
+      ctx.lineCap = S.cap;
+      ctx.lineJoin = S.join;
+      ctx.miterLimit = 3;
+      ctx.lineWidth = pen + more;
+      trace(ctx, L.paths, k / ratio, false);
+      ctx.lineWidth = pen * 0.7 + more;
+      trace(ctx, L.paths, k / ratio, true);
+      if (L.paths.some((p) => p.cut)) {
+        ctx.beginPath();
+        ctx.rect(-1, -more / 2, L.width / ratio + 2, 1 + more);
+        ctx.clip();
+        ctx.lineWidth = pen + more;
+        trace(ctx, L.paths, k / ratio, false, true);
+      }
+      ctx.restore();
+    };
+    if (shade) for (let i = 4; i > 0; i--) lay(shade.x * s * i / 4, shade.y * s * i / 4, shade.ink, outline ? outline.by * 2 : 0);
+    if (outline) lay(0, 0, outline.ink, outline.by * 2);
+    lay(0, 0, ink, 0);
+    return w;
+  }
+  var textWidth = (text, style, size = 1) => layout(text, style).width * size;
 
   // src/ui/panel.js
   function panel(G, { id, w, h, density = 1, paint, label = "", modal = false, mips = false, aniso = 0 }) {
@@ -3176,7 +4344,7 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
         for (const q of all) {
           const [x, y] = mid(q.b), ahead = (x - mx) * dx + (y - my) * dy;
           if (q === me || ahead < 1) continue;
-          const off = dx ? Math.abs(y - my) : Math.abs(x - mx), gap = Math.max(0, off - (dx ? q.b.h + me.b.h : q.b.w + me.b.w) / 2), near = Math.max(0, ahead - (dx ? q.b.w + me.b.w : q.b.h + me.b.h) / 2), d = near + gap * 2 + off * 0.3;
+          const off2 = dx ? Math.abs(y - my) : Math.abs(x - mx), gap = Math.max(0, off2 - (dx ? q.b.h + me.b.h : q.b.w + me.b.w) / 2), near = Math.max(0, ahead - (dx ? q.b.w + me.b.w : q.b.h + me.b.h) / 2), d = near + gap * 2 + off2 * 0.3;
           if (d < low) {
             low = d;
             best = q;
@@ -3227,31 +4395,82 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
     el.addEventListener("cancel", () => done(null));
     el.click();
   });
+  function saveFile(name, text, type = "application/json") {
+    const el = document.createElement("a"), url = URL.createObjectURL(new Blob([text], { type }));
+    el.href = url;
+    el.download = name;
+    el.click();
+    setTimeout(() => URL.revokeObjectURL(url), 3e4);
+  }
 
   // src/save/store.js
-  var store = (prefix) => ({
-    get(key, otherwise) {
-      try {
-        return JSON.parse(localStorage.getItem(prefix + key)) ?? otherwise;
-      } catch {
-        return otherwise;
-      }
-    },
-    set(key, value) {
-      try {
-        localStorage.setItem(prefix + key, JSON.stringify(value));
+  var store = (prefix, { failed = () => {
+  } } = {}) => {
+    const bad = /* @__PURE__ */ new Set();
+    return {
+      get(key, otherwise) {
+        try {
+          return JSON.parse(localStorage.getItem(prefix + key)) ?? otherwise;
+        } catch {
+          return otherwise;
+        }
+      },
+      set(key, value) {
+        try {
+          localStorage.setItem(prefix + key, JSON.stringify(value));
+        } catch (e) {
+          if (!bad.has(key)) {
+            bad.add(key);
+            failed(key, e);
+          }
+          return false;
+        }
+        bad.delete(key);
         return true;
-      } catch {
-        return false;
+      },
+      remove(key) {
+        try {
+          localStorage.removeItem(prefix + key);
+        } catch {
+        }
       }
-    },
-    remove(key) {
-      try {
-        localStorage.removeItem(prefix + key);
-      } catch {
+    };
+  };
+
+  // src/save/slot.js
+  function saveSlot(kept, key, { lost = () => {
+  } } = {}) {
+    const me = [...crypto.getRandomValues(new Uint32Array(2))].map((n) => n.toString(36)).join(""), name = key + ".tab";
+    let took = false, sure = false, told = false;
+    const mine = () => !sure || kept.get(name, me) === me, take = () => {
+      took = true;
+      told = false;
+      sure = kept.set(name, me);
+    };
+    const ours = () => {
+      if (!took || mine()) return true;
+      if (!told) {
+        told = true;
+        lost();
       }
-    }
-  });
+      return false;
+    };
+    return {
+      get: (otherwise) => kept.get(key, otherwise),
+      take,
+      get mine() {
+        return took && mine();
+      },
+      set(value) {
+        if (!ours() || !kept.set(key, value)) return false;
+        if (!sure) take();
+        return true;
+      },
+      remove() {
+        if (ours()) kept.remove(key);
+      }
+    };
+  }
 
   // src/save/journal.js
   var day = (now) => Number(now.toISOString().slice(0, 10).replaceAll("-", ""));
@@ -3478,7 +4697,13 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
   var keyOf = (bindings, action) => Object.keys(bindings).find((k) => bindings[k] === action) ?? action;
 
   // src/jobs/slices.js
-  function slices({ ms = 4, rest = 8 } = {}) {
+  var report = (e) => {
+    if (globalThis.reportError) globalThis.reportError(e);
+    else setTimeout(() => {
+      throw e;
+    });
+  };
+  function slices({ ms = 4, rest = 8, failed = report } = {}) {
     const queue = [];
     let job = null, running = false;
     const pump = () => {
@@ -3494,8 +4719,13 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
             job = queue.shift()();
             if (!job || typeof job.next !== "function") job = null;
           } else if (job.next().done) job = null;
-        } catch {
+        } catch (e) {
           job = null;
+          try {
+            failed(e);
+          } catch (x) {
+            report(x);
+          }
         }
       } while (performance.now() - t0 < ms);
       setTimeout(pump, rest);
@@ -3511,7 +4741,7 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
 
   // src/jobs/worker.js
   function textWorker(source, { got, failed = () => {
-  }, patience = 3e4 }) {
+  }, patience = 3e4, name = "" }) {
     let worker = null, url = "", due = 0, still = 0, watch = 0, over = false;
     const rest = () => {
       clearInterval(watch);
@@ -3544,7 +4774,7 @@ vec3 standAt(vec3 p, vec4 place) { return yawed(p, place.w) + place.xyz; } // pl
     };
     try {
       url = URL.createObjectURL(new Blob([source].flat(), { type: "text/javascript" }));
-      worker = new Worker(url);
+      worker = new Worker(url, { name });
       worker.onmessage = ({ data }) => {
         still = 0;
         if (due > 0 && !--due) rest();
