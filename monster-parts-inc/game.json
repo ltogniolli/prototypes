@@ -7,7 +7,7 @@
   "description": {
     "pt-BR": [
       "Chifres, espinhos e caudas voltam a crescer. O corte pede precisão: erre a hora e o monstro se irrita, o preço cai e a opinião pública piora.",
-      "Cruze os melhores para criar peças mais caras, recapture os fujões e pague almoços a senadores antes de cada votação. Chegue a US$ 27.500 antes que a lei passe pela terceira vez."
+      "Cruze os melhores para criar peças mais caras, recapture os fujões e pague almoços a senadores antes de cada votação. Chegue a $27.500 antes que a lei passe pela terceira vez."
     ],
     "en": [
       "Horns, spines and tails grow back. Snipping takes timing: miss it and the monster gets grumpy, prices drop and the public gets angrier.",
@@ -21,7 +21,7 @@
   "minutes": [10, 15],
   "players": { "min": 1, "max": 1 },
   "controls": ["mouse", "keyboard", "touch"],
-  "languages": ["en"],
+  "languages": ["pt-BR", "en"],
   "colors": { "ground": "#24324f", "accent": "#ff9ccb" },
   "order": 40
 }
