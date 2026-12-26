@@ -5195,19 +5195,29 @@ window.Actors = (() => {
     g.box(.097,-.237,.051,.005,.039,.065,'#277570',0,.21);
   }
 
-  function person(g, variant=0, phase=0, stride=0, cargo='case', life=null) {
+  function person(g, variant=0, phase=0, stride=0, cargo='case', life=null, acting=null) {
     let [skin,hair,shirt,shade,pants,trim] = costumes[variant];
     const older=life?.year>=1961
-    const friendly=variant===3?life?.Lia>=2:variant===4?life?.Bento>=2:variant===0&&life?.health>65
+    const hero = variant===0, skirt = variant%2===1, suit = variant===6
+    const tired=hero&&life?.health<=25
+    const mood=acting?.mood??(tired?-1:0)
+    const smile=tired?-1:mood||Number(variant===3?life?.Lia>=2:variant===4?life?.Bento>=2:hero&&life?.health>65)
+    const turn=acting?(hero?1:-1)*(mood<0?-.46:.32):0
+    const beat=phase+variant*1.731
+    const speaking=acting&&!hero&&mood>=0
+    const nod=acting?Math.sin(beat*1.8)*(speaking?.062:.032):0
+    const manager=hero&&(life?.foreman||life?.office>=10)
+    if(variant===3&&life?.atelier){shirt=pants='#14665e';shade='#0e4643';trim='#ffc04a'}
+    if(variant===4&&life?.radio){shirt='#efd7a4';shade='#b29367'}
     const blink=life&&Math.cos(phase*.86+variant*3)<-.997
     if(life?.home&&variant===0)shirt='#88c4ce'
     if(life?.shop&&variant===0)pants='#4b2821'
-    const hero = variant===0, skirt = variant%2===1, suit = variant===6;
+    if(manager)trim='#24334a'
     const wave = Math.sin(phase)*stride;
     const step = Math.asin(Math.sin(phase))/half;
     const stance = step*.277*stride;
     const hip = .11+Math.sqrt(.811*.811-stance*stance);
-    const breath = Math.sin(phase)*.006*(1-stride);
+    const breath = Math.sin(beat)*.009*(1-stride);
     // Half a cycle in stance. Solve knee flexion from the ankle's desired path
     // to keep the sole flat and the case from swinging as far as the free arm.
     for (const s of [-1,1]) {
@@ -5234,7 +5244,7 @@ window.Actors = (() => {
     if (skirt) g.cyl(0,hip-.16,0,.352,.171,.55,pants,10);
     else g.box(0,hip+.025,0,.35,.182,.222,pants);
     const yaw = wave*.115;
-    g.group(0,hip+.102,0,yaw,stride*.058,0,()=>{
+    g.group(0,hip+.102,0,yaw+turn*.27,stride*.058+(tired||mood<0?-.09:0),acting?.019*Math.sin(beat):0,()=>{
       g.box(0,.004,0,.36,.057,.239,hero?coffee:trim);
       g.box(0,.004,-.124,.071,.04,.01,brass);
       g.box(0,.18+breath,0,.348,.328,.225,shirt);
@@ -5255,6 +5265,15 @@ window.Actors = (() => {
         g.box(0,.076,.122,.046,.15,.02,trim);
         g.box(0,.096,.136,.051,.037,.011,brass);
       }
+      if(manager||variant===4){
+        const tie=hero?'#993e22':'#652b32'
+        g.box(0,.31,-.15,.048,.05,.024,tie,0,0,.78)
+        if(manager){
+          g.box(0,.198,-.146,.052,.192,.023,tie)
+          g.box(-.139,.263,-.149,.083,.051,.021,brass)
+        }else for(const side of [-1,1])g.box(side*.049,.316,-.15,.061,.064,.031,tie,0,0,side*.15)
+      }
+      if(skirt)for(const side of [-1,1])g.box(side*.053,.071,-.135,.087,.048,.031,trim,0,0,side*.36)
       if(suit) {
         g.box(0,.258,-.122,.124,.237,.015,'#fff3db');
         g.box(0,.245,-.136,.045,.246,.014,trim);
@@ -5262,12 +5281,13 @@ window.Actors = (() => {
       }
       g.cyl(0,.45+breath,0,.081,.076,.17,skin,8);
       g.cyl(0,.397+breath,0,.124,.106,.056,suit?'#fff3db':hero?'#fffbde':trim,8);
-      g.group(0,.596+breath,0,-yaw*.65,-stride*.047,0,()=>{
+      g.group(0,.596+breath,0,turn-yaw*.65,nod-stride*.047+(mood<0||tired?-.19:.018),acting?.046*Math.cos(beat):0,()=>{
         g.box(0,-.004,-.019,.234,.249,.219,skin);
         g.box(0,-.11,-.034,.178,.067,.172,skin);
         g.box(0,-.029,-.135,.045,.057,.047,skin);
         g.box(0,-.089,-.132,.057,.011,.009,skirt?'#862e29':coffee);
-        if(friendly)for(const side of [-1,1])g.box(side*.035,-.084,-.133,.026,.01,.009,coffee,0,0,side*.52)
+        if(smile)for(const side of [-1,1])g.box(side*.035,-.089+.006*smile,-.133,.026,.011,.009,skirt?'#862e29':coffee,0,0,side*.57*smile)
+        if(speaking)g.box(0,-.097,-.132,.044,.003+.012*(1+Math.sin(beat*4)),.009,coffee)
         if(variant===4)g.box(0,-.066,-.134,.095,.023,.013,coffee)
         if(suit)g.box(0,.008,-.152,.082,.009,.012,brass)
         g.box(0,.116,-.004,.263,.109,.261,hair);
@@ -5275,10 +5295,13 @@ window.Actors = (() => {
         for (const s of [-1,1]) {
           g.box(s*.123,-.012,.002,.04,.069,.049,skin);
           g.box(s*.114,.043,-.045,.026,.123,.079,hair);
-          g.box(s*.061,.009,-.131,suit?.106:.022,suit?.048:blink?.006:.035,.012,suit?ink:sole);
-          g.box(s*.058,.046,-.13,.057,.012,.009,hair,0,0,s*.11);
+          const pupil=s*.06-turn*.022
+          if(!blink&&!suit)g.box(s*.061,.009,-.13,.05,.031,.009,'#ffebd3')
+          g.box(pupil,.009,-.138,suit?.106:.023,suit?.048:blink?.006:tired?.018:.033,.012,suit?ink:sole);
+          g.box(s*.058,.048+smile*.004,-.132,.061,.012,.012,hair,0,0,s*(suit?.22:smile<0?-.37:.035));
+          if(older)g.box(s*.114,.079,-.115,.038,.051,.04,'#bfa48b')
           if(older)g.box(s*.118,.033,-.082,.028,.081,.04,'#bfaa8d')
-          if(!suit&&!blink)g.box(s*.061-.004,.017,-.138,.008,.009,.006,'#ffedbc')
+          if(!suit&&!blink)g.box(pupil-.004,.016,-.145,.008,.009,.006,'#ffedbc')
           if (skirt) g.box(s*.133,-.048,-.003,.023,.027,.024,brass);
         }
         if (skirt) {
@@ -5287,6 +5310,11 @@ window.Actors = (() => {
           g.box(-.045,.104,-.121,.182,.059,.054,hair,0,0,.2);
           g.box(0,.156,0,.274,.038,.264,trim);
           g.ball(-.108,.157,-.099,.085,.074,.089,trim,7)
+          if(variant===3){
+            g.ball(.012,.124,.177,.226,.203,.174,hair,9)
+            for(const d of [-1,1])g.ball(.132*d,-.046,.023,.092,.118,.125,hair,7)
+            g.box(-.108,.143,-.143,.053,.041,.022,'#b63f27',0,0,.77)
+          }
 
         } else if (hero || variant===4) {
           g.box(-.028,.143,-.087,.234,.104,.151,hair,0,-.212,-.113);
@@ -5300,9 +5328,9 @@ window.Actors = (() => {
 
       for (const s of [-1,1]) {
         const loaded = hero && s===1 && cargo!=='free';
-        const swing = -wave*s*(loaded?.145:.5);
-        const talking=life?.phase==='event'&&!hero&&s===-1
-        const elbow = loaded?.052:talking?.65+.24*Math.sin(phase*1.51):.195;
+        const gesture=speaking&&s===-1?(1+Math.sin(beat*1.24))*.5:0
+        const swing=-wave*s*(loaded?.145:.5)+gesture*.28
+        const elbow=loaded?.052:mood<0&&!hero?1.17:.195+gesture*1.21
         g.group(s*.231,.341+breath,0,0,swing,s*(loaded?.204:.089),()=>{
           g.box(0,-.089,0,.132,.287,.176,shirt);
           g.box(0,-.216,0,.144,.067,.183,shade);
@@ -5924,8 +5952,30 @@ window.Life=(()=>{
    }
  }
 
+ // The portable machine and its wheel sit between the two characters.
+ function sewingMachine(g,x){
+   g.group(x,0,1.91,-.21,0,0,()=>{
+     const b=g.box
+     b(0,.82,0,.61,.053,.3,wood)
+     for(const side of [-1,1])b(side*.24,.409,0,.046,.819,.22,ink)
+     b(0,.86,0,.55,.026,.241,ink)
+     b(.14,.963,0,.108,.202,.136,ink)
+     b(0,1.077,0,.397,.087,.136,ink)
+     b(-.164,1.024,0,.072,.144,.123,ink)
+     b(-.161,.912,0,.008,.087,.012,cream)
+     b(0,1.069,.069,.32,.008,.006,gold)
+     g.cyl(.226,1.064,0,.095,.095,.034,ink,16,0,0,1.571)
+     g.cyl(.25,1.064,0,.055,.055,.016,gold,12,0,0,1.571)
+     g.cyl(.048,1.154,0,.025,.025,.068,brick,8)
+     b(-.139,.881,.036,.176,.015,.191,brick)
+     b(-.139,.805,.147,.176,.155,.012,brick)
+   })
+ }
  function people(g,s,t,who,elapsed=4){
-   const at=(x,z,v,angle,walk=0,cargo='free')=>g.group(x,0,z,angle,0,0,()=>Actors.person(g,v,t*(walk?7:2),walk,cargo,s))
+   const promise=s.pledges.find(p=>p.year===s.year)
+   const acting=who?{mood:promise?.status==='broken'?-1:promise?.status==='kept'?1:0}:null
+   if(who==='Lia'&&s.year===1953&&promise)sewingMachine(g,meeting(who))
+   const at=(x,z,v,angle,walk=0,cargo='free')=>g.group(x,0,z,angle,0,0,()=>Actors.person(g,v,t*(walk?7:2),walk,cargo,s,acting))
    // A brief, skippable trip past the places visited this year.
    const stops={mill:-12,extra:-12,Lia:-6,Bento:12,office:7,study:9,shop:6,parcel:10,promise:s.pledges.find(p=>p.year===s.year)?.who==='Lia'?-6:12}
    const beat=s.phase==='recap'?Math.floor(elapsed/.8):4
@@ -6273,7 +6323,8 @@ window.Life=(()=>{
  const canvas=$('#city')
  try{frame=makeRenderer(canvas)}catch(e){console.warn(e)}
  function display(){
-   const close=s.phase==='event',who=close?current().who:null
+   const reaction=s.phase==='recap'&&time-recapStart<1.2&&s.pledges.some(p=>p.year===s.year)
+   const close=s.phase==='event'||reaction,who=close?current().who:null
    if(frame){
      try{
        const camera=City.camera(canvas.clientWidth/Math.max(1,canvas.clientHeight),time,who,s.phase==='recap'?2:s.phase==='end'?3:0)
