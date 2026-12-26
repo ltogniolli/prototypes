@@ -4,29 +4,29 @@
     "pt-BR": "Reino da Noite"
   },
   "tagline": {
-    "en": "Behind every bright light, there is a shadow. Conquer 1946–1960 Rio de Janeiro.",
-    "pt-BR": "Por trás de toda luz brilhante, existe uma sombra. Conquiste o Rio de Janeiro de 1946–1960."
+    "en": "Behind every bright light, there is a shadow. Command 1946–1960 Rio’s nocturnal underworld.",
+    "pt-BR": "Por trás de toda luz brilhante, existe uma sombra. Comande o submundo noturno do Rio de 1946–1960."
   },
   "description": {
     "en": [
-      "Rio de Janeiro, 1946–1960. The casino ban just dropped, and you hold the deed to Boate Atlântico on Copacabana’s rain-slicked wave promenade. Manage nightclubs, seat VIPs in the golden mezzanine or snub them in Sibéria, and navigate the rival syndicates and DOPS raids threatening your empire before the capital moves to Brasília.",
-      "Walk four interconnected 3D nocturnal districts — Copacabana, Lapa’s Aqueduct, Catete’s Presidential Palace, and Gamboa’s foggy port — eavesdropping in shadows, inspecting clues, synthesizing blackmail dossiers, recruiting ten morally grey allies, and balancing Public Glamour against Clandestine Shadow."
+      "Rio de Janeiro, 1946–1960. The casino ban just dropped, and you command the velvet floor of Boate Atlântico from a rain-slicked isometric 3D cutaway diorama. Seat senators in the golden Upper VIP mezzanine, snub rivals into Sibéria, eavesdrop on whispered secrets to forge live Dossier cards, shove saboteurs away from your fuse box, and stash contraband down the cellar hatch before DOPS sirens storm the doors.",
+      "Survive a tight 10-night campaign from 1946 to Brasília’s 1960 inauguration — drafting morally grey Rio allies, upgrading your clubs, unlocking cutaway venues beneath the Arcos da Lapa, Palácio do Catete, and Gamboa’s gantry cranes, and unlocking five distinct endings."
     ],
     "pt-BR": [
-      "Rio de Janeiro, 1946–1960. O decreto proibiu os cassinos e você segura a escritura da Boate Atlântico no calçadão molhado de Copacabana. Administre casas noturnas, acomode VIPs no mezanino dourado ou rebaixe rivais à Sibéria, e enfrente organizações rivais e batidas do DOPS antes da mudança da capital para Brasília.",
-      "Explore quatro bairros noturnos em 3D interligados — Copacabana, Arcos da Lapa, Palácio do Catete e Cais da Gamboa — escutando segredos nas sombras, examinando pistas, montando dossiês de chantagem, recrutando dez aliados ambíguos e equilibrando Prestígio Público e Sombra Clandestina."
+      "Rio de Janeiro, 1946–1960. O decreto proibiu os cassinos e você comanda o salão da Boate Atlântico em um diorama isométrico 3D recortado sob a chuva. Acomode senadores no VIP Superior dourado, relegue rivais à Sibéria, escute cochichos para montar cartas de Dossiê ao vivo, barre sabotadores antes do apagão e esconda contrabando no alçapão antes da batida do DOPS.",
+      "Vença uma campanha ágil de 10 noites de 1946 até a inauguração de Brasília em 1960 — recrutando aliados cariocas, melhorando suas casas, expandindo para os Arcos da Lapa, Palácio do Catete e Cais da Gamboa, e alcançando cinco finais distintos."
     ]
   },
   "genre": {
-    "en": "Crime RPG / Narrative Sandbox",
-    "pt-BR": "RPG de Crime / Sandbox Narrativo"
+    "en": "Real-Time Floor Command / Crime Strategy",
+    "pt-BR": "Comando de Salão em Tempo Real / Estratégia Noir"
   },
   "players": { "min": 1, "max": 1 },
-  "controls": ["keyboard", "mouse", "touch", "gamepad"],
+  "controls": ["mouse", "touch", "keyboard"],
   "languages": ["en", "pt-BR"],
   "notes": {
-    "en": "Requires WebGL 2. Switch between English and Português (BR) at any time. Progress autosaves locally.",
-    "pt-BR": "Requer WebGL 2. Alterne entre Inglês e Português (BR) a qualquer momento. O progresso salva localmente."
+    "en": "Requires WebGL 2. Click or drag VIPs onto 3D tables; press Space for 0.2x Tactical Slow-Mo. Switch EN / PT-BR anytime with L.",
+    "pt-BR": "Requer WebGL 2. Clique ou arraste VIPs para mesas 3D; use Espaço para Câmera Tática 0,2x. Alterne EN / PT-BR com L."
   },
   "colors": {
     "ground": "#080c16",
