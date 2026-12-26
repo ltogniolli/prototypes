@@ -33,12 +33,5 @@
     "accent": "#d8b164"
   },
   "cover": "media/cover.jpg",
-  "gallery": [
-    "media/01-copacabana.jpg",
-    "media/02-boate-interior.jpg",
-    "media/03-lapa-arcos.jpg",
-    "media/04-catete-palace.jpg",
-    "media/05-gamboa-porto.jpg"
-  ],
   "order": 115
 }
