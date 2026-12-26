@@ -1,0 +1,44 @@
+{
+  "title": {
+    "en": "Kingdom of the Night",
+    "pt-BR": "Reino da Noite"
+  },
+  "tagline": {
+    "en": "Behind every bright light, there is a shadow. Conquer 1946–1960 Rio de Janeiro.",
+    "pt-BR": "Por trás de toda luz brilhante, existe uma sombra. Conquiste o Rio de Janeiro de 1946–1960."
+  },
+  "description": {
+    "en": [
+      "Rio de Janeiro, 1946–1960. The casino ban just dropped, and you hold the deed to Boate Atlântico on Copacabana’s rain-slicked wave promenade. Manage nightclubs, seat VIPs in the golden mezzanine or snub them in Sibéria, and navigate the rival syndicates and DOPS raids threatening your empire before the capital moves to Brasília.",
+      "Walk four interconnected 3D nocturnal districts — Copacabana, Lapa’s Aqueduct, Catete’s Presidential Palace, and Gamboa’s foggy port — eavesdropping in shadows, inspecting clues, synthesizing blackmail dossiers, recruiting ten morally grey allies, and balancing Public Glamour against Clandestine Shadow."
+    ],
+    "pt-BR": [
+      "Rio de Janeiro, 1946–1960. O decreto proibiu os cassinos e você segura a escritura da Boate Atlântico no calçadão molhado de Copacabana. Administre casas noturnas, acomode VIPs no mezanino dourado ou rebaixe rivais à Sibéria, e enfrente organizações rivais e batidas do DOPS antes da mudança da capital para Brasília.",
+      "Explore quatro bairros noturnos em 3D interligados — Copacabana, Arcos da Lapa, Palácio do Catete e Cais da Gamboa — escutando segredos nas sombras, examinando pistas, montando dossiês de chantagem, recrutando dez aliados ambíguos e equilibrando Prestígio Público e Sombra Clandestina."
+    ]
+  },
+  "genre": {
+    "en": "Crime RPG / Narrative Sandbox",
+    "pt-BR": "RPG de Crime / Sandbox Narrativo"
+  },
+  "players": { "min": 1, "max": 1 },
+  "controls": ["keyboard", "mouse", "touch", "gamepad"],
+  "languages": ["en", "pt-BR"],
+  "notes": {
+    "en": "Requires WebGL 2. Switch between English and Português (BR) at any time. Progress autosaves locally.",
+    "pt-BR": "Requer WebGL 2. Alterne entre Inglês e Português (BR) a qualquer momento. O progresso salva localmente."
+  },
+  "colors": {
+    "ground": "#080c16",
+    "accent": "#d8b164"
+  },
+  "cover": "media/cover.jpg",
+  "gallery": [
+    "media/01-copacabana.jpg",
+    "media/02-boate-interior.jpg",
+    "media/03-lapa-arcos.jpg",
+    "media/04-catete-palace.jpg",
+    "media/05-gamboa-porto.jpg"
+  ],
+  "order": 115
+}
