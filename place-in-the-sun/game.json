@@ -1,0 +1,24 @@
+{
+  "title": "Place in the Sun",
+  "tagline": {
+    "pt-BR": "1953. Você volta da guerra com 212 dólares e decide até onde vai por um lugar ao sol.",
+    "en": "1953. You are back from the war with 212 dollars, and you decide how far you will go for a place in the sun."
+  },
+  "description": {
+    "pt-BR": [
+      "Port Solace é uma cidade aberta à beira-mar, com siderúrgica, subúrbio novo e uma rua de neon que não dorme. Arranje um emprego ou abra um negócio, compre carro, casa e roupa, faça amigos, apaixone-se, e responda a quem lhe oferece dinheiro fácil.",
+      "No sol todo mundo vê você, para o bem e para o mal. Na sombra ninguém vê. Um livro de contas anota o que você tem e o que custou, e a história de cinco anos termina de seis maneiras. A vida honesta é uma delas, e não a mais fácil."
+    ],
+    "en": [
+      "Port Solace is an open city by the sea, with a steel mill, a brand-new suburb and a neon street that never sleeps. Find a job or start a business, buy a car, a home and clothes, make friends, fall in love, and answer the people who offer you easy money.",
+      "In the sun everybody sees you, for better and for worse. In the shade nobody does. An account book keeps what you have and what it cost, and a story of five years ends in six ways. An honest life is one of them, and not the easiest."
+    ]
+  },
+  "genre": { "pt-BR": "Vida e crime em mundo aberto", "en": "Open-world life and crime" },
+  "minutes": [180, 300],
+  "players": { "min": 1, "max": 1 },
+  "controls": ["keyboard", "mouse", "gamepad"],
+  "languages": ["pt-BR", "en"],
+  "colors": { "ground": "#21463c", "accent": "#ffc27a" },
+  "order": 100
+}
