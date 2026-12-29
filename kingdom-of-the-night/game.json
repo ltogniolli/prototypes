@@ -25,8 +25,8 @@
   "controls": ["mouse", "touch", "keyboard"],
   "languages": ["en", "pt-BR"],
   "notes": {
-    "en": "Requires WebGL 2. Click or drag VIPs onto 3D tables; press Space for 0.2x Tactical Slow-Mo. Switch EN / PT-BR anytime with L.",
-    "pt-BR": "Requer WebGL 2. Clique ou arraste VIPs para mesas 3D; use Espaço para Câmera Tática 0,2x. Alterne EN / PT-BR com L."
+    "en": "Requires WebGPU. Click or drag VIPs onto 3D tables; press Space for 0.2x Tactical Slow-Mo. Switch EN / PT-BR anytime with L.",
+    "pt-BR": "Requer WebGPU. Clique ou arraste VIPs para mesas 3D; use Espaço para Câmera Tática 0,2x. Alterne EN / PT-BR com L."
   },
   "colors": {
     "ground": "#080c16",
