@@ -43,8 +43,12 @@
     "accent": "#ffcb7b"
   },
   "gallery": [
-    "media/01-cafe.jpg",
-    "media/02-night.jpg"
+    { "src": { "en": "media/09-plan.jpg", "pt-BR": "media/09-plan.pt.jpg" } },
+    { "src": { "en": "media/10-choice.jpg", "pt-BR": "media/10-choice.pt.jpg" } },
+    { "src": { "en": "media/11-evening.jpg", "pt-BR": "media/11-evening.pt.jpg" } },
+    { "src": { "en": "media/12-journal.jpg", "pt-BR": "media/12-journal.pt.jpg" } },
+    "media/02-night.jpg",
+    "media/01-cafe.jpg"
   ],
   "order": 110
 }
