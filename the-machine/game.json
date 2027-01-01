@@ -19,8 +19,8 @@
   "controls": ["keyboard", "mouse"],
   "languages": ["pt-BR", "en"],
   "notes": {
-    "pt-BR": "Versão inicial, em construção: dois dos oito lugares estão prontos, muitos diálogos são provisórios e ainda não há som. Feito para computador com placa de vídeo.",
-    "en": "Early version, still being built: two of the eight places are ready, much of the dialogue is provisional and there is no sound yet. Made for a computer with a graphics card."
+    "pt-BR": "Versão inicial, em construção: dois dos oito lugares estão prontos, e muitos diálogos são provisórios. Feito para computador com placa de vídeo.",
+    "en": "Early version, still being built: two of the eight places are ready, and much of the dialogue is provisional. Made for a computer with a graphics card."
   },
   "colors": { "ground": "#33201b", "accent": "#ffcf70" },
   "order": 130
